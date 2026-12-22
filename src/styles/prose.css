@@ -1,0 +1,213 @@
+.prose {
+  font-size: 1.115rem;
+  line-height: 1.78;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  margin-block-start: 2.6rem;
+}
+.prose :is(p, li) {
+  color: var(--muted);
+}
+.prose :is(h2, h3, h4) {
+  letter-spacing: -0.033em;
+  line-height: 1.24;
+  font-weight: 625;
+  margin: 2.7rem 0 1.1rem;
+  display: block;
+}
+.prose h2 {
+  font-size: clamp(1.62rem, 2.3vw, 2.05rem);
+}
+.prose h3 {
+  font-size: 1.4rem;
+}
+.prose :is(p, pre, ul, ol, blockquote, .lab, aside, table) {
+  margin: 1.3rem 0;
+}
+.prose :is(strong, em) {
+  color: var(--text);
+}
+.prose a {
+  color: var(--hot);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.prose :is(blockquote, aside) {
+  border-inline-start: 3px solid var(--hot);
+  padding: 1rem 1.4rem;
+  background: var(--strip);
+}
+.prose aside {
+  border-radius: 0.2rem 0.65rem 0.65rem 0.2rem;
+  background: var(--soft);
+}
+.prose :is(aside, blockquote) p {
+  margin: 0;
+}
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.65rem;
+}
+.prose table {
+  overflow: auto;
+  display: block;
+  border-collapse: collapse;
+}
+.prose :is(td, th) {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+}
+.prose :not(pre) > code {
+  padding: 0.12rem 0.3rem;
+  background: var(--hover);
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  font-size: 0.9em;
+}
+.prose pre,
+.code-bar {
+  background: var(--code-bg, #131315);
+  color: var(--code-ink, #eee);
+  border: 1px solid #333;
+  border-radius: 0.7rem;
+  direction: ltr;
+  text-align: left;
+}
+.prose pre {
+  overflow: auto;
+  font: 0.92rem/1.74 var(--mono);
+  padding: 1.2rem 1.35rem;
+  tab-size: 2;
+}
+.prose code {
+  font-family: var(--mono);
+}
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--comment, #bbb);
+  padding: 0 1.2rem;
+  line-height: 1.4;
+  font-family: var(--mono);
+  font-size: 0.89rem;
+  border-radius: 0.7rem 0.7rem 0 0;
+  border-bottom: 0;
+}
+.prose .code-bar + pre {
+  margin-top: 0;
+  border-radius: 0 0 0.7rem 0.7rem;
+}
+.code-bar button {
+  color: var(--code-ink, #eee);
+  min-height: 2.8rem;
+}
+.code-bar button:hover {
+  color: var(--keyword, #ff8546);
+}
+.hljs-keyword,
+.hljs-attribute,
+.hljs-selector-class,
+.hljs-tag {
+  color: var(--keyword, #ffa375);
+}
+.hljs-number,
+.hljs-literal,
+.hljs-title,
+.hljs-type {
+  color: var(--literal, #9fcdff);
+}
+.hljs-string,
+.hljs-built_in,
+.hljs-variable {
+  color: var(--string, #b1ecb8);
+}
+.hljs-comment {
+  color: var(--comment, #aaa);
+}
+.lab {
+  background: var(--strip);
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.lab-canvas {
+  display: grid;
+  place-items: center;
+  min-height: 11rem;
+  padding: 1.8rem;
+  background: radial-gradient(var(--outline) 1px, transparent 1px) 50%/16px 16px;
+}
+.lab label {
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 1.3rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.4rem;
+  font: 0.91rem/1.4 var(--mono);
+}
+.lab input {
+  accent-color: var(--hot);
+  flex: 1 0 6rem;
+  width: 30%;
+  cursor: pointer;
+}
+.lab output {
+  color: var(--hot);
+  min-width: 4rem;
+  text-align: right;
+}
+[data-lab='grid'] .lab-canvas {
+  grid-template-columns: repeat(var(--setting, 4), 1fr);
+  gap: 0.55rem;
+  min-height: 0;
+}
+.lab-canvas i {
+  width: 100%;
+  height: 2rem;
+  background: var(--hot);
+  border-radius: 0.33rem;
+}
+.lab-canvas i:nth-child(odd) {
+  opacity: 0.48;
+}
+[data-lab='button'] .lab-canvas span {
+  padding: 1rem 3.3rem;
+  border-radius: var(--setting, 14px);
+  background: #bcabff;
+  color: #241939;
+  font-size: 1.55rem;
+  font-weight: 650;
+}
+[data-lab='motion'] .lab-canvas {
+  padding-inline: 0;
+  margin-inline: 2rem;
+  justify-items: start;
+}
+[data-lab='motion'] .lab-canvas span {
+  display: block;
+  width: 3rem;
+  height: 3rem;
+  background: radial-gradient(circle at 30% 20%, #d8fff9, #3ad5bb 40%, #0a6755);
+  border-radius: 50%;
+}
+@container (max-width:420px) {
+  .lab label {
+    gap: 0.75rem;
+  }
+  .lab label span {
+    width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .prose {
+    font-size: 1.04rem;
+  }
+  .prose pre {
+    font-size: 0.84rem;
+  }
+}

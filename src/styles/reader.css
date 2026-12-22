@@ -1,0 +1,107 @@
+@import './prose.css';
+.reading-progress {
+  position: absolute;
+  bottom: -1px;
+  height: 2px;
+  inset-inline: 0;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+[dir='rtl'] .reading-progress {
+  transform-origin: right;
+}
+.reading {
+  padding-block: clamp(2.7rem, 6vw, 5.8rem);
+  max-width: 59rem;
+}
+.measure {
+  max-width: 43rem;
+  margin-inline: auto;
+}
+.entry-top,
+.read-more {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.section-link {
+  display: inline-flex;
+  gap: 0.62rem;
+  align-items: center;
+  color: var(--muted);
+  font-weight: 525;
+}
+.section-link:hover,
+.section-link .icon,
+.sibling:hover bdi {
+  color: var(--hot);
+}
+.reading h1 {
+  font-size: clamp(2.4rem, 5vw, 4.1rem);
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  margin: 1.75rem 0 1.15rem;
+  line-height: 1.05;
+}
+.deck {
+  font-size: clamp(1.1rem, 1.6vw, 1.28rem);
+  color: var(--muted);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.reading .technames {
+  margin-top: 1.25rem;
+}
+.reading .art {
+  margin: 2.65rem auto 0;
+}
+.outbound {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1.4rem;
+  flex-wrap: wrap;
+}
+.read-more {
+  border-top: 1px solid var(--line);
+  margin-top: 3.5rem;
+  padding-top: 2rem;
+}
+.sibling {
+  display: grid;
+  text-align: end;
+  gap: 0.35rem;
+  overflow-wrap: anywhere;
+  max-width: 70%;
+}
+.sibling span {
+  font: 0.9rem/1.4 var(--mono);
+  color: var(--muted);
+}
+.sibling bdi {
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 540px) {
+  .reading .art {
+    margin-top: 1.75rem;
+  }
+  .sibling {
+    max-width: 100%;
+    text-align: start;
+  }
+  .read-more {
+    align-items: start;
+    flex-direction: column-reverse;
+    gap: 2rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reading-progress {
+    display: none;
+  }
+}

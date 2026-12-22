@@ -1,0 +1,10 @@
+{
+  "first": "Your professional",
+  "second": "portfolio.",
+  "description": "Build a portfolio in 30 languages. Edit projects, write posts and tune every color in a local studio. Publish a static site anywhere.",
+  "create": "Use template",
+  "preview": "Preview portfolio",
+  "creator": "Template by",
+  "download": "Save setup",
+  "guide": "After you create your repository, clone it and run these commands in its folder. To keep your preview, place the downloaded file in content/site.json before opening Studio."
+}

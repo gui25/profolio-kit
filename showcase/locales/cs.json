@@ -1,0 +1,10 @@
+{
+  "first": "Vaše profesionální",
+  "second": "portfolio.",
+  "description": "Vytvořte si portfolio ve 30 jazycích. Upravujte projekty, pište články a laďte barvy v místním editoru. Statický web publikujte kdekoli.",
+  "create": "Použít šablonu",
+  "preview": "Zobrazit portfolio",
+  "creator": "Autor šablony",
+  "download": "Uložit nastavení",
+  "guide": "Vytvořte a naklonujte repozitář. V jeho složce spusťte tyto příkazy. Pro zachování náhledu uložte před otevřením Studia stažený soubor jako content/site.json."
+}

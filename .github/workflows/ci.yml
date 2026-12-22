@@ -1,0 +1,64 @@
+name: Check and publish
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: profolio-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    permissions:
+      contents: read
+      pages: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Read Pages configuration
+        id: pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (vars.PAGES_MODE == 'portfolio' || vars.PAGES_MODE == 'showcase')
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - name: Prepare static files
+        if: steps.pages.outcome == 'success'
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+          PAGES_MODE: ${{ vars.PAGES_MODE }}
+        run: npm run pages
+      - name: Upload Pages site
+        if: steps.pages.outcome == 'success'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: _site/
+  publish:
+    needs: verify
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' &&
+      (vars.PAGES_MODE == 'portfolio' || vars.PAGES_MODE == 'showcase')
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+        id: deployment

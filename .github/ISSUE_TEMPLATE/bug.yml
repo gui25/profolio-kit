@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a reproducible problem in the template or Studio.
+body:
+  - type: markdown
+    attributes:
+      value: Use a fictional example. Leave out secrets, personal information and private links.
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: Start from a fresh copy of the template.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Node version, operating system, browser and language

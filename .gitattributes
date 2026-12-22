@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.pdf binary
+*.ico binary
+*.woff2 binary
+*.webp binary
+*.png binary
+*.jpg binary
+*.avif binary
+static/fonts/*-OFL.txt -text whitespace=-trailing-space

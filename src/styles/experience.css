@@ -1,0 +1,210 @@
+.tech-strip {
+  border-block: 1px solid var(--line);
+  background: var(--strip);
+}
+.technologies {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: clamp(6.5rem, 8.2vw, 7.65rem);
+  padding: 0;
+  list-style: none;
+  gap: 1rem;
+}
+.technologies li {
+  display: flex;
+  align-items: center;
+  gap: 0.56rem;
+  font-size: clamp(1.02rem, 1.34vw, 1.22rem);
+  letter-spacing: -0.036em;
+  color: var(--muted);
+  font-weight: 575;
+  transition: color 0.2s;
+}
+.technologies li:hover {
+  color: var(--text);
+}
+.technologies svg {
+  width: 1.62em;
+  height: 1.62em;
+}
+.technologies li:nth-child(3) svg {
+  width: 1.34em;
+}
+.technologies li:nth-child(5) svg {
+  width: 1.72em;
+}
+.technologies li:nth-child(6) svg {
+  width: 1.4em;
+}
+
+.section {
+  padding-block: calc(clamp(4.1rem, 6vw, 5.7rem) * var(--section-scale, 1));
+}
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 1.02rem;
+  font-size: clamp(2.15rem, 3vw, 2.7rem);
+  font-weight: 615;
+  line-height: 1.18;
+  letter-spacing: -0.038em;
+}
+h2 .icon {
+  width: 0.78em;
+  height: 0.78em;
+  color: var(--hot);
+  stroke-width: 1.65;
+}
+.timeline {
+  margin-top: 2.7rem;
+}
+.position {
+  position: relative;
+  --pad: 2.4rem;
+  padding-inline-start: 2.95rem;
+  padding-block: var(--pad);
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  gap: 1.4rem;
+}
+.position:last-child {
+  padding-bottom: 0;
+}
+.position:before {
+  content: '';
+  width: 1px;
+  background: var(--outline);
+  position: absolute;
+  inset-inline-start: 0.96rem;
+  inset-block: 0;
+}
+.position:first-child:before {
+  inset-block-start: calc(var(--pad) + 1.1rem);
+}
+.position:last-child:before {
+  inset-block-end: calc(100% - var(--pad) - 1.1rem);
+}
+.company:before {
+  content: '';
+  border-radius: 50%;
+  border: 2px solid var(--dim);
+  background: var(--bg);
+  box-shadow: 0 0 0 6px var(--bg);
+  width: 0.62rem;
+  height: 0.62rem;
+  position: absolute;
+  top: calc(var(--pad) + 0.69rem);
+  inset-inline-start: 0.56rem;
+}
+.position:first-child .company:before {
+  border-color: var(--hot);
+  background: var(--hot);
+  box-shadow:
+    0 0 0 4px var(--bg),
+    0 0 0 5px color-mix(in srgb, var(--hot) 55%, transparent);
+}
+.position:after {
+  content: '';
+  position: absolute;
+  inset-inline: 2.95rem 0;
+  inset-block-start: 0;
+  height: 1px;
+  background: var(--line);
+}
+.company h3 {
+  font-size: clamp(1.65rem, 2.1vw, 2rem);
+  line-height: 1.25;
+  font-weight: 590;
+  letter-spacing: -0.032em;
+}
+.dates {
+  margin-top: 0.5rem;
+  font-family: var(--mono);
+  font-size: 0.89rem;
+  color: var(--dim);
+}
+.dates time {
+  white-space: nowrap;
+}
+.current,
+.impact {
+  color: var(--hot);
+}
+.impact {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.description {
+  position: relative;
+}
+.description h4,
+.credentials h3 {
+  font-size: 1.2rem;
+  font-weight: 560;
+  letter-spacing: -0.025em;
+}
+.description > p,
+.job-details,
+.bio p,
+.contact p,
+.modal p {
+  font-size: 1.07rem;
+  color: var(--muted);
+  max-width: 61ch;
+  letter-spacing: -0.014em;
+  margin-top: 0.55rem;
+}
+.description > p,
+.description h4 {
+  padding-inline-end: 4.1rem;
+}
+details summary {
+  display: flex;
+  align-items: center;
+  font-size: 0.92rem;
+  width: fit-content;
+  list-style: none;
+  font-weight: 520;
+  gap: 0.48rem;
+  margin-top: 0.8rem;
+  color: var(--text);
+  min-height: 2.1rem;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary .icon {
+  width: 1.04rem;
+  height: 1.04rem;
+  transition: transform 0.22s;
+  color: var(--hot);
+}
+summary:hover {
+  color: var(--hot);
+}
+details[open] .icon {
+  transform: rotate(45deg);
+}
+details[open] .when-closed,
+details:not([open]) .when-open {
+  display: none;
+}
+.job-details {
+  font-size: 1rem;
+  max-width: 68ch;
+}
+.job-details ul {
+  padding-inline-start: 1.2rem;
+}
+.job-details li {
+  padding: 0.23rem 0;
+}
+.job-details li::marker {
+  color: var(--dim);
+}
+.job-stack {
+  font: 0.9rem/1.8 var(--mono);
+  margin-top: 1rem;
+  color: var(--text);
+}

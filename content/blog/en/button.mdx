@@ -1,0 +1,27 @@
+---
+title: What a button should tell you
+description: Give each interaction state a job, from the first focus ring to the last click.
+date: 2026-03-14
+status: sample
+tags: [UI, CSS]
+cover: /covers/button.svg
+---
+
+## Focus is a location
+
+When someone tabs through a form, the focus ring answers a simple question. Where will the next keystroke go?
+
+<ButtonLab />
+
+## Leave room for the ring
+
+Give the outline a little space. Check the result on a light panel and a dark one, including at the edge of a scrolling container.
+
+```css
+button:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+```
+
+<Callout>Try the keyboard before adding hover effects. It makes missing states easier to spot.</Callout>

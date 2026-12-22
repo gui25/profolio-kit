@@ -1,0 +1,487 @@
+:lang(ar),
+:lang(fa),
+:lang(he),
+:lang(hi),
+:lang(th),
+:lang(bn) {
+  letter-spacing: normal;
+}
+:where(
+    html:is(
+      :lang(ar),
+      :lang(fa),
+      :lang(he),
+      :lang(hi),
+      :lang(th),
+      :lang(bn),
+      :lang(ja),
+      :lang(zh),
+      :lang(ko)
+    )
+  )
+  :is(.eyebrow, h2, .dates, .button, h4, h3, .intro) {
+  font-family: Inter, Arial, sans-serif;
+  letter-spacing: normal;
+  line-height: 1.55;
+}
+:where(html:is(:lang(ar), :lang(fa), :lang(he), :lang(hi), :lang(th), :lang(bn))) .eyebrow {
+  font-size: 1.12rem;
+}
+@media (max-width: 1150px) {
+  :root {
+    --width: 88%;
+  }
+  .hero-inner {
+    min-height: 34rem;
+  }
+  .hero-copy {
+    padding-block: 3.65rem;
+  }
+  .technologies li {
+    font-size: 1rem;
+  }
+  .technologies svg {
+    width: 1.5em;
+    height: 1.5em;
+  }
+  .technologies li {
+    gap: 0.42rem;
+  }
+  .button {
+    padding-inline: 1rem;
+  }
+  .biography {
+    gap: 6%;
+  }
+}
+@media (max-width: 990px) {
+  :root {
+    --header: 4.55rem;
+    --width: 90%;
+  }
+  .hero-inner {
+    min-height: 32rem;
+  }
+  .hero-copy {
+    padding-block: 3.15rem;
+  }
+  .intro {
+    font-size: 1rem;
+    max-width: 94%;
+  }
+  .wide-nav {
+    gap: 1.7rem;
+  }
+  .utilities {
+    gap: 0.45rem;
+  }
+  .button {
+    padding-inline: 0.89rem;
+    font-size: 0.91rem;
+  }
+  .actions {
+    gap: 0.57rem;
+  }
+  .position {
+    grid-template-columns: 30% 1fr;
+  }
+  .description > p,
+  .description h4 {
+    padding-inline-end: 0;
+  }
+  .technologies {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.5rem 2.5rem;
+    padding-block: 1.7rem;
+  }
+  .credentials dl div {
+    display: block;
+  }
+  .credentials dd {
+    text-align: start;
+  }
+}
+@media (min-width: 796px) and (max-width: 990px) {
+  .technologies {
+    font-size: 0.89rem;
+    gap: 0.75rem;
+    justify-content: space-between;
+  }
+  .technologies li {
+    font-size: 0.88rem;
+    gap: 0.36rem;
+  }
+  .technologies svg {
+    width: 1.32em;
+    height: 1.32em;
+  }
+}
+@media (max-width: 795px) {
+  :root {
+    --width: min(calc(100% - 3rem), 36rem);
+    --header: 4.3rem;
+  }
+  .wide-nav {
+    display: none;
+  }
+  .header-inner {
+    display: flex;
+    width: calc(100% - 2.5rem);
+  }
+  .mobile-menu {
+    display: inline-grid;
+  }
+  .logo {
+    width: 3.34rem;
+  }
+  .utilities {
+    gap: 0.25rem;
+  }
+  .utilities .divider {
+    margin-inline: 0.36rem;
+  }
+  .hero-inner,
+  .position,
+  .biography {
+    grid-template-columns: 100%;
+  }
+  .hero-copy {
+    padding-block: 3.25rem 0;
+  }
+  h1 {
+    font-size: min(12.4vw, 5.5rem);
+    line-height: 1.026;
+    margin-block: 1rem 1.32rem;
+  }
+  .eyebrow {
+    font-size: 0.89rem;
+    gap: 0.5rem;
+  }
+  .eyebrow .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .intro {
+    font-size: 1.08rem;
+    max-width: 100%;
+  }
+  .actions {
+    margin-top: 1.55rem;
+    gap: 0.7rem;
+  }
+  .location {
+    margin-top: 1.25rem;
+    gap: 0.94rem;
+  }
+  .hero:before {
+    mask-image: radial-gradient(ellipse 74% 38% at 50% 72%, #000 10%, transparent 100%);
+    background-size: 42px 42px;
+  }
+  .hero:after {
+    background: radial-gradient(ellipse 68% 35% at 50% 72%, var(--glow, #df4b0010), transparent);
+  }
+  .technologies {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1.45rem 0;
+    padding-block: 1.95rem;
+    max-width: 34rem;
+  }
+  .technologies li {
+    grid-column: span 3;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+  }
+  .technologies li:nth-child(n + 5) {
+    grid-column: span 4;
+  }
+  .technologies li svg {
+    width: 1.65rem;
+    height: 1.65rem;
+  }
+  .technologies li {
+    font-size: 1rem;
+  }
+  .section {
+    padding-block: calc(3.5rem * var(--section-scale, 1));
+  }
+  .timeline {
+    margin-top: 1.7rem;
+  }
+  .position {
+    --pad: 1.85rem;
+    padding-inline-start: 0;
+    gap: 1.06rem;
+  }
+  .position:before,
+  .company:before {
+    display: none;
+  }
+  .position:after {
+    inset-inline-start: 0;
+  }
+  .company {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+  }
+  .dates {
+    margin-top: 0;
+  }
+  .description p {
+    font-size: 1rem;
+  }
+  .description h4,
+  .credentials h3 {
+    font-size: 1.1rem;
+  }
+  .biography {
+    gap: 2.6rem;
+  }
+  .bio p {
+    margin-top: 1.3rem;
+  }
+  .credentials dl div {
+    display: flex;
+  }
+  .credentials dd {
+    text-align: end;
+  }
+  .contact h2,
+  .contact p {
+    max-width: 100%;
+  }
+  .contact {
+    padding-bottom: 10rem;
+  }
+  .echo {
+    width: 100%;
+    height: 10rem;
+    inset: auto 0 0;
+    background: linear-gradient(180deg, transparent, var(--accent) 60%);
+  }
+  .language-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .language-list a {
+    padding: 0.77rem 0.66rem;
+  }
+  .modal {
+    padding: 1.3rem;
+  }
+  .modal-heading {
+    margin-bottom: 1rem;
+  }
+  #languages {
+    scroll-padding-block-start: 5rem;
+  }
+  #languages .modal-heading {
+    position: sticky;
+    top: 0;
+    background: var(--panel);
+    margin-top: -1.3rem;
+    padding-block: 1rem 0.65rem;
+    z-index: 1;
+  }
+}
+@media (max-width: 520px) {
+  :root {
+    --width: calc(100% - 2.55rem);
+  }
+  .hero-copy {
+    padding-top: 2.16rem;
+  }
+  h1 {
+    font-size: 12.77vw;
+  }
+  .intro {
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .button {
+    font-size: 0.92rem;
+    padding: 0.73rem 0.63rem;
+    line-height: 1.3;
+    gap: 0.47rem;
+    min-height: 3rem;
+  }
+  .actions .button {
+    height: 100%;
+    text-align: center;
+  }
+  .location,
+  .dates {
+    font-size: 0.84rem;
+  }
+  #local-time {
+    font-size: 0.8rem;
+  }
+  .technologies {
+    width: 95%;
+    gap: 1.2rem 0;
+    max-width: 25rem;
+  }
+  .technologies li {
+    font-size: 0.9rem;
+    gap: 0.38rem;
+  }
+  .contact-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+    max-width: 24rem;
+  }
+  .contact-actions .mail-pair {
+    justify-content: space-between;
+  }
+  .mail-pair a {
+    font-size: 0.93rem;
+    gap: 0.45rem;
+    padding-inline: 0.85rem;
+  }
+  .footer-inner {
+    font-size: 0.82rem;
+    gap: 1rem;
+  }
+  .footer-inner a {
+    text-align: end;
+  }
+  .modal-heading h2 {
+    font-size: 1.45rem;
+  }
+  .modal {
+    padding: 1.1rem;
+  }
+  .language-list {
+    gap: 0.18rem;
+  }
+  .language-list a {
+    font-size: 0.91rem;
+    padding: 0.72rem 0.42rem;
+  }
+  .modal .contact-actions {
+    margin-top: 1.3rem;
+  }
+  .credentials dl div {
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+  }
+  .credentials .education div {
+    display: block;
+  }
+  .education span {
+    display: inline-block;
+    margin-inline-start: 0.66rem;
+  }
+  .contact h2 {
+    font-size: clamp(2rem, 9.7vw, 2.8rem);
+  }
+  .company {
+    display: block;
+  }
+  .dates {
+    margin-top: 0.33rem;
+  }
+  .credentials dd {
+    text-align: start;
+  }
+}
+@media (max-width: 420px) {
+  .actions .regular-cta {
+    display: none;
+  }
+  .actions .short-cta {
+    display: inline;
+  }
+  .actions .button {
+    padding-inline: 0.5rem;
+  }
+  .actions {
+    gap: 0.65rem;
+  }
+}
+@media (max-width: 350px) {
+  .actions .icon {
+    display: none;
+  }
+  .actions .button {
+    overflow-wrap: anywhere;
+  }
+  .mail-pair {
+    max-width: 100%;
+  }
+  .mail-pair bdi {
+    overflow-wrap: anywhere;
+  }
+  .modal .mail-pair .email {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  .actions {
+    gap: 0.5rem;
+  }
+  .actions .button {
+    font-size: 0.875rem;
+    padding-inline: 0.46rem;
+  }
+  .location {
+    font-size: 0.81rem;
+    gap: 0.68rem;
+  }
+  .mail-pair a {
+    font-size: 0.86rem;
+    padding-inline: 0.68rem;
+  }
+  .eyebrow {
+    font-size: 0.83rem;
+  }
+  .footer-inner {
+    flex-wrap: wrap;
+  }
+  .technologies li {
+    font-size: 0.875rem;
+  }
+  .utilities {
+    gap: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.mail-pair button::after,
+.mail-pair button.copied::after,
+.mail-pair button:hover::after {
+  left: auto;
+  inset-inline-end: 0;
+  transform: translateY(0);
+  max-inline-size: min(15rem, 70vw);
+  width: max-content;
+  white-space: normal;
+}
+@media (pointer: coarse) {
+  details summary {
+    min-height: 2.75rem;
+  }
+  .language-list a {
+    min-height: 2.75rem;
+  }
+}

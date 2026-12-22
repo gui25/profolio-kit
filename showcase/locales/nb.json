@@ -1,0 +1,10 @@
+{
+  "first": "Din profesjonelle",
+  "second": "portefølje.",
+  "description": "Lag en portefølje på 30 språk. Rediger prosjekter, skriv innlegg og tilpass fargene i et lokalt studio. Publiser det statiske nettstedet hvor du vil.",
+  "create": "Bruk malen",
+  "preview": "Vis porteføljen",
+  "creator": "Mal av",
+  "download": "Lagre innstillinger",
+  "guide": "Opprett og klon kodelageret. Kjør kommandoene i prosjektmappen. Lagre den nedlastede filen som content/site.json før du åpner Studio for å beholde innstillingene."
+}

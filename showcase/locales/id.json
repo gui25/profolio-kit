@@ -1,0 +1,10 @@
+{
+  "first": "Portofolio",
+  "second": "profesionalmu.",
+  "description": "Buat portofolio dalam 30 bahasa. Edit proyek, tulis artikel, dan sesuaikan warna di editor lokal. Terbitkan situs statis di mana saja.",
+  "create": "Gunakan templat",
+  "preview": "Lihat portofolio",
+  "creator": "Templat oleh",
+  "download": "Simpan pengaturan",
+  "guide": "Buat repositori, klon, lalu jalankan perintah ini di foldernya. Untuk menyimpan pratinjau, letakkan berkas yang diunduh di content/site.json sebelum membuka Studio."
+}

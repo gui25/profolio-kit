@@ -1,0 +1,92 @@
+import { loadSite } from '../src/site/storage.ts';
+import { resolveLocale } from '../src/site/content.ts';
+import { buildBrand } from '../src/site/assets.ts';
+import { cp, mkdir, writeFile, rm, copyFile } from 'node:fs/promises';
+import { build } from 'esbuild';
+import { origin, sitemap } from '../src/meta.ts';
+import { page } from '../src/page.ts';
+import { sourceFiles } from '../src/visual/markup.ts';
+import { buildWaveforms } from './waveforms.ts';
+import { fileKey, readEntries, selectEntries } from '../src/publishing/content.ts';
+import { renderMdx } from '../src/publishing/mdx.ts';
+
+const common = { bundle: true, minify: true, legalComments: 'none', target: 'es2022' } as const;
+const { site } = await loadSite();
+const locales = Object.keys(site.texts).map((id) => resolveLocale(site, id));
+const english = locales.find((locale) => locale.id === 'en');
+if (!english) throw new Error('An English fallback is required.');
+
+const documents = await readEntries();
+const visible = documents.filter(
+  (doc) =>
+    doc.status !== 'draft' &&
+    (doc.status === 'published' ||
+      !documents.some((other) => other.kind === doc.kind && other.status === 'published')),
+);
+const rendered = new Map<string, string>();
+for (const entry of visible) {
+  if (!locales.some((locale) => locale.id === entry.locale))
+    throw new Error('Unknown locale in ' + fileKey(entry));
+  try {
+    rendered.set(fileKey(entry), await renderMdx(entry.body));
+  } catch (error) {
+    throw new Error('Invalid MDX in ' + fileKey(entry), { cause: error });
+  }
+}
+await rm('dist', { recursive: true, force: true });
+await cp('static', 'dist', { recursive: true });
+await buildBrand(site);
+await writeFile('dist/.nojekyll', '\n');
+// Never publish media referenced exclusively by drafts or deleted pages.
+const assets = new Set<string>();
+for (const doc of visible) {
+  for (const match of [doc.cover, doc.body].join('\n').matchAll(/\/media\/[a-z0-9-]+\.webp/g))
+    assets.add(match[0]);
+}
+if (assets.size) await mkdir('dist/media', { recursive: true });
+for (const asset of assets) await copyFile('content' + asset, 'dist' + asset);
+await mkdir('dist/code', { recursive: true });
+for (const file of sourceFiles) {
+  await copyFile('src/visual/' + file + '.ts', 'dist/code/' + file + '.txt');
+}
+await writeFile('dist/sitemap.xml', sitemap(locales, documents));
+await writeFile(
+  'dist/robots.txt',
+  'User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n',
+);
+const [initializer, waveforms] = await Promise.all([
+  build({ ...common, entryPoints: ['src/ui/boot.ts'], write: false }),
+  buildWaveforms(),
+  build({
+    ...common,
+    external: ['/fonts/*', '/echo.svg', '/landscapes.webp'],
+    entryPoints: ['src/ui/app.ts', 'src/ui/reader.ts', 'src/style.css', 'src/styles/reader.css'],
+    entryNames: '[name]',
+    outdir: 'dist',
+  }),
+]);
+const boot = initializer.outputFiles[0].text.trim();
+await Promise.all(
+  locales.map(async (locale) => {
+    const dir = 'dist/' + locale.id;
+    await mkdir(dir, { recursive: true });
+    const shelf = {
+      blog: selectEntries(documents, locale.id, 'blog'),
+      portfolio: selectEntries(documents, locale.id, 'portfolio'),
+    };
+    const context = { locale, locales, boot, shelf };
+    const html = page(context, waveforms);
+    for (const items of [shelf.blog, shelf.portfolio]) {
+      for (const [index, entry] of items.entries()) {
+        const folder = dir + '/' + entry.kind + '/' + entry.slug;
+        const next = items.length > 1 ? items[(index + 1) % items.length] : undefined;
+        const detail = { entry, next, html: rendered.get(fileKey(entry))! };
+        await mkdir(folder, { recursive: true });
+        await writeFile(folder + '/index.html', page({ ...context, detail }, [], documents));
+      }
+    }
+    await writeFile(dir + '/index.html', html);
+    if (locale === english) await writeFile('dist/index.html', html);
+  }),
+);
+console.log(`Generated ${locales.length} localized profiles and ${rendered.size} MDX entries.`);

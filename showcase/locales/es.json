@@ -1,0 +1,10 @@
+{
+  "first": "Tu portafolio",
+  "second": "profesional.",
+  "description": "Crea un portafolio en 30 idiomas. Edita proyectos, escribe artículos y ajusta los colores en un editor local. Publica tu sitio estático donde quieras.",
+  "create": "Usar plantilla",
+  "preview": "Ver portafolio",
+  "creator": "Plantilla de",
+  "download": "Guardar configuración",
+  "guide": "Crea tu repositorio, clónalo y ejecuta estos comandos en su carpeta. Para conservar tu vista previa, guarda el archivo descargado en content/site.json antes de abrir Studio."
+}

@@ -1,0 +1,10 @@
+{
+  "first": "Je professionele",
+  "second": "portfolio.",
+  "description": "Maak een portfolio in 30 talen. Bewerk projecten, schrijf artikelen en kies kleuren in de lokale editor. Publiceer je statische site waar je wilt.",
+  "create": "Sjabloon gebruiken",
+  "preview": "Portfolio bekijken",
+  "creator": "Sjabloon door",
+  "download": "Instellingen opslaan",
+  "guide": "Maak je repository, kloon die en voer deze opdrachten uit in de projectmap. Bewaar het gedownloade bestand als content/site.json voordat je Studio opent om je voorbeeld te behouden."
+}

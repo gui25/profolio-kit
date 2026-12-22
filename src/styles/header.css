@@ -1,0 +1,90 @@
+header {
+  height: var(--header);
+  background: var(--head-bg);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.header-inner,
+.footer-inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.header-inner {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  width: fit-content;
+}
+.logo {
+  width: 3.7rem;
+}
+.wide-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(2rem, 3.2vw, 3.05rem);
+}
+nav a {
+  position: relative;
+  display: block;
+  color: var(--muted);
+  font-weight: 490;
+  font-size: 0.939rem;
+  padding: 0.57rem 0;
+  letter-spacing: -0.022em;
+}
+nav a:hover,
+nav a[aria-current] {
+  color: var(--text);
+}
+nav a[aria-current]::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 2.6px);
+  inset-inline-start: -0.77rem;
+  background: var(--accent);
+  width: 5.2px;
+  height: 5.2px;
+  border-radius: 50%;
+}
+.utilities,
+.locale-button {
+  display: flex;
+  align-items: center;
+}
+.utilities {
+  justify-self: end;
+  gap: 0.7rem;
+  margin-inline-end: -0.65rem;
+}
+.locale-button {
+  border-radius: 0.5rem;
+  gap: 0.5rem;
+  padding: 0.55rem 0.6rem;
+  font-size: 0.88rem;
+  letter-spacing: -0.018em;
+  font-weight: 540;
+}
+.locale-button .globe {
+  width: 1.1rem;
+}
+.locale-button .chevron {
+  width: 0.88rem;
+  stroke: var(--muted);
+}
+.theme-button .moon,
+:root[data-theme='light'] .theme-button .sun,
+.mobile-menu {
+  display: none;
+}
+:root[data-theme='light'] .theme-button .moon {
+  display: block;
+}

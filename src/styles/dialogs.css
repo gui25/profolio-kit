@@ -1,0 +1,97 @@
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog {
+  color: var(--text);
+  background: var(--panel);
+  padding: 0;
+  max-height: 86dvh;
+  max-width: calc(100% - 2rem);
+  border: 1px solid var(--outline);
+  border-radius: 1.15rem;
+  box-shadow: 0 22px 90px #0005;
+}
+dialog::backdrop {
+  background: #0009;
+  backdrop-filter: blur(6px);
+}
+dialog[open] {
+  animation: reveal 0.18s ease-out;
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+.modal {
+  padding: 1.8rem;
+}
+.modal-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.modal-heading h2 {
+  font-size: 1.7rem;
+  letter-spacing: -0.032em;
+}
+.modal-heading form {
+  margin-inline-end: -0.45rem;
+  color: var(--muted);
+}
+#languages {
+  width: 43rem;
+}
+.language-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.24rem;
+}
+.language-list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  border-radius: 0.4rem;
+  padding: 0.58rem 0.78rem;
+}
+.language-list a:hover {
+  background: var(--hover);
+}
+.language-list a[aria-current] {
+  color: var(--hot);
+  background: var(--soft);
+}
+.language-list .icon {
+  width: 1rem;
+}
+#navigation {
+  width: 26rem;
+}
+#navigation nav {
+  padding-inline: 1rem;
+  margin-bottom: 1.3rem;
+}
+#navigation nav a {
+  font-size: 1.15rem;
+  padding-block: 0.88rem;
+}
+#reach {
+  width: 32rem;
+}
+#reach .modal-heading {
+  margin-bottom: 0.7rem;
+}
+#reach .contact-actions {
+  gap: 0.67rem;
+}
+#reach .secondary {
+  background: transparent;
+}
+#reach .secondary:hover {
+  background: var(--hover);
+}

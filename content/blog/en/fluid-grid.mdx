@@ -1,0 +1,24 @@
+---
+title: A grid that knows when to wrap
+description: Let the smallest useful card decide how many columns belong in a row.
+date: 2026-05-09
+status: sample
+tags: [CSS, Layout]
+cover: /covers/fluid-grid.svg
+---
+
+## Find the point where the copy breaks
+
+Shrink a single card until the longest title looks cramped. Use that width as the minimum for each column. The browser can handle the count.
+
+```css
+.projects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.25rem;
+}
+```
+
+<GridLab />
+
+The inner minimum lets a card get smaller than 18rem when the entire container is narrower. Test this in a sidebar and on a phone with large text.

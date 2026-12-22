@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Profolio Studio · Library</title>
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/reader.css" />
+    <link rel="stylesheet" href="/studio.css" />
+    <link rel="stylesheet" href="/translations.css" />
+    <script src="/studio.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <button class="brand" id="home" aria-label="Library" data-aria-label="library">
+        <b>P<span>.</span></b
+        ><i></i>Studio
+      </button>
+      <div class="crumb">
+        <span data-icon="chevron"></span><span id="page-name" data-t="library">Library</span>
+      </div>
+      <div class="grow"></div>
+      <div class="actions" id="browse-actions">
+        <label class="language-picker"
+          ><span data-icon="globe"></span
+          ><select id="interface-language" data-aria-label="uiLang"></select
+        ></label>
+        <a href="/site/" class="action secondary site-link"
+          ><span data-icon="settings"></span><span data-t="site">Edit site</span></a
+        >
+        <a href="/site/#themes" class="action secondary site-link"
+          ><span data-icon="palette"></span><span data-t="themes">Themes</span></a
+        >
+        <button class="action secondary" id="site">
+          <span data-icon="monitor"></span><span data-t="view">View local site</span>
+        </button>
+        <button class="action primary" id="add">
+          <span data-icon="plus"></span><span data-t="new">New content</span>
+        </button>
+      </div>
+      <div class="actions" id="edit-actions" hidden>
+        <span class="save-status" id="dirty" role="status"></span>
+        <button class="action secondary" id="show-preview">
+          <span data-icon="eye"></span><span data-t="preview">Preview</span>
+        </button>
+        <button class="action primary" id="save">
+          <span data-icon="save"></span><span data-t="save">Save</span>
+        </button>
+      </div>
+    </header>
+    <main id="library">
+      <div class="lib-heading">
+        <div>
+          <h1><span data-t="library">Library</span></h1>
+          <div class="local">
+            <span data-icon="drive"></span><span data-t="local">Local files</span>
+          </div>
+        </div>
+        <div class="library-filters">
+          <select data-aria-label="language" id="filter-language"></select>
+          <label class="search"
+            ><span data-icon="search"></span
+            ><input
+              id="search"
+              placeholder="Search by title or tag"
+              data-placeholder="find"
+              aria-label="Search by title or tag"
+              data-aria-label="find"
+              type="search"
+          /></label>
+        </div>
+      </div>
+      <div class="filters">
+        <div id="kinds" role="group" aria-label="Filter content" data-aria-label="filter">
+          <button data-kind="all" aria-pressed="true"><span data-t="all">All</span></button>
+          <button data-kind="blog" aria-pressed="false">
+            <span data-icon="book"></span><span data-t="blog">Blog</span>
+          </button>
+          <button data-kind="portfolio" aria-pressed="false">
+            <span data-icon="folder"></span><span data-t="portfolio">Portfolio</span>
+          </button>
+          <button data-kind="draft" aria-pressed="false">
+            <span data-icon="draft"></span><span data-t="drafts">Drafts</span>
+          </button>
+          <button data-kind="trash" aria-pressed="false">
+            <span data-icon="trash"></span><span data-t="trash">Trash</span>
+          </button>
+        </div>
+        <div class="views" role="group" aria-label="Appearance" data-aria-label="appearance">
+          <button
+            class="tool"
+            data-view="tiles"
+            aria-label="Grid"
+            data-aria-label="grid"
+            aria-pressed="true"
+          >
+            <span data-icon="grid"></span>
+          </button>
+          <button
+            class="tool"
+            data-view="rows"
+            aria-label="List"
+            data-aria-label="list"
+            aria-pressed="false"
+          >
+            <span data-icon="list"></span>
+          </button>
+        </div>
+      </div>
+      <div class="catalog" id="catalog"></div>
+    </main>
+    <main id="workbench" hidden>
+      <form id="entry">
+        <section class="canvas">
+          <button type="button" class="back" id="leave">
+            <span data-icon="library"></span><span data-t="library">Library</span>
+          </button>
+          <label class="hero-field"
+            ><span class="sr-only"><span data-t="title">Title</span></span
+            ><textarea
+              id="title"
+              rows="1"
+              placeholder="Untitled"
+              data-placeholder="untitled"
+              required
+              maxlength="140"
+            ></textarea>
+          </label>
+          <label class="intro-field"
+            ><span class="sr-only"><span data-t="description">Description</span></span
+            ><textarea
+              id="description"
+              rows="2"
+              placeholder="Write a short description for the card…"
+              data-placeholder="cardHint"
+              maxlength="400"
+            ></textarea>
+          </label>
+          <div class="editor-bar">
+            <div class="modes">
+              <button type="button" id="block-mode" aria-pressed="true">
+                <span data-icon="grid"></span><span data-t="blocks">Blocks</span>
+              </button>
+              <button type="button" id="raw-mode" aria-pressed="false">
+                <span data-icon="code"></span>MDX
+              </button>
+            </div>
+            <button type="button" class="add-block" id="append">
+              <span data-icon="plus"></span><span data-t="insert">Insert block</span>
+            </button>
+          </div>
+          <section id="blocks" aria-label="Blocks" data-aria-label="blocks"></section>
+          <textarea
+            id="raw"
+            hidden
+            spellcheck="false"
+            aria-label="Code"
+            data-aria-label="code"
+            placeholder="Write Markdown or insert an MDX component."
+            data-placeholder="mdxHint"
+          ></textarea>
+          <div class="help" id="hint" data-t="hint">
+            Use / to insert a block and Enter for a new paragraph.
+          </div>
+        </section>
+        <aside class="properties">
+          <h2><span data-t="card">Card</span> · <span id="kind-name"></span></h2>
+          <button type="button" class="cover-box" id="choose-cover">
+            <img id="cover-thumb" alt="" hidden /><span data-icon="photo"></span
+            ><span id="cover-hint"><span data-t="cover">Choose cover</span></span>
+          </button>
+          <input
+            class="small"
+            id="cover"
+            type="text"
+            aria-label="Cover URL (optional)"
+            data-aria-label="coverUrl"
+            placeholder="Cover URL (optional)"
+            data-placeholder="coverUrl"
+          />
+          <div class="pair">
+            <label
+              ><span data-t="status">Status</span
+              ><select id="status">
+                <option value="draft" data-t="draft">Draft</option>
+                <option value="published" data-t="ready">Ready</option>
+                <option value="sample" data-t="sample">Example</option>
+              </select></label
+            >
+            <label><span data-t="date">Date</span><input id="date" type="date" required /></label>
+          </div>
+          <small id="state-hint"></small>
+          <label
+            ><span data-t="language">Language</span
+            ><select id="locale"></select
+          ></label>
+          <label
+            ><span data-t="slug">Page address</span
+            ><input
+              id="slug"
+              placeholder="my-article"
+              required
+              pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              title="Use lowercase letters, numbers and hyphens."
+              data-title="slugHint"
+              maxlength="90"
+          /></label>
+          <label
+            ><span data-t="tags">Tags</span><input id="tags" placeholder="React, TypeScript, CSS"
+          /></label>
+          <button type="button" id="translations" class="language-hub">
+            <span data-icon="translate"></span><span data-t="translations">Translations</span>
+          </button>
+          <label class="translation-switch" id="translation-choice"
+            ><input type="checkbox" id="translate-on-save" role="switch" /><span
+              data-t="autoTranslate"
+              >Translate on save</span
+            ></label
+          >
+          <div id="links">
+            <label
+              ><span data-t="projectUrl">Project link</span
+              ><input id="url" type="url" placeholder="https://"
+            /></label>
+            <label
+              ><span data-t="repo">Repository</span
+              ><input id="repository" type="url" placeholder="https://"
+            /></label>
+          </div>
+          <details class="search-fields">
+            <summary>SEO</summary>
+            <label
+              ><span data-t="title">Title</span
+              ><input type="text" id="seoTitle" maxlength="160" data-placeholder="auto"
+            /></label>
+            <label
+              ><span data-t="description">Description</span
+              ><textarea
+                id="seoDescription"
+                rows="4"
+                maxlength="400"
+                data-placeholder="auto"
+              ></textarea>
+            </label>
+            <small data-t="seoHint"
+              >Leave blank to generate from the content in this language.</small
+            >
+          </details>
+          <div id="existing-actions">
+            <button type="button" class="quiet" id="duplicate">
+              <span data-icon="duplicate"></span><span data-t="copy">Duplicate</span>
+            </button>
+            <button type="button" class="quiet danger" id="remove">
+              <span data-icon="trash"></span><span data-t="delete">Delete</span>
+            </button>
+          </div>
+        </aside>
+      </form>
+    </main>
+    <input type="file" id="upload" accept="image/png,image/jpeg,image/webp,image/avif" hidden />
+    <dialog id="new-dialog" aria-label="New content" data-aria-label="new">
+      <div class="dialog-heading">
+        <h2><span data-t="new">New content</span></h2>
+        <button class="tool" aria-label="Close" data-aria-label="close" data-close>
+          <span data-icon="close"></span>
+        </button>
+      </div>
+      <button class="choice" id="new-blog">
+        <span data-icon="book"></span
+        ><span
+          ><strong><span data-t="blogEntry">Blog post</span></strong
+          ><small
+            ><span data-t="articleHint">Text, code and interactive components</span></small
+          ></span
+        >
+      </button>
+      <button class="choice" id="new-project">
+        <span data-icon="folder"></span
+        ><span
+          ><strong><span data-t="portfolioEntry">Portfolio project</span></strong
+          ><small><span data-t="projectHint">Case study, technologies and links</span></small></span
+        >
+      </button>
+    </dialog>
+    <dialog id="confirm" aria-labelledby="question" aria-describedby="reason">
+      <form method="dialog">
+        <h2 id="question"></h2>
+        <p id="reason"></p>
+        <div class="actions">
+          <button class="action secondary" value="cancel" autofocus>
+            <span data-t="cancel">Cancel</span></button
+          ><button class="action primary" value="ok" id="confirm-action"></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="preview" aria-label="Preview" data-aria-label="preview">
+      <div class="dialog-heading">
+        <div class="modes">
+          <button id="preview-page" aria-pressed="true"><span data-t="page">Page</span></button
+          ><button id="preview-card" aria-pressed="false"><span data-t="card">Card</span></button>
+        </div>
+        <div class="actions">
+          <button
+            id="mobile-preview"
+            class="tool"
+            aria-pressed="false"
+            aria-label="Mobile"
+            data-aria-label="mobile"
+            title="Mobile"
+            data-title="mobile"
+          >
+            <span data-icon="mobile"></span>
+          </button>
+          <button
+            id="theme"
+            class="tool"
+            aria-label="Switch theme"
+            data-aria-label="theme"
+            title="Switch theme"
+            data-title="theme"
+          >
+            <span data-icon="sun"></span>
+          </button>
+          <button data-close class="tool" aria-label="Close" data-aria-label="close">
+            <span data-icon="close"></span>
+          </button>
+        </div>
+      </div>
+      <iframe title="Preview" data-title="preview" sandbox="allow-same-origin"></iframe>
+    </dialog>
+    <div
+      id="insert-menu"
+      hidden
+      role="group"
+      aria-label="Insert block"
+      data-aria-label="insert"
+    ></div>
+    <div id="toast" hidden role="status"></div>
+  </body>
+</html>
