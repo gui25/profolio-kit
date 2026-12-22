@@ -31,6 +31,7 @@ The example introduces Profolio Kit itself. Its **Studio ↗** button opens a st
 | How you want to edit                     | Where your changes go                        | Get started                                      |
 | ---------------------------------------- | -------------------------------------------- | ------------------------------------------------ |
 | Build a standalone page in your browser  | Local browser storage and downloadable files | [Use browser Studio](#use-browser-studio)        |
+| Sync and publish a single page on Vercel | Protected Preview and two Vercel Blob stores | [Configure synced Studio](sync/README.md)        |
 | Edit the full portfolio on your computer | JSON, MDX and media files in your copy       | [Run Studio locally](#run-studio-locally)        |
 | Edit the full portfolio through GitHub   | A draft branch in a private repository       | [Configure private Studio](docs/cloud-studio.md) |
 

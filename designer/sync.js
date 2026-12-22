@@ -44,3 +44,25 @@ export function watchPublished(url, accept, failure) {
   setInterval(check, 60000);
   return check;
 }
+
+// Only the protected Studio build opts in. Requests cannot target a third-party origin.
+export async function studioRequest(action, revision, data) {
+  const write = action !== 'read';
+  const headers = { 'x-profolio': 'studio' };
+  const options = {
+    headers,
+    cache: 'no-store',
+    mode: 'same-origin',
+    redirect: 'error',
+    signal: AbortSignal.timeout(20000),
+  };
+  if (write) {
+    options.method = 'POST';
+    headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify({ action, revision, data });
+    if (new Blob([options.body]).size > 4000000) throw Error('413');
+  } else if (revision) headers['x-revision'] = revision;
+  const response = await fetch('/api/studio', options);
+  if (!response.ok) throw Error(String(response.status));
+  return response.json();
+}

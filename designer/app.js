@@ -1,4 +1,4 @@
-import { fingerprint, reconcile, watchPublished } from './sync.js';
+import { studioRequest, fingerprint, reconcile, watchPublished } from './sync.js';
 import {
   defaults,
   normalize,
@@ -124,6 +124,12 @@ let data = sample(),
   queue = Promise.resolve(),
   timer,
   scroll = 0;
+const cloud = document.documentElement.dataset.cloud === 'true';
+let remoteTag = null,
+  cloudReady = false,
+  sending = false,
+  cloudTimer,
+  needsUpload = false;
 let published = null,
   base = null,
   hasDraft = false,
@@ -138,6 +144,14 @@ function syncMessage(text, warning = false) {
 }
 function warnConflict() {
   conflict = true;
+  if (cloud)
+    return syncMessage(
+      t(
+        'Another device changed this draft. Compare in Files.',
+        'Outro dispositivo editou este rascunho. Compare em Arquivos.',
+      ),
+      true,
+    );
   syncMessage(
     t(
       'The site has changed. Your draft is safe. Compare versions in Files.',
@@ -188,7 +202,11 @@ try {
 } catch {
   status(t('Storage unavailable · Keep a backup', 'Sem armazenamento · Faça backup'), true);
 }
-const requestedTheme = new URLSearchParams(location.search).get('theme');
+if (cloud) {
+  base = lastBase();
+  await pullDraft(true);
+}
+const requestedTheme = cloud ? null : new URLSearchParams(location.search).get('theme');
 if (themes.includes(requestedTheme)) {
   if (data.theme !== requestedTheme) {
     past.push(snapshot(data));
@@ -219,7 +237,12 @@ function buttons() {
   $('undo').disabled = !past.length;
   $('redo').disabled = !future.length;
 }
-function update(rebuild = true, preview = true) {
+function update(rebuild = true, preview = true, remote = false) {
+  if (cloud && !remote) {
+    needsUpload = true;
+    clearTimeout(cloudTimer);
+  }
+
   buttons();
   if (rebuild) draw();
   if (preview) paint();
@@ -235,22 +258,29 @@ function update(rebuild = true, preview = true) {
   }
   status(t('Saving…', 'Salvando…'));
   const atBase = base;
-  queue = queue.then(async () => {
-    if (id !== rev) return;
-    try {
-      await save(current, atBase);
-      hasDraft = true;
-      if (id === rev) {
-        dirty = false;
-        status(t('Saved on this device', 'Salvo neste dispositivo'));
+  queue = queue
+    .catch(() => {})
+    .then(async () => {
+      if (id !== rev) return;
+      try {
+        await save(current, atBase);
+        hasDraft = true;
+        if (id === rev) {
+          dirty = false;
+          if (!cloud) status(t('Saved on this device', 'Salvo neste dispositivo'));
+          else if (!needsUpload) status(t('Synced · Vercel', 'Sincronizado · Vercel'));
+          else if (!conflict) {
+            status(t('Local · Sync pending', 'Local · Sincronização pendente'));
+            scheduleCloud();
+          }
+        }
+      } catch (e) {
+        if (id === rev) error(e);
       }
-    } catch (e) {
-      if (id === rev) error(e);
-    }
-  });
+    });
 }
 window.addEventListener('beforeunload', (e) => {
-  if (dirty) {
+  if (dirty || (cloud && needsUpload)) {
     e.preventDefault();
     e.returnValue = true;
   }
@@ -649,8 +679,12 @@ files.onclick = () => {
     'p',
     sheet,
     t(
-      'Your draft stays in this browser. Keep a private backup before switching devices or clearing browser data.',
-      'Seu rascunho fica neste navegador. Guarde um backup privado antes de mudar de dispositivo ou limpar os dados.',
+      cloud
+        ? 'Your draft is private to this Vercel workspace. Keep a backup.'
+        : 'Your draft stays in this browser. Keep a private backup before switching devices or clearing browser data.',
+      cloud
+        ? 'Seu rascunho é privado neste espaço da Vercel. Guarde um backup.'
+        : 'Seu rascunho fica neste navegador. Guarde um backup privado antes de mudar de dispositivo ou limpar os dados.',
     ),
   );
   act(
@@ -674,24 +708,36 @@ files.onclick = () => {
     preview.title = t('Published version', 'Versão publicada');
     preview.style.width = '100%';
     preview.srcdoc = renderSite(published);
-    act(sheet, t('Keep this draft', 'Manter este rascunho'), async () => {
-      base = await fingerprint(published);
-      conflict = false;
-      syncMessage('');
-      dialog.close();
-      update(false, false);
-    });
+    act(
+      sheet,
+      cloud
+        ? t('Replace cloud draft with mine', 'Substituir rascunho da nuvem pelo meu')
+        : t('Keep this draft', 'Manter este rascunho'),
+      async () => {
+        base = await fingerprint(published);
+        conflict = false;
+        syncMessage('');
+        dialog.close();
+        update(false, false);
+      },
+    );
   }
   if (published)
-    act(sheet, t('Load published version', 'Carregar versão publicada'), async () => {
-      base = await fingerprint(published);
-      conflict = false;
-      syncMessage('');
-      dialog.close();
-      change(() => {
-        data = snapshot(published);
-      });
-    });
+    act(
+      sheet,
+      cloud
+        ? t('Use cloud draft', 'Usar rascunho da nuvem')
+        : t('Load published version', 'Carregar versão publicada'),
+      async () => {
+        base = await fingerprint(published);
+        conflict = false;
+        syncMessage('');
+        dialog.close();
+        change(() => {
+          data = snapshot(published);
+        });
+      },
+    );
   act(sheet, t('Start over with sample', 'Voltar ao exemplo'), () => {
     dialog.close();
     change(() => {
@@ -719,6 +765,46 @@ publish.textContent = t('Publish ↗', 'Publicar ↗');
 publish.onclick = () =>
   validated((d) => {
     open(t('Publish a page', 'Publicar uma página'));
+    if (cloud) {
+      el(
+        'p',
+        sheet,
+        t(
+          'This makes the visible profile, email, images and projects public. Draft changes stay private until you publish again.',
+          'Seu perfil, e-mail, imagens e projetos visíveis ficarão públicos. As próximas edições continuam privadas até você publicar de novo.',
+        ),
+      );
+      const send = act(
+        sheet,
+        t('Save and publish on Vercel', 'Salvar e publicar na Vercel'),
+        async () => {
+          send.disabled = true;
+          try {
+            clearTimeout(cloudTimer);
+            await queue;
+            if (sending || !cloudReady || conflict || dirty) throw Error('busy');
+            if (needsUpload || !remoteTag) await pushDraft(true);
+            if (needsUpload || !remoteTag || conflict || dirty || !cloudReady) throw Error('busy');
+            const result = await studioRequest('publish', remoteTag);
+            if (!result.published) throw Error('failed');
+            dialog.close();
+            syncMessage(
+              t(
+                'Published · Changes may take up to a minute to appear.',
+                'Publicado · A atualização pode levar um minuto.',
+              ),
+            );
+          } catch (e) {
+            dialog.close();
+            cloudError(e);
+          } finally {
+            send.disabled = false;
+          }
+        },
+        'main',
+      );
+      send.disabled = conflict || !cloudReady || sending;
+    }
     el(
       'p',
       sheet,
@@ -846,3 +932,138 @@ if (isPublished)
         );
     },
   );
+
+function cloudError(e) {
+  const message =
+    e.message === '413'
+      ? t('Cloud limit 4 MB. Reduce images.', 'Limite de 4 MB. Reduza as imagens.')
+      : e.message === '409'
+        ? t('Newer version found. Checking…', 'Versão mais recente encontrada. Verificando…')
+        : t(
+            'Sync incomplete. Keep a backup and retry.',
+            'Sincronização incompleta. Guarde um backup e tente novamente.',
+          );
+  status(message, true);
+  if (e.message === '409') {
+    cloudReady = false;
+    setTimeout(() => pullDraft(), 200);
+  }
+}
+function scheduleCloud() {
+  clearTimeout(cloudTimer);
+  if (needsUpload && !conflict) cloudTimer = setTimeout(() => pushDraft(), 5000);
+}
+async function pullDraft(initial = false) {
+  if (sending || dirty || dialog.open || document.hidden || conflict) return;
+  sending = true;
+  const id = rev;
+  try {
+    const remote = await studioRequest('read', cloudReady ? remoteTag : null);
+    if (id !== rev || dirty || dialog.open) return;
+    if (remote.unchanged) {
+      if (needsUpload) scheduleCloud();
+      return;
+    }
+    const fresh = remote.data ? normalize(remote.data) : null;
+    const [hash, local] = await Promise.all([fingerprint(fresh), fingerprint(data)]);
+    if (id !== rev || dirty || dialog.open) return;
+    remoteTag = remote.revision;
+    cloudReady = true;
+    published = fresh;
+    if (!fresh) {
+      if (!needsUpload && !hasDraft)
+        status(t('Connected · New draft', 'Conectado · Novo rascunho'));
+      if (hasDraft || needsUpload) {
+        needsUpload = true;
+        scheduleCloud();
+      }
+      return;
+    }
+    const action = !hasDraft && !needsUpload && !rev ? 'pull' : reconcile(base, local, hash);
+    if (action === 'conflict') {
+      warnConflict();
+      return;
+    }
+    if (action === 'local') {
+      needsUpload = true;
+      scheduleCloud();
+      return;
+    }
+    base = hash;
+    needsUpload = false;
+    if (action === 'pull') {
+      data = snapshot(fresh);
+      past = [];
+      future = [];
+      group = null;
+      if (!initial) {
+        buttons();
+        draw();
+        paint();
+      }
+    }
+    if (hasDraft && lastBase() !== base) await save(data, base);
+    status(t('Synced · Vercel', 'Sincronizado · Vercel'));
+  } catch (e) {
+    cloudError(e);
+  } finally {
+    sending = false;
+    if (needsUpload && id !== rev) scheduleCloud();
+  }
+}
+async function pushDraft(force = false) {
+  if (sending || conflict || dirty || (!force && !needsUpload)) return;
+  if (!cloudReady) {
+    await pullDraft();
+    return;
+  }
+  sending = true;
+  const id = rev;
+  try {
+    const current = normalize(data);
+    status(t('Syncing…', 'Sincronizando…'));
+    const result = await studioRequest('save', remoteTag, current);
+    if (!result.revision) throw Error('missing revision');
+    remoteTag = result.revision;
+    published = current;
+    base = await fingerprint(current);
+    if (id === rev) {
+      needsUpload = false;
+      queue = queue.catch(() => {}).then(() => save(current, base));
+      await queue;
+      hasDraft = true;
+      if (id === rev) status(t('Synced · Vercel', 'Sincronizado · Vercel'));
+    }
+  } catch (e) {
+    cloudError(e);
+  } finally {
+    sending = false;
+    if (id !== rev) scheduleCloud();
+  }
+}
+if (cloud) {
+  const refresh = () => {
+    if (!document.hidden && navigator.onLine && !dialog.open && !needsUpload) pullDraft();
+  };
+  window.addEventListener('focus', refresh);
+  window.addEventListener('online', refresh);
+  document.addEventListener('visibilitychange', refresh);
+  setInterval(refresh, 120000);
+  const manual = act(
+    $('status').parentElement,
+    t('Sync', 'Sincronizar'),
+    async () => {
+      clearTimeout(cloudTimer);
+      await queue;
+      if (conflict) {
+        files.click();
+        return;
+      }
+      if (needsUpload && cloudReady) await pushDraft();
+      else await pullDraft();
+    },
+    'outline',
+  );
+  manual.id = 'syncButton';
+  $('files').before(manual);
+}
