@@ -1,5 +1,6 @@
-import { cp, readFile, writeFile, readdir, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { copyFile, cp, readFile, writeFile, readdir, rm } from 'node:fs/promises';
+import { extname, join, sep } from 'node:path';
 import { origin } from '../src/meta.ts';
 
 export function deployment(url: string) {
@@ -53,4 +54,34 @@ export async function stagePortfolio(url: string, demo?: (html: string, base: st
     await writeFile(file, data);
   }
   return { base, canonical };
+}
+
+/** Version the final, path-adjusted bundles. Keep the stable URLs for cached HTML. */
+export async function versionPageAssets(root: string, url: string) {
+  const { base } = deployment(url);
+  const files = await readdir(root, { recursive: true });
+  const assets = new Map<string, string>();
+  for (const file of files) {
+    const ext = extname(file);
+    if (ext !== '.css' && ext !== '.js') continue;
+    const source = join(root, file);
+    const revision = createHash('sha256')
+      .update(await readFile(source))
+      .digest('hex')
+      .slice(0, 16);
+    const versioned = file.slice(0, -ext.length) + '.' + revision + ext;
+    await copyFile(source, join(root, versioned));
+    const prefix = base + '/';
+    assets.set(prefix + file.split(sep).join('/'), prefix + versioned.split(sep).join('/'));
+  }
+  for (const file of files) {
+    if (!file.endsWith('.html')) continue;
+    const path = join(root, file);
+    const html = await readFile(path, 'utf8');
+    const versioned = html.replace(
+      /(<(?:script|link)\b[^>]*?\s(?:src|href)=")(\/[^"]+\.(?:css|js))"/gu,
+      (tag, start: string, src: string) => (assets.has(src) ? start + assets.get(src) + '"' : tag),
+    );
+    if (versioned !== html) await writeFile(path, versioned);
+  }
 }

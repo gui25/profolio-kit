@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defaults, resolveLocale } from '../src/site/content.ts';
 import { readLocales } from '../src/locales.ts';
 import { validateSite } from '../src/site/storage.ts';
 import { customize } from '../showcase/config.ts';
-import { deployment } from '../scripts/publication.ts';
+import { deployment, versionPageAssets } from '../scripts/publication.ts';
 import { palettes } from '../src/site/theme.ts';
 
 import guide from '../src/site/guide.json' with { type: 'json' };
@@ -141,4 +143,31 @@ test('a sample case study is labelled and excluded from indexing in all language
     assert.match(meta, /noindex,follow/);
     assert.doesNotMatch(meta, /Person|#person/);
   }
+});
+
+test('Pages changes the stylesheet URL on edits while retaining stable links for older HTML', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'profolio-pages-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  async function publish(folder: string, css: string) {
+    const root = join(directory, folder);
+    await mkdir(join(root, 'preview'), { recursive: true });
+    await writeFile(join(root, 'preview/style.css'), css);
+    await writeFile(join(root, 'client.js'), 'console.log(1)');
+    const html =
+      '<link rel="stylesheet" href="/kit/preview/style.css"><script defer src="/kit/client.js"></script><a href="/kit/client.js">JS</a>';
+    await writeFile(join(root, 'index.html'), html);
+    await versionPageAssets(root, 'https://example.org/kit/');
+    const output = await readFile(join(root, 'index.html'), 'utf8');
+    const style = output.match(/href="\/kit\/(preview\/style\.[0-9a-f]{16}\.css)"/u)?.[1];
+    const script = output.match(/src="\/kit\/(client\.[0-9a-f]{16}\.js)"/u)?.[1];
+    assert.ok(style && script);
+    assert.equal(await readFile(join(root, style), 'utf8'), css);
+    assert.equal(await readFile(join(root, 'preview/style.css'), 'utf8'), css);
+    assert.ok(output.includes('<a href="/kit/client.js">JS</a>'));
+    return { style, script };
+  }
+  const first = await publish('before', 'body{}');
+  const second = await publish('after', 'body{color:black}');
+  assert.notEqual(first.style, second.style);
+  assert.equal(first.script, second.script);
 });
