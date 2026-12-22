@@ -112,7 +112,8 @@ h2 .icon {
   height: 1px;
   background: var(--line);
 }
-.company h3 {
+.company :is(h2, h3) {
+  display: block;
   font-size: clamp(1.65rem, 2.1vw, 2rem);
   line-height: 1.25;
   font-weight: 590;
@@ -138,7 +139,7 @@ h2 .icon {
 .description {
   position: relative;
 }
-.description h4,
+.description :is(h3, h4),
 .credentials h3 {
   font-size: 1.2rem;
   font-weight: 560;
@@ -156,7 +157,7 @@ h2 .icon {
   margin-top: 0.55rem;
 }
 .description > p,
-.description h4 {
+.description :is(h3, h4) {
   padding-inline-end: 4.1rem;
 }
 details summary {

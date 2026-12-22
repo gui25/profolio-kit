@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Edite seu perfil",
-      "summary": "Substitua estes dois exemplos pela sua trajetória. Inclua cargos, períodos e as decisões que você tomou em cada projeto.",
+      "summary": "Substitua estes exemplos pela sua trajetória. Inclua cargos, períodos e as decisões que você tomou em cada projeto.",
+      "details": []
+    },
+    {
+      "title": "Documente um projeto",
+      "summary": "Explique o problema, a decisão que você tomou e o resultado. Inclua uma imagem ou um exemplo interativo.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Copiar código",
   "codeCopied": "Código copiado",
   "visit": "Visitar site",
-  "printCv": "Imprimir currículo"
+  "printCv": "Imprimir currículo",
+  "viewMore": "Ver mais",
+  "listSearch": "Buscar",
+  "listEmpty": "Nenhum resultado",
+  "listAll": "Tudo",
+  "listReset": "Limpar filtros",
+  "listTags": "Tags",
+  "listTech": "Tecnologias"
 }

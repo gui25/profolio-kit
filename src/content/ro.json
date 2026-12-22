@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Editează profilul",
-      "summary": "Înlocuiește aceste două exemple cu experiența ta. Adaugă funcțiile, perioadele și deciziile luate în fiecare proiect.",
+      "summary": "Înlocuiește aceste exemple cu experiența ta. Adaugă funcțiile, perioadele și deciziile luate în fiecare proiect.",
+      "details": []
+    },
+    {
+      "title": "Documentează un proiect",
+      "summary": "Explică problema, decizia ta și rezultatul. Adaugă o imagine sau un exemplu interactiv.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Copiază codul",
   "codeCopied": "Cod copiat",
   "visit": "Vezi site-ul",
-  "printCv": "Tipărește CV-ul"
+  "printCv": "Tipărește CV-ul",
+  "viewMore": "Vezi mai mult",
+  "listSearch": "Caută",
+  "listEmpty": "Niciun rezultat",
+  "listAll": "Toate",
+  "listReset": "Șterge filtrele",
+  "listTags": "Etichete",
+  "listTech": "Tehnologii"
 }

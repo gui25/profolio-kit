@@ -12,6 +12,14 @@ Choose **Themes** to preview sections in narrow and wide layouts. Each palette h
 
 The résumé action opens a print layout until you supply a résumé link or upload a PDF in that language. You can save a PDF from the browser print dialog. Review print breaks after editing experience.
 
+## Browse a collection
+
+The homepage shows the first three visible entries in each collection. Reorder experience in Studio to choose which roles appear first. Projects and blog posts use descending publication dates. The print layout retains every role.
+
+**View more** opens the full experience, portfolio or blog in the current language, even when the collection has three or fewer entries. The list supports text search and filters by technology or tag. Each page stays readable without JavaScript. Empty and hidden sections have no listing route.
+
+In the site preview, choose a list from the section selector or follow **View more**. The preview uses your current theme, content language and icons. Customize the links and search labels in **Sections**. Save the site and rebuild to publish those changes.
+
 ## Write a case study or article
 
 Open **New content**. Choose a collection, set the title, slug, summary, date, cover and tags, then write below the form. Keep the slug identical across translations. Use `/` on an empty block to insert content, `Ctrl/Cmd+B` for bold, `Ctrl/Cmd+I` for italic and `Ctrl/Cmd+S` to save. Use the block movement buttons as a keyboard alternative to dragging.

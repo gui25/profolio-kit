@@ -1,3 +1,10 @@
+import {
+  listing,
+  listingPath,
+  previewLimit,
+  viewMore,
+  type Collection,
+} from './publishing/listing.ts';
 import guide from './site/guide.json' with { type: 'json' };
 import { translation } from './site/content.ts';
 import type { Site } from './site/schema.ts';
@@ -5,7 +12,7 @@ import { demo, codeDialog } from './visual/markup.ts';
 import { escapeHtml as esc, isStarter, monthYear, type Locale } from './profile.ts';
 import { icon, kitLogo, logo, technologyList } from './icons.ts';
 
-import { cover, showcase, reading, type Shelf } from './publishing/view.ts';
+import { card, cover, showcase, reading, type Shelf } from './publishing/view.ts';
 
 import type { DocumentEntry } from './publishing/content.ts';
 import { entryPath } from './publishing/path.ts';
@@ -14,6 +21,7 @@ export interface PageContext {
   locales: Locale[];
   shelf: Shelf;
   boot: string;
+  collection?: Collection;
   detail?: {
     entry: DocumentEntry;
     html: string;
@@ -26,13 +34,13 @@ const showContact = (site: Site) => hasContact(site) || isStarter(site);
 function exampleGuide(id: string) {
   return guide[id as keyof typeof guide] ?? guide.en;
 }
-function nav({ locale: { copy: t, id, site }, shelf, detail }: PageContext) {
+function nav({ locale: { copy: t, id, site }, shelf, detail, collection }: PageContext) {
   return (['home', ...site.sections.filter((k) => !site.hidden.includes(k))] as const)
     .filter((key) => key !== 'contact' || showContact(site))
     .filter((key) => (key !== 'portfolio' && key !== 'blog') || shelf[key].length)
     .map(
       (item) =>
-        `<a href="${detail ? `/${id}/` : ''}#${item}" ${item === (detail?.entry.kind ?? 'home') ? 'aria-current="location"' : ''}>${esc(t[item])}</a>`,
+        `<a href="${detail || collection ? `/${id}/` : ''}#${item}" ${item === (detail?.entry.kind ?? collection ?? 'home') ? 'aria-current="location"' : ''}>${esc(t[item])}</a>`,
     )
     .join('');
 }
@@ -41,10 +49,11 @@ function header(context: PageContext) {
   const {
     locale: { copy: t, id, site },
     detail,
+    collection,
   } = context;
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
    <header><div class="wrap header-inner">
-    <a class="brand" href="${detail ? `/${id}/` : '#home'}" aria-label="${esc(site.name)} · ${esc(t.home)}">${site.logo ? '<img class="logo personal-logo" src="' + esc(site.logo) + '" alt="">' : isStarter(site) ? kitLogo : logo}</a>
+    <a class="brand" href="${detail || collection ? `/${id}/` : '#home'}" aria-label="${esc(site.name)} · ${esc(t.home)}">${site.logo ? '<img class="logo personal-logo" src="' + esc(site.logo) + '" alt="">' : isStarter(site) ? kitLogo : logo}</a>
     <nav class="wide-nav" aria-label="${esc(t.navigation)}">${nav(context)}</nav>
     <div class="utilities">
      <button class="locale-button" data-dialog="languages" aria-haspopup="dialog" aria-label="${esc(t.languageMenu)}, ${esc(t.language)}">${icon('globe', site.icons)}<span dir="ltr">${id.slice(0, 2).toUpperCase()}</span>${icon('chevron', site.icons)}</button>
@@ -98,7 +107,10 @@ function hero(locale: PageContext['locale'], featured?: DocumentEntry) {
    ${site.hidden.includes('stack') || !site.stack.length ? '' : `<div class="tech-strip" id="tech"><ul class="wrap technologies" aria-label="${esc(t.technologies)}" dir="ltr">${technologyList(site.stack)}</ul></div>`}`;
 }
 
-function jobs({ copy: t, id, site }: PageContext['locale']) {
+function jobs(locale: PageContext['locale'], full = false) {
+  const { copy: t, id, site } = locale;
+  const companyHeading = full ? 'h2' : 'h3';
+  const roleHeading = full ? 'h3' : 'h4';
   const entries = site.jobs
     .map((work, index) => {
       const { summary, details, title } = translation(work.values, id);
@@ -110,13 +122,13 @@ function jobs({ copy: t, id, site }: PageContext['locale']) {
         /(?:%\d+|\d+\s*%)/gu,
         '<bdi class="impact" dir="ltr">$&</bdi>',
       );
-      return `<article class="position">
+      return `<article class="position" ${full ? 'data-tags="' + esc(JSON.stringify(work.tech)) + '"' : index >= previewLimit ? 'data-print-only' : ''}>
       <div class="company">
-       <h3><bdi>${esc(work.company)}</bdi></h3>
+       <${companyHeading}><bdi>${esc(work.company)}</bdi></${companyHeading}>
        ${work.start ? `<p class="dates">${date(work.start)} <span>–</span> ${work.end ? date(work.end) : `<span class="current">${esc(t.present)}</span>`}</p>` : isStarter(site) ? `<p class="dates">${esc(t.sample)} · ${String(index + 1).padStart(2, '0')}</p>` : ''}
       </div>
       <div class="description">
-       <h4 dir="auto">${esc(title)}</h4>
+       <${roleHeading} dir="auto">${esc(title)}</${roleHeading}>
        <p dir="auto">${text}</p>
        ${
          details.length || work.tech.length
@@ -133,9 +145,10 @@ function jobs({ copy: t, id, site }: PageContext['locale']) {
      </article>`;
     })
     .join('');
-  return `<section id="experience" class="wrap section" aria-labelledby="history">
+  if (full) return entries;
+  return `<section id="experience"  class="wrap section" aria-labelledby="history">
      <h2 id="history">${icon('branch', site.icons)}${esc(t.experience)}</h2>
-     <div class="timeline">${entries}</div>
+     <div class="timeline">${entries}</div>${entries ? viewMore(locale, 'experience') : ''}
    </section>`;
 }
 
@@ -220,12 +233,12 @@ function footer({ copy: t, site }: PageContext['locale']) {
 }
 
 function dialogs(context: PageContext) {
-  const { locale, locales, detail } = context;
+  const { locale, locales, detail, collection } = context;
   const { copy: t, id, site } = locale;
   const items = locales
     .map((other) => {
       const active = other.id === id;
-      return `<a lang="${other.id}" hreflang="${other.id}" href="${detail ? entryPath(other.id, detail.entry) : `/${other.id}/`}" ${active ? 'aria-current="true"' : ''}>
+      return `<a lang="${other.id}" hreflang="${other.id}" href="${detail ? entryPath(other.id, detail.entry) : collection ? listingPath(other.id, collection) : `/${other.id}/`}" ${active ? 'aria-current="true"' : ''}>
      <bdi>${esc(other.copy.language)}</bdi>${active ? icon('check', site.icons) : ''}</a>`;
     })
     .join('');
@@ -245,7 +258,7 @@ function dialogs(context: PageContext) {
     dialog(
       'navigation',
       t.menu,
-      `<nav aria-label="${esc(t.navigation)}">${nav(context)}</nav>${cv(locale)}`,
+      `<nav aria-label="${esc(t.navigation)}">${nav(context)}</nav>${(detail || collection) && !site.seo[id].resume ? '' : cv(locale)}`,
     ) +
     (hasContact(site)
       ? dialog('reach', t.conversation, `<p>${esc(t.invitation)}</p>${contactLinks(locale)}`)
@@ -254,7 +267,7 @@ function dialogs(context: PageContext) {
 }
 
 export function renderBody(context: PageContext, waveforms: string[] = []) {
-  const { locale, detail, shelf } = context;
+  const { locale, detail, shelf, collection } = context;
   const { site } = locale;
   const sections = {
     experience: () => jobs(locale),
@@ -267,12 +280,21 @@ export function renderBody(context: PageContext, waveforms: string[] = []) {
     about: () => about(locale),
     contact: () => contact(locale),
   };
-  const content = detail
-    ? reading(locale, detail.entry, detail.html, detail.next, detail.workshop)
-    : hero(locale, shelf.portfolio[0]) +
-      site.sections
-        .filter((k) => !site.hidden.includes(k))
-        .map((k) => sections[k]())
-        .join('');
-  return `${header(context)}<main id="main">${content}</main>${footer(locale)}${dialogs(context)}${detail || site.hidden.includes('player') || site.hidden.includes('portfolio') || !shelf.portfolio.some((p) => p.status === 'sample') ? '' : codeDialog(locale.copy, site)}`;
+  const content = collection
+    ? listing(
+        locale,
+        shelf,
+        collection,
+        collection === 'experience'
+          ? jobs(locale, true)
+          : shelf[collection].map((item) => card(locale, item, true)).join(''),
+      )
+    : detail
+      ? reading(locale, detail.entry, detail.html, detail.next, detail.workshop)
+      : hero(locale, shelf.portfolio[0]) +
+        site.sections
+          .filter((k) => !site.hidden.includes(k))
+          .map((k) => sections[k]())
+          .join('');
+  return `${header(context)}<main id="main">${content}</main>${footer(locale)}${dialogs(context)}${collection || detail || site.hidden.includes('player') || site.hidden.includes('portfolio') || !shelf.portfolio.some((p) => p.status === 'sample') ? '' : codeDialog(locale.copy, site)}`;
 }

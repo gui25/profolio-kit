@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Rediger din profil",
-      "summary": "Erstat de to eksempler med din erhvervserfaring. Angiv roller, perioder og de valg, du traf i hvert projekt.",
+      "summary": "Erstat eksemplerne med din erhvervserfaring. Angiv roller, perioder og de valg, du traf i hvert projekt.",
+      "details": []
+    },
+    {
+      "title": "Beskriv et projekt",
+      "summary": "Forklar problemet, dit valg og resultatet. Tilføj et billede eller et interaktivt eksempel.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Kopiér kode",
   "codeCopied": "Koden er kopieret",
   "visit": "Besøg siden",
-  "printCv": "Udskriv CV"
+  "printCv": "Udskriv CV",
+  "viewMore": "Se mere",
+  "listSearch": "Søg",
+  "listEmpty": "Ingen resultater",
+  "listAll": "Alle",
+  "listReset": "Ryd filtre",
+  "listTags": "Tags",
+  "listTech": "Teknologier"
 }

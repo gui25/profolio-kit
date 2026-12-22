@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Modifica il profilo",
-      "summary": "Sostituisci questi due esempi con il tuo percorso. Aggiungi ruoli, periodi e le decisioni prese in ogni progetto.",
+      "summary": "Sostituisci questi esempi con il tuo percorso. Aggiungi ruoli, periodi e le decisioni prese in ogni progetto.",
+      "details": []
+    },
+    {
+      "title": "Documenta un progetto",
+      "summary": "Descrivi il problema, la tua decisione e il risultato. Aggiungi un’immagine o un esempio interattivo.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Copia codice",
   "codeCopied": "Codice copiato",
   "visit": "Visita il sito",
-  "printCv": "Stampa CV"
+  "printCv": "Stampa CV",
+  "viewMore": "Mostra altro",
+  "listSearch": "Cerca",
+  "listEmpty": "Nessun risultato",
+  "listAll": "Tutto",
+  "listReset": "Rimuovi filtri",
+  "listTags": "Tag",
+  "listTech": "Tecnologie"
 }

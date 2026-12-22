@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Edit your profile",
-      "summary": "Replace these two examples with your work history. Add a role, dates and the decisions you made on each project.",
+      "summary": "Replace these examples with your work history. Add a role, dates and the decisions you made on each project.",
+      "details": []
+    },
+    {
+      "title": "Document a project",
+      "summary": "Explain the problem, the decision you made and the outcome. Add an image or an interactive example.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Copy code",
   "codeCopied": "Code copied",
   "visit": "Visit site",
-  "printCv": "Print résumé"
+  "printCv": "Print résumé",
+  "viewMore": "View more",
+  "listSearch": "Search",
+  "listEmpty": "No results",
+  "listAll": "All",
+  "listReset": "Clear filters",
+  "listTags": "Tags",
+  "listTech": "Technologies"
 }

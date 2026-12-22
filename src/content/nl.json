@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Bewerk je profiel",
-      "summary": "Vervang deze twee voorbeelden door je eigen werkervaring. Vermeld per project je functie, de periode en de keuzes die je maakte.",
+      "summary": "Vervang deze voorbeelden door je eigen werkervaring. Vermeld per project je functie, de periode en de keuzes die je maakte.",
+      "details": []
+    },
+    {
+      "title": "Beschrijf een project",
+      "summary": "Licht het probleem, je keuze en het resultaat toe. Voeg een afbeelding of interactief voorbeeld toe.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Code kopiëren",
   "codeCopied": "Code gekopieerd",
   "visit": "Site bezoeken",
-  "printCv": "Cv afdrukken"
+  "printCv": "Cv afdrukken",
+  "viewMore": "Meer bekijken",
+  "listSearch": "Zoeken",
+  "listEmpty": "Geen resultaten",
+  "listAll": "Alles",
+  "listReset": "Filters wissen",
+  "listTags": "Tags",
+  "listTech": "Technologieën"
 }

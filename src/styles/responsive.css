@@ -86,7 +86,7 @@
     grid-template-columns: 30% 1fr;
   }
   .description > p,
-  .description h4 {
+  .description :is(h3, h4) {
     padding-inline-end: 0;
   }
   .technologies {
@@ -236,7 +236,7 @@
   .description p {
     font-size: 1rem;
   }
-  .description h4,
+  .description :is(h3, h4),
   .credentials h3 {
     font-size: 1.1rem;
   }

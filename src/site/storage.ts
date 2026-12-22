@@ -34,6 +34,19 @@ export function validateSite(value: unknown) {
     }
   }
   for (const id of ids) {
+    // Preserve existing sites while introducing editable labels for the collection pages.
+    if (data.texts[id]) {
+      for (const key of [
+        'viewMore',
+        'listSearch',
+        'listEmpty',
+        'listAll',
+        'listReset',
+        'listTags',
+        'listTech',
+      ])
+        data.texts[id][key] ??= builtin.texts[id][key];
+    }
     if (!data.seo[id] || !data.texts[id] || flatKeys.some((key) => !data.texts[id][key]))
       throw new Error('Missing translation · ' + id);
   }

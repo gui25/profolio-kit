@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Edytuj swój profil",
-      "summary": "Zastąp te dwa przykłady własnym doświadczeniem zawodowym. Podaj stanowiska, okresy pracy i decyzje podjęte w każdym projekcie.",
+      "summary": "Zastąp te przykłady własnym doświadczeniem zawodowym. Podaj stanowiska, okresy pracy i decyzje podjęte w każdym projekcie.",
+      "details": []
+    },
+    {
+      "title": "Opisz projekt",
+      "summary": "Przedstaw problem, swoją decyzję i wynik. Dodaj obraz lub interaktywny przykład.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Kopiuj kod",
   "codeCopied": "Kod skopiowany",
   "visit": "Odwiedź stronę",
-  "printCv": "Drukuj CV"
+  "printCv": "Drukuj CV",
+  "viewMore": "Zobacz więcej",
+  "listSearch": "Szukaj",
+  "listEmpty": "Brak wyników",
+  "listAll": "Wszystko",
+  "listReset": "Wyczyść filtry",
+  "listTags": "Tagi",
+  "listTech": "Technologie"
 }

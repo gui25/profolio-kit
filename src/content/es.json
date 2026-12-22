@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Edita tu perfil",
-      "summary": "Sustituye estos dos ejemplos por tu trayectoria. Añade cargos, fechas y las decisiones que tomaste en cada proyecto.",
+      "summary": "Sustituye estos ejemplos por tu trayectoria. Añade cargos, fechas y las decisiones que tomaste en cada proyecto.",
+      "details": []
+    },
+    {
+      "title": "Documenta un proyecto",
+      "summary": "Explica el problema, tu decisión y el resultado. Añade una imagen o un ejemplo interactivo.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Copiar código",
   "codeCopied": "Código copiado",
   "visit": "Visitar sitio",
-  "printCv": "Imprimir CV"
+  "printCv": "Imprimir CV",
+  "viewMore": "Ver más",
+  "listSearch": "Buscar",
+  "listEmpty": "Sin resultados",
+  "listAll": "Todo",
+  "listReset": "Quitar filtros",
+  "listTags": "Etiquetas",
+  "listTech": "Tecnologías"
 }

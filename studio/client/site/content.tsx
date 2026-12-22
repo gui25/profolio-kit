@@ -190,7 +190,19 @@ function Order({ go }: { go: (s: string) => void }) {
         </div>
       ))}
       <Heading>{t.labels}</Heading>
-      <Words keys={['home', ...site.sections]} />
+      <Words
+        keys={[
+          'home',
+          ...site.sections,
+          'viewMore',
+          'listSearch',
+          'listEmpty',
+          'listAll',
+          'listReset',
+          'listTags',
+          'listTech',
+        ]}
+      />
       <a class="add" href="/">
         <GlyphIcon name="library" />
         {t.library} · {t.blog} & {t.portfolio}

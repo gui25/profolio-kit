@@ -16,6 +16,7 @@ export const profile = {
   linkedin: '',
   experience: [
     { company: 'Studio', tech: ['Preact', 'TypeScript', 'MDX'] },
+    { company: 'MDX', tech: ['Markdown', 'MDX', 'CSS'] },
     { company: 'GitHub Pages', tech: ['GitHub Actions', 'HTML', 'CSS'] },
   ],
 } as const;

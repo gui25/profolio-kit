@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Edit profil anda",
-      "summary": "Gantikan dua contoh ini dengan pengalaman kerja anda. Nyatakan peranan, tempoh dan keputusan yang anda buat dalam setiap projek.",
+      "summary": "Gantikan contoh-contoh ini dengan pengalaman kerja anda. Nyatakan peranan, tempoh dan keputusan yang anda buat dalam setiap projek.",
+      "details": []
+    },
+    {
+      "title": "Dokumentasikan projek",
+      "summary": "Terangkan masalah, keputusan anda dan hasilnya. Tambahkan imej atau contoh interaktif.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Salin kod",
   "codeCopied": "Kod disalin",
   "visit": "Lawati laman",
-  "printCv": "Cetak CV"
+  "printCv": "Cetak CV",
+  "viewMore": "Lihat lagi",
+  "listSearch": "Cari",
+  "listEmpty": "Tiada hasil",
+  "listAll": "Semua",
+  "listReset": "Kosongkan penapis",
+  "listTags": "Teg",
+  "listTech": "Teknologi"
 }

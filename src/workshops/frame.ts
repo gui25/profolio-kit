@@ -103,7 +103,7 @@ export function mountGrid() {
   const code = get('.ws-snippet code');
   function change() {
     if (!current) return;
-    const list = get('.story-list', current.doc);
+    const list = get('#blog .story-list', current.doc);
     list.style.gridTemplateColumns =
       columns.value === 'auto' ? '' : 'repeat(' + columns.value + ', minmax(0, 1fr))';
     list.style.gap = gap.value === 'auto' ? '' : gap.value + 'px';
@@ -120,7 +120,7 @@ export function mountGrid() {
   const observer = new ResizeObserver(change);
   const view = viewport((preview) => {
     current = preview;
-    observer.observe(get('.story-list', preview.doc));
+    observer.observe(get('#blog .story-list', preview.doc));
     preview.doc.defaultView?.addEventListener('resize', change);
     change();
   });

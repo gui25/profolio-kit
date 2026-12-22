@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Chỉnh sửa hồ sơ",
-      "summary": "Thay hai ví dụ này bằng kinh nghiệm của bạn. Ghi rõ vai trò, thời gian và các quyết định bạn đã đưa ra trong từng dự án.",
+      "summary": "Thay các ví dụ này bằng kinh nghiệm của bạn. Ghi rõ vai trò, thời gian và các quyết định bạn đã đưa ra trong từng dự án.",
+      "details": []
+    },
+    {
+      "title": "Giới thiệu dự án",
+      "summary": "Trình bày vấn đề, quyết định và kết quả. Thêm hình ảnh hoặc ví dụ tương tác.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Sao chép mã",
   "codeCopied": "Đã sao chép mã",
   "visit": "Truy cập trang web",
-  "printCv": "In CV"
+  "printCv": "In CV",
+  "viewMore": "Xem thêm",
+  "listSearch": "Tìm kiếm",
+  "listEmpty": "Không có kết quả",
+  "listAll": "Tất cả",
+  "listReset": "Xóa bộ lọc",
+  "listTags": "Thẻ",
+  "listTech": "Công nghệ"
 }

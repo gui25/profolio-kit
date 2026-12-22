@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Profilinizi düzenleyin",
-      "summary": "Bu iki örneğin yerine iş deneyiminizi yazın. Her proje için görevinizi, tarihleri ve aldığınız kararları belirtin.",
+      "summary": "Bu örneklerin yerine iş deneyiminizi yazın. Her proje için görevinizi, tarihleri ve aldığınız kararları belirtin.",
+      "details": []
+    },
+    {
+      "title": "Bir proje anlatın",
+      "summary": "Sorunu, kararınızı ve sonucu açıklayın. Bir görsel veya etkileşimli örnek ekleyin.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Kodu kopyala",
   "codeCopied": "Kod kopyalandı",
   "visit": "Siteye git",
-  "printCv": "Özgeçmişi yazdır"
+  "printCv": "Özgeçmişi yazdır",
+  "viewMore": "Daha fazla göster",
+  "listSearch": "Ara",
+  "listEmpty": "Sonuç bulunamadı",
+  "listAll": "Tümü",
+  "listReset": "Filtreleri temizle",
+  "listTags": "Etiketler",
+  "listTech": "Teknolojiler"
 }

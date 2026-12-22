@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Profil bearbeiten",
-      "summary": "Ersetze diese beiden Beispiele durch deinen beruflichen Werdegang. Beschreibe deine Aufgaben, Zeiträume und Entscheidungen in jedem Projekt.",
+      "summary": "Ersetze diese Beispiele durch deinen beruflichen Werdegang. Beschreibe deine Aufgaben, Zeiträume und Entscheidungen in jedem Projekt.",
+      "details": []
+    },
+    {
+      "title": "Beschreibe ein Projekt",
+      "summary": "Erkläre das Problem, deine Entscheidung und das Ergebnis. Ergänze ein Bild oder ein interaktives Beispiel.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Code kopieren",
   "codeCopied": "Code kopiert",
   "visit": "Website besuchen",
-  "printCv": "Lebenslauf drucken"
+  "printCv": "Lebenslauf drucken",
+  "viewMore": "Mehr anzeigen",
+  "listSearch": "Suchen",
+  "listEmpty": "Keine Ergebnisse",
+  "listAll": "Alle",
+  "listReset": "Filter löschen",
+  "listTags": "Tags",
+  "listTech": "Technologien"
 }

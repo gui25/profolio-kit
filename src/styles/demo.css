@@ -552,6 +552,16 @@ button[data-copy].copied .copy {
     0 1cqi 0 #595557,
     -1cqi 4cqi 8cqi #170f0b45;
 }
+@media (max-width: 1150px) {
+  .demo-tools button:not(#replay)::after {
+    left: auto;
+    right: 0;
+    transform: none !important;
+    white-space: normal;
+    width: max-content;
+    max-width: 11.5rem;
+  }
+}
 @media (max-width: 795px) {
   .demo {
     max-width: 30rem;
@@ -560,14 +570,6 @@ button[data-copy].copied .copy {
   }
   .demo-tools {
     margin-top: 0.32rem;
-  }
-  .demo-tools button:not(#replay)::after {
-    left: auto;
-    right: 0;
-    transform: none !important;
-    white-space: normal;
-    width: max-content;
-    max-width: 11.5rem;
   }
   .demo-tools button {
     height: 2.75rem;

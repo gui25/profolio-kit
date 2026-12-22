@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Edit profil Anda",
-      "summary": "Ganti kedua contoh ini dengan pengalaman kerja Anda. Cantumkan peran, periode, dan keputusan yang Anda ambil di setiap proyek.",
+      "summary": "Ganti contoh-contoh ini dengan pengalaman kerja Anda. Cantumkan peran, periode, dan keputusan yang Anda ambil di setiap proyek.",
+      "details": []
+    },
+    {
+      "title": "Dokumentasikan proyek",
+      "summary": "Jelaskan masalah, keputusan Anda, dan hasilnya. Tambahkan gambar atau contoh interaktif.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Salin kode",
   "codeCopied": "Kode disalin",
   "visit": "Kunjungi situs",
-  "printCv": "Cetak CV"
+  "printCv": "Cetak CV",
+  "viewMore": "Lihat selengkapnya",
+  "listSearch": "Cari",
+  "listEmpty": "Tidak ada hasil",
+  "listAll": "Semua",
+  "listReset": "Hapus filter",
+  "listTags": "Tag",
+  "listTech": "Teknologi"
 }

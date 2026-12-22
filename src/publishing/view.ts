@@ -1,3 +1,4 @@
+import { listingPath, previewLimit, viewMore } from './listing.ts';
 import { icon } from '../icons.ts';
 import { escapeHtml as esc, type Locale } from '../profile.ts';
 import { entryPath } from './path.ts';
@@ -33,44 +34,31 @@ export function byline({ id, copy: t }: Locale, entry: ListedEntry) {
   }).format(new Date(entry.date));
   return `<span class="byline">${entry.status === 'sample' ? `<span>${esc(t.sample)}</span>` : ''}<time datetime="${entry.date}">${esc(date)}</time></span>`;
 }
-export function card(locale: Locale, entry: ListedEntry) {
+export function card(locale: Locale, entry: ListedEntry, full = false) {
   const href = entryPath(locale.id, entry);
-  const project = entry.kind === 'portfolio';
-  const title = `<h3 lang="${entry.headingLocale ?? entry.locale}" dir="auto">${esc(entry.title)}</h3>`;
-  const text = `<p dir="auto" lang="${entry.headingLocale ?? entry.locale}">${esc(entry.description)}</p>`;
-  if (!project)
-    return `<a class="story" href="${href}">${cover(entry)}${byline(locale, entry)}${title}${text}</a>`;
-  return `<div class="spotlight">
-  <a tabindex="-1" aria-hidden="true" href="${href}">${cover(entry)}</a>
-  <div class="spot-copy">${byline(locale, entry)}${title}${text}
-    <div class="technames" dir="auto">${entry.tags.map(esc).join(' · ')}</div>
-    <a class="button secondary" href="${href}">${icon('folder', locale.site?.icons)}${esc(locale.copy.viewProject)}<span class="sr-only"> · ${esc(entry.title)}</span></a>
-  </div>
- </div>`;
+  const lang = entry.headingLocale ?? entry.locale;
+  const heading = full ? 'h2' : 'h3';
+  return `<a class="story" href="${href}" ${full ? 'data-tags="' + esc(JSON.stringify(entry.tags)) + '"' : ''}>
+    ${cover(entry)}${byline(locale, entry)}
+    <${heading} lang="${lang}" dir="auto">${esc(entry.title)}</${heading}>
+    <p dir="auto" lang="${lang}">${esc(entry.description)}</p>
+    ${(full || entry.kind === 'portfolio') && entry.tags.length ? `<span class="story-tags">${entry.tags.map((tag) => `<bdi>${esc(tag)}</bdi>`).join('')}</span>` : ''}
+  </a>`;
 }
-export function showcase(locale: Locale, { portfolio, blog }: Shelf) {
-  const t = locale.copy;
-  const projects = portfolio.length
-    ? `<section id="portfolio" class="gallery section" aria-labelledby="portfolio-heading" ${portfolio[0].status === 'sample' ? 'data-nosnippet' : ''}>
- <div class="wrap">
- <div class="collection-heading"><h2 id="portfolio-heading">${icon('folder', locale.site?.icons)}${esc(t.portfolio)}</h2>
- ${
-   portfolio.length > 1
-     ? `<div class="project-switch" aria-label="${esc(t.portfolio)}" role="group">
- ${portfolio.map((item, i) => `<a id="pick-${item.slug}" href="${entryPath(locale.id, item)}" data-slug="${item.slug}" aria-controls="project-${item.slug}" ${i === 0 ? 'aria-current="true"' : ''}><bdi>${esc(item.title)}</bdi></a>`).join('')}
- </div>`
-     : ''
- }</div>
- ${portfolio.map((item, i) => `<div id="project-${item.slug}" class="project-frame" ${i ? 'hidden' : ''}>${card(locale, item)}</div>`).join('')}
- </div></section>`
-    : '';
-  const articles = blog.length
-    ? `<section id="blog" class="section wrap" aria-labelledby="blog-heading" ${blog[0].status === 'sample' ? 'data-nosnippet' : ''}>
- <h2 id="blog-heading">${icon('book', locale.site?.icons)}${esc(t.blog)}</h2>
- <div class="story-list">${blog.map((entry) => card(locale, entry)).join('')}</div>
- </section>`
-    : '';
-  return projects + articles;
+
+export function showcase(locale: Locale, shelf: Shelf) {
+  return (['portfolio', 'blog'] as const)
+    .map((kind) => {
+      const items = shelf[kind].slice(0, previewLimit);
+      if (!items.length) return '';
+      const project = kind === 'portfolio';
+      const block = `<h2 id="${kind}-heading">${icon(project ? 'folder' : 'book', locale.site?.icons)}${esc(locale.copy[kind])}</h2>
+  <div class="story-list">${items.map((item) => card(locale, item)).join('')}</div>${viewMore(locale, kind)}`;
+      return `<section id="${kind}" class="${project ? 'gallery section' : 'section wrap'}" aria-labelledby="${kind}-heading" ${items[0].status === 'sample' ? 'data-nosnippet' : ''}>
+    ${project ? `<div class="wrap">${block}</div>` : block}
+  </section>`;
+    })
+    .join('');
 }
 
 export function reading(
@@ -82,13 +70,9 @@ export function reading(
 ) {
   const { copy: t, id } = locale;
   const project = entry.kind === 'portfolio';
-  const back =
-    '/' +
-    id +
-    '/' +
-    (locale.site?.hidden.includes(entry.kind)
-      ? ''
-      : (project ? '?project=' + entry.slug : '') + '#' + entry.kind);
+  const back = locale.site?.hidden.includes(entry.kind)
+    ? '/' + id + '/'
+    : listingPath(id, entry.kind);
   const homeLink = `<a class="section-link" href="${back}">${icon(project ? 'folder' : 'book', locale.site?.icons)}${esc(t[entry.kind])}</a>`;
   const ext = (url: string, title: string) =>
     url

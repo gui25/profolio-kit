@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Redigera din profil",
-      "summary": "Byt ut de här två exemplen mot din arbetslivserfarenhet. Ange roller, tidsperioder och vilka beslut du tog i varje projekt.",
+      "summary": "Byt ut de här exemplen mot din arbetslivserfarenhet. Ange roller, tidsperioder och vilka beslut du tog i varje projekt.",
+      "details": []
+    },
+    {
+      "title": "Beskriv ett projekt",
+      "summary": "Förklara problemet, ditt beslut och resultatet. Lägg till en bild eller ett interaktivt exempel.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Kopiera kod",
   "codeCopied": "Koden har kopierats",
   "visit": "Besök webbplatsen",
-  "printCv": "Skriv ut CV"
+  "printCv": "Skriv ut CV",
+  "viewMore": "Visa mer",
+  "listSearch": "Sök",
+  "listEmpty": "Inga träffar",
+  "listAll": "Alla",
+  "listReset": "Rensa filter",
+  "listTags": "Taggar",
+  "listTech": "Tekniker"
 }

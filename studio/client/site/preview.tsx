@@ -1,3 +1,5 @@
+import { availableCollections, listingPath } from '../../../src/publishing/listing.ts';
+import { mountFilter } from '../../../src/ui/filter.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { renderBody } from '../../../src/layout.ts';
 import { resolveLocale } from '../../../src/site/content.ts';
@@ -12,7 +14,7 @@ export interface Snapshot {
   shelves: Record<string, Shelf>;
   waveforms: string[];
 }
-const documentTemplate = `<!doctype html><html><head><meta charset="utf-8"><link href="/style.css" rel="stylesheet"><style id="tokens"></style><style>
+const documentTemplate = `<!doctype html><html><head><meta charset="utf-8"><link href="/style.css" rel="stylesheet"><link href="/listing.css" rel="stylesheet"><style id="tokens"></style><style>
 html{scroll-behavior:auto;scrollbar-width:thin}*{animation:none!important;transition:none!important}
 noscript{display:none}header{position:sticky}body{overflow-x:clip}.demo button,.demo input,.utilities,.contact-actions,.hero .actions{pointer-events:none}
 </style></head><body id="home"></body></html>`;
@@ -24,6 +26,7 @@ function scrollToSection(doc: Document, section: string) {
       ? target.getBoundingClientRect().top + (doc.scrollingElement?.scrollTop ?? 0) - header
       : 0;
   doc.scrollingElement?.scrollTo({ top, behavior: 'instant' });
+  if (section.startsWith('list-')) return;
   for (const a of doc.querySelectorAll('nav a')) {
     if (a.getAttribute('href') === '#' + section) a.setAttribute('aria-current', 'location');
     else a.removeAttribute('aria-current');
@@ -52,14 +55,20 @@ export function Preview({
   const chosen = site.sections.filter(
     (k) => !site.hidden.includes(k) && (!(k === 'portfolio' || k === 'blog') || shelf[k].length),
   );
+  const lists = availableCollections(site, shelf);
   const options = [
     ['home', locale.copy.home],
     ...(!site.hidden.includes('stack') && site.stack.length ? [['tech', t.tech]] : []),
     ...chosen.map((k) => [k, locale.copy[k]]),
+    ...lists.map((key) => ['list-' + key, t.list + ' · ' + locale.copy[key]]),
   ];
   const selected = options.some(([key]) => key === section) ? section : 'home';
   // Use the same renderer as the static build, without granting scripts to the preview.
-  const html = renderBody({ locale, locales: [locale], shelf, boot: '' }, snapshot.waveforms);
+  const collection = lists.find((key) => 'list-' + key === selected);
+  const html = renderBody(
+    { collection, locale, locales: [locale], shelf, boot: '' },
+    snapshot.waveforms,
+  );
   const css = themeCss(site.theme);
   useLayoutEffect(() => {
     const host = container.current!,
@@ -87,9 +96,15 @@ export function Preview({
     doc.documentElement.dir = locale.rtl ? 'rtl' : 'ltr';
     const position = doc.scrollingElement?.scrollTop ?? 0;
     doc.body.innerHTML = html;
-    doc
-      .querySelectorAll('a,button,input,summary')
-      .forEach((el) => el.setAttribute('tabindex', '-1'));
+    if (collection) mountFilter(doc);
+    doc.querySelectorAll('a,button,input,select,summary').forEach((el) => {
+      if (
+        !el.matches(
+          '.browse a, .list-back, .list-links a, .list-filter input, .list-filter select, .list-empty button, summary',
+        )
+      )
+        el.setAttribute('tabindex', '-1');
+    });
     doc.scrollingElement?.scrollTo(0, position);
     doc.onclick = (e) => {
       const a = (e.target as HTMLElement)?.closest('a');
@@ -100,14 +115,10 @@ export function Preview({
         scrollToSection(doc, target.slice(1));
         go(target.slice(1));
       }
-      if (a.hasAttribute('data-slug')) {
-        for (const link of doc.querySelectorAll('[data-slug]')) {
-          const item = doc.getElementById(link.getAttribute('aria-controls')!);
-          if (item) item.hidden = link !== a;
-          link.removeAttribute('aria-current');
-        }
-        a.setAttribute('aria-current', 'true');
-      }
+      const toList = lists.find((key) => listingPath(lang, key) === target);
+      if (toList) go('list-' + toList);
+      if (target?.startsWith('/' + lang + '/#')) go(target.split('#')[1]);
+      if (target === '/' + lang + '/') go('home');
     };
   }, [ready, lang, html]);
   useLayoutEffect(() => {
@@ -169,7 +180,6 @@ export function Preview({
         <div class="glass" ref={container}>
           <iframe
             sandbox="allow-same-origin"
-            tabIndex={-1}
             title={t.live}
             ref={frame}
             srcDoc={documentTemplate}

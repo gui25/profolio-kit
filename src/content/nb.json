@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Rediger profilen din",
-      "summary": "Bytt ut disse to eksemplene med din egen arbeidserfaring. Legg til roller, perioder og valgene du tok i hvert prosjekt.",
+      "summary": "Bytt ut disse eksemplene med din egen arbeidserfaring. Legg til roller, perioder og valgene du tok i hvert prosjekt.",
+      "details": []
+    },
+    {
+      "title": "Beskriv et prosjekt",
+      "summary": "Forklar problemet, valget ditt og resultatet. Legg til et bilde eller et interaktivt eksempel.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Kopier kode",
   "codeCopied": "Koden er kopiert",
   "visit": "Besøk nettstedet",
-  "printCv": "Skriv ut CV"
+  "printCv": "Skriv ut CV",
+  "viewMore": "Se mer",
+  "listSearch": "Søk",
+  "listEmpty": "Ingen treff",
+  "listAll": "Alle",
+  "listReset": "Fjern filtre",
+  "listTags": "Emneknagger",
+  "listTech": "Teknologier"
 }

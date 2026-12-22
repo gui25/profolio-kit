@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { isGuide } from '../src/workshops/catalog.ts';
 import { renderWorkshop } from '../src/workshops/render.ts';
+import { availableCollections } from '../src/publishing/listing.ts';
 import { loadSite } from '../src/site/storage.ts';
 import { resolveLocale } from '../src/site/content.ts';
 import { buildBrand } from '../src/site/assets.ts';
@@ -67,6 +68,8 @@ const [initializer, waveforms] = await Promise.all([
     entryPoints: [
       'src/ui/app.ts',
       'src/ui/reader.ts',
+      'src/ui/listing.ts',
+      'src/styles/listing.css',
       'src/style.css',
       'src/styles/reader.css',
       ...(hasGuides ? ['src/workshops/workshop.ts', 'src/workshops/workshop.css'] : []),
@@ -89,6 +92,11 @@ await Promise.all(
       ? JSON.parse(await readFile('studio/i18n/' + locale.id + '.json', 'utf8'))
       : undefined;
     const html = page(context, waveforms);
+    for (const collection of availableCollections(site, shelf)) {
+      const folder = dir + '/' + collection;
+      await mkdir(folder, { recursive: true });
+      await writeFile(folder + '/index.html', page({ ...context, collection }));
+    }
     for (const items of [shelf.blog, shelf.portfolio]) {
       for (const [index, entry] of items.entries()) {
         const folder = dir + '/' + entry.kind + '/' + entry.slug;

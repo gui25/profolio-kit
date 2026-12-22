@@ -10,6 +10,8 @@ import { loadSite, siteFiles } from '../src/site/storage.ts';
 const publicRoot = new Set([
   'index.html',
   'app.js',
+  'listing.js',
+  'listing.css',
   'reader.js',
   'style.css',
   'reader.css',
@@ -49,6 +51,11 @@ test('Pages contains only visitor assets, published media and public routes', as
   for (const url of siteFiles(site)) expected.add(url.slice(1));
   for (const { id } of readLocales()) {
     expected.add(id + '/index.html');
+    if (!site.hidden.includes('experience') && site.jobs.length)
+      expected.add(id + '/experience/index.html');
+    for (const kind of ['blog', 'portfolio'] as const)
+      if (!site.hidden.includes(kind) && selectEntries(docs, id, kind).length)
+        expected.add(id + '/' + kind + '/index.html');
 
     for (const kind of ['portfolio', 'blog'] as const) {
       for (const entry of selectEntries(docs, id, kind)) {

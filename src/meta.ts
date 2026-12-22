@@ -1,3 +1,6 @@
+import { listingPath, type Collection } from './publishing/listing.ts';
+import type { Shelf } from './publishing/view.ts';
+import type { Site } from './site/schema.ts';
 import { seoText } from './site/content.ts';
 import { escapeHtml, isStarter, profile, type Locale } from './profile.ts';
 import { entryPath, type DocumentEntry } from './publishing/content.ts';
@@ -109,12 +112,78 @@ export function metadata(locale: Locale, locales: Locale[]): string {
   ].join('\n');
 }
 
+export function collectionMetadata(
+  locale: Locale & { site: Site },
+  locales: Locale[],
+  key: Collection,
+  shelf: Shelf,
+) {
+  const { site, id, copy } = locale;
+  const url = (language: string) => origin + listingPath(language, key);
+  const canonical = url(id);
+  const name = copy[key];
+  const title = name + ' · ' + site.name;
+  const image = origin + (site.seo[id].image || '/share.png');
+  const items =
+    key === 'experience'
+      ? site.jobs.map((job, index) => ({ name: job.company + ' — ' + copy.jobs[index].title }))
+      : shelf[key].map((item) => ({ name: item.title, url: origin + entryPath(id, item) }));
+  const description = Array.from(
+    name +
+      ' · ' +
+      items
+        .slice(0, 3)
+        .map((item) => item.name)
+        .join(' · '),
+  )
+    .slice(0, 160)
+    .join('');
+  const sample = key === 'experience' ? isStarter(site) : shelf[key][0]?.status === 'sample';
+  const ld = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: title,
+    description,
+    url: canonical,
+    inLanguage: id,
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: items.length,
+      itemListElement: items.map((item, i) => ({ '@type': 'ListItem', position: i + 1, ...item })),
+    },
+  }).replaceAll('<', '\\u003c');
+  const alt = locales
+    .map((l) => l.id)
+    .concat('x-default')
+    .map(
+      (language) =>
+        `<link rel="alternate" hreflang="${language}" href="${escapeHtml(url(language === 'x-default' ? 'en' : language))}">`,
+    )
+    .join('');
+  return `<title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}">
+ <link rel="canonical" href="${escapeHtml(canonical)}">${alt}
+ <meta property="og:title" content="${escapeHtml(title)}"><meta property="og:type" content="website"><meta property="og:url" content="${escapeHtml(canonical)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:image" content="${escapeHtml(image)}"><meta name="twitter:card" content="summary_large_image">
+ ${sample ? '<meta name="robots" content="noindex,follow">' : ''}<script type="application/ld+json">${ld}</script>`;
+}
+
 /** List canonical locales only. The negotiating root remains the x-default alternate. */
 export function sitemap(locales: Locale[], docs: DocumentEntry[] = []): string {
   const links = alternatives(locales, 'xhtml:link');
   const entries = locales.map(
     ({ id }) => `<url>\n<loc>${escapeHtml(pageUrl(id))}</loc>\n${links}\n</url>`,
   );
+  for (const { id, site } of locales) {
+    if (!site) continue;
+    for (const key of ['experience', 'blog', 'portfolio'] as const) {
+      if (site.hidden.includes(key)) continue;
+      const indexable =
+        key === 'experience'
+          ? site.jobs.length && !isStarter(site)
+          : docs.some((item) => item.kind === key && item.status === 'published');
+      if (indexable)
+        entries.push(`<url><loc>${escapeHtml(origin + listingPath(id, key))}</loc></url>`);
+    }
+  }
   for (const entry of docs) {
     if (entry.status === 'published')
       entries.push(

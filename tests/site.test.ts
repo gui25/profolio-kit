@@ -153,6 +153,16 @@ test('the sitemap lists every canonical page exactly once', () => {
   const xml = readFileSync('dist/sitemap.xml', 'utf8');
   const locations = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/gu), (match) => match[1]);
   const pages = all.map(({ id }) => origin + '/' + id + '/');
+  for (const { id } of all) {
+    if (!site.hidden.includes('experience') && site.jobs.length && !isStarter(site))
+      pages.push(origin + '/' + id + '/experience/');
+    for (const kind of ['blog', 'portfolio'] as const)
+      if (
+        !site.hidden.includes(kind) &&
+        docs.some((d) => d.kind === kind && d.status === 'published')
+      )
+        pages.push(origin + '/' + id + '/' + kind + '/');
+  }
   for (const doc of docs)
     if (doc.status === 'published') pages.push(origin + entryPath(doc.locale, doc));
   assert.deepEqual(locations.sort(), pages.sort());

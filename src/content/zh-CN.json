@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "编辑个人资料",
-      "summary": "用自己的工作经历替换这两个示例。写下每个项目中的职责、起止时间和关键决策。",
+      "summary": "用自己的工作经历替换这些示例。写下每个项目中的职责、起止时间和关键决策。",
+      "details": []
+    },
+    {
+      "title": "记录项目",
+      "summary": "说明问题、你的决策和结果。添加图片或交互式示例。",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "复制代码",
   "codeCopied": "代码已复制",
   "visit": "访问网站",
-  "printCv": "打印简历"
+  "printCv": "打印简历",
+  "viewMore": "查看更多",
+  "listSearch": "搜索",
+  "listEmpty": "未找到结果",
+  "listAll": "全部",
+  "listReset": "清除筛选条件",
+  "listTags": "标签",
+  "listTech": "技术栈"
 }

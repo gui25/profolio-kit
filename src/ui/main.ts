@@ -28,7 +28,6 @@ function mountDialogs() {
       const section = document.querySelector<HTMLAnchorElement>('nav a[aria-current]')?.hash;
       if (!document.body.classList.contains('detail-page')) {
         link.hash = section === '#home' ? '' : (section ?? location.hash);
-        if (section === '#portfolio') link.search = location.search;
       }
       if (link.lang === document.documentElement.lang) event.preventDefault();
       switcher.close();

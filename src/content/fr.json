@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Personnalisez votre profil",
-      "summary": "Remplacez ces deux exemples par votre parcours. Précisez vos postes, les périodes et vos choix pour chaque projet.",
+      "summary": "Remplacez ces exemples par votre parcours. Précisez vos postes, les périodes et vos choix pour chaque projet.",
+      "details": []
+    },
+    {
+      "title": "Documentez un projet",
+      "summary": "Expliquez le problème, votre choix et le résultat. Ajoutez une image ou un exemple interactif.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Copier le code",
   "codeCopied": "Code copié",
   "visit": "Visiter le site",
-  "printCv": "Imprimer le CV"
+  "printCv": "Imprimer le CV",
+  "viewMore": "Voir plus",
+  "listSearch": "Rechercher",
+  "listEmpty": "Aucun résultat",
+  "listAll": "Tout",
+  "listReset": "Effacer les filtres",
+  "listTags": "Étiquettes",
+  "listTech": "Technologies"
 }

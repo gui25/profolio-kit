@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Upravte svůj profil",
-      "summary": "Nahraďte tyto dvě ukázky vlastní praxí. Uveďte pozice, období a rozhodnutí, která jste v jednotlivých projektech učinili.",
+      "summary": "Nahraďte tyto ukázky vlastní praxí. Uveďte pozice, období a rozhodnutí, která jste v jednotlivých projektech učinili.",
+      "details": []
+    },
+    {
+      "title": "Popište projekt",
+      "summary": "Vysvětlete problém, své rozhodnutí a výsledek. Přidejte obrázek nebo interaktivní ukázku.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Kopírovat kód",
   "codeCopied": "Kód zkopírován",
   "visit": "Navštívit web",
-  "printCv": "Vytisknout životopis"
+  "printCv": "Vytisknout životopis",
+  "viewMore": "Zobrazit více",
+  "listSearch": "Hledat",
+  "listEmpty": "Žádné výsledky",
+  "listAll": "Vše",
+  "listReset": "Zrušit filtry",
+  "listTags": "Štítky",
+  "listTech": "Technologie"
 }

@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "Muokkaa profiiliasi",
-      "summary": "Korvaa nämä kaksi esimerkkiä omalla työhistoriallasi. Lisää tehtäväsi, ajanjaksot ja kussakin projektissa tekemäsi päätökset.",
+      "summary": "Korvaa nämä esimerkit omalla työhistoriallasi. Lisää tehtäväsi, ajanjaksot ja kussakin projektissa tekemäsi päätökset.",
+      "details": []
+    },
+    {
+      "title": "Kuvaile projektia",
+      "summary": "Kerro ongelmasta, päätöksestäsi ja tuloksesta. Lisää kuva tai vuorovaikutteinen esimerkki.",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "Kopioi koodi",
   "codeCopied": "Koodi kopioitu",
   "visit": "Avaa sivusto",
-  "printCv": "Tulosta CV"
+  "printCv": "Tulosta CV",
+  "viewMore": "Näytä lisää",
+  "listSearch": "Hae",
+  "listEmpty": "Ei tuloksia",
+  "listAll": "Kaikki",
+  "listReset": "Tyhjennä suodattimet",
+  "listTags": "Tunnisteet",
+  "listTech": "Teknologiat"
 }

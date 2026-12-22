@@ -38,7 +38,12 @@
   "jobs": [
     {
       "title": "編輯個人資料",
-      "summary": "用自己的工作經歷取代這兩個範例。列出每個專案的職務、起訖時間，以及你做過的重要決策。",
+      "summary": "用自己的工作經歷取代這些範例。列出每個專案的職務、起訖時間，以及你做過的重要決策。",
+      "details": []
+    },
+    {
+      "title": "記錄專案",
+      "summary": "說明問題、你的決策和成果。加入圖片或互動範例。",
       "details": []
     },
     {
@@ -66,5 +71,12 @@
   "copyCode": "複製程式碼",
   "codeCopied": "已複製程式碼",
   "visit": "造訪網站",
-  "printCv": "列印履歷"
+  "printCv": "列印履歷",
+  "viewMore": "查看更多",
+  "listSearch": "搜尋",
+  "listEmpty": "查無結果",
+  "listAll": "全部",
+  "listReset": "清除篩選條件",
+  "listTags": "標籤",
+  "listTech": "技術棧"
 }
