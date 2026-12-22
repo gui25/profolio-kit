@@ -1,16 +1,18 @@
 import { origin } from '../meta.ts';
 import { isStarter, profile, escapeHtml as esc, type Locale } from '../profile.ts';
+import type { ListedEntry } from '../workshops/catalog.ts';
 import { entryPath, type DocumentEntry } from './content.ts';
 
 export function entryMetadata(
   { id, copy, site }: Locale,
-  entry: DocumentEntry,
+  entry: ListedEntry,
   documents: DocumentEntry[] = [],
 ) {
-  const url = origin + entryPath(entry.locale, entry);
+  const headingLocale = entry.headingLocale ?? entry.locale;
+  const url = origin + entryPath(headingLocale, entry);
   const author = site?.name ?? profile.name;
   const description = entry.seoDescription || entry.description;
-  const lang = new Intl.Locale(entry.locale).maximize();
+  const lang = new Intl.Locale(headingLocale).maximize();
   const siblings = documents.filter(
     (e) => e.kind === entry.kind && e.slug === entry.slug && e.status === 'published',
   );

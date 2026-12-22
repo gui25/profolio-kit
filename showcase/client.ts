@@ -118,3 +118,15 @@ get('#next-project').onclick = () => {
   get('.work span').textContent = title;
   get('#counter').textContent = number(current + 1) + ' / ' + number(projects.length);
 };
+
+const filters = get('.filters');
+filters.hidden = false;
+const choices = filters.querySelectorAll<HTMLButtonElement>('[data-kind]');
+const examples = document.querySelectorAll<HTMLAnchorElement>('[data-example]');
+for (const button of choices) {
+  button.addEventListener('click', () => {
+    const kind = button.dataset.kind;
+    for (const other of choices) other.setAttribute('aria-pressed', String(button === other));
+    for (const entry of examples) entry.hidden = kind !== 'all' && entry.dataset.example !== kind;
+  });
+}

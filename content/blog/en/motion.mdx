@@ -1,26 +1,39 @@
 ---
-title: Add motion to an MDX post
-description: The interactive motion example in Profolio Kit responds to your device’s motion preference.
+title: How an interface comes together
+description: Watch the interface assemble in slow motion, pause on a frame and explore the layers of the 3D example.
 date: 2026-12-20
 status: sample
 tags: [JavaScript, MDX]
 cover: /covers/motion.svg
 ---
 
-## Adjust the duration
+## Follow the play button
 
-Drag the slider below. Each change cancels the previous animation before starting a new one. With reduced motion enabled, the duration still updates and the dot stays still.
+Choose **0.5×** and replay the assembly. The surface arrives first. The cover and title appear as the controls move into position. The play button bounces twice before landing where you can press it.
+
+Each bar on the timeline represents one piece. Its start shows when the piece enters, and its length shows the duration. Select **.play-slot** to pause halfway through the jump. Use the time slider and arrow keys to step forward or back in 5 ms increments.
+
+## Separate the layers
+
+Use the layers button beside replay. Look at the distance between the surface, artwork, title and controls. Join the layers and try switching tracks. The assembly speed leaves audio speed unchanged. Sound starts only when you press play.
+
+The **player.ts** button opens the source used on this page. In **assembly.ts**, look for `timeline` and `jump`. The first defines the timing of each piece. The second calculates the button’s position on two arcs, with a smaller bounce after the first impact.
+
+| Piece | Start | Duration |
+| --- | --- | --- |
+| Surface | 0 ms | 740 ms |
+| Artwork | 350 ms | 710 ms |
+| Button | 1120 ms | 1040 ms |
+| Progress | 1820 ms | 620 ms |
+
+## Add motion to a post
+
+In Studio, choose the animation block or insert the component below on its own line in the MDX tab. This smaller example isolates a single design choice, the duration of the movement.
+
+```mdx
+<MotionLab />
+```
 
 <MotionLab />
 
-Insert `<MotionLab />` on its own line in the Studio MDX editor. This shorter version illustrates how the component checks the motion preference.
-
-```js
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-if (!reduced) {
-  dot.animate(
-    [{ transform: 'translateX(0)' }, { transform: 'translateX(4rem)' }],
-    { duration: 300, direction: 'alternate', iterations: 2 },
-  )
-}
-```
+When your system requests reduced motion, the automatic assembly starts in its final position and the dot in the example stays still. You can still inspect a frame manually. Try the audio controls in that state too.

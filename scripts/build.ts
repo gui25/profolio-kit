@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises';
+import { isGuide } from '../src/workshops/catalog.ts';
+import { renderWorkshop } from '../src/workshops/render.ts';
 import { loadSite } from '../src/site/storage.ts';
 import { resolveLocale } from '../src/site/content.ts';
 import { buildBrand } from '../src/site/assets.ts';
@@ -23,6 +26,7 @@ const visible = documents.filter(
     (doc.status === 'published' ||
       !documents.some((other) => other.kind === doc.kind && other.status === 'published')),
 );
+const hasGuides = visible.some(isGuide);
 const rendered = new Map<string, string>();
 for (const entry of visible) {
   if (!locales.some((locale) => locale.id === entry.locale))
@@ -60,7 +64,13 @@ const [initializer, waveforms] = await Promise.all([
   build({
     ...common,
     external: ['/fonts/*', '/echo.svg', '/landscapes.webp'],
-    entryPoints: ['src/ui/app.ts', 'src/ui/reader.ts', 'src/style.css', 'src/styles/reader.css'],
+    entryPoints: [
+      'src/ui/app.ts',
+      'src/ui/reader.ts',
+      'src/style.css',
+      'src/styles/reader.css',
+      ...(hasGuides ? ['src/workshops/workshop.ts', 'src/workshops/workshop.css'] : []),
+    ],
     entryNames: '[name]',
     outdir: 'dist',
   }),
@@ -75,12 +85,18 @@ await Promise.all(
       portfolio: selectEntries(documents, locale.id, 'portfolio'),
     };
     const context = { locale, locales, boot, shelf };
+    const labels = hasGuides
+      ? JSON.parse(await readFile('studio/i18n/' + locale.id + '.json', 'utf8'))
+      : undefined;
     const html = page(context, waveforms);
     for (const items of [shelf.blog, shelf.portfolio]) {
       for (const [index, entry] of items.entries()) {
         const folder = dir + '/' + entry.kind + '/' + entry.slug;
         const next = items.length > 1 ? items[(index + 1) % items.length] : undefined;
-        const detail = { entry, next, html: rendered.get(fileKey(entry))! };
+        const workshop = isGuide(entry)
+          ? renderWorkshop(context, entry, labels, waveforms)
+          : undefined;
+        const detail = { entry, next, workshop, html: rendered.get(fileKey(entry))! };
         await mkdir(folder, { recursive: true });
         await writeFile(folder + '/index.html', page({ ...context, detail }, [], documents));
       }

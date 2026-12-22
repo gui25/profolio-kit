@@ -1,20 +1,47 @@
 ---
 title: Temas
-description: Veja como as oito paletas do Profolio Kit aparecem nos títulos, nos links e no foco do teclado.
+description: Experimente oito paletas no portfólio, ajuste os detalhes da interface e exporte o tema para usar no Studio.
 date: 2026-12-21
 status: sample
 tags: [CSS, Design tokens, WCAG]
 cover: /portfolio/themes.webp
 ---
 
-## Compare a mesma página
+## Comece com a mesma tela
 
-Abra **Temas** no Studio. Compare Carbon e Iris na mesma seção. Alterne entre os modos claro e escuro e observe o cursor ao lado do nome, os links e o contorno de foco.
+Escolha **Iris** e depois **Laguna**. Observe o ponto ao lado do nome e a cor dos links. Troque **Início** por **Portfólio** no seletor acima da prévia. A capa mantém as cores da foto enquanto o fundo, os botões e as divisórias acompanham a paleta.
 
-## Ajuste um detalhe
+Cada paleta contém duas versões. Use a lua e o sol para comparar os modos escuro e claro. Ao escolher outra paleta, você substitui as cores dos dois modos e mantém os ajustes de tamanho.
 
-O controle abaixo é um componente MDX. Mova o seletor para comparar os cantos do botão. Em seguida, experimente um raio parecido no Studio para ver como o site inteiro muda.
+## Ajuste uma cor de cada vez
 
-<ButtonLab />
+1. Em **Tokens**, selecione **Links e ícones** (`--hot`). Cole `#52eaca` no campo HEX em modo escuro. O cargo e o contorno de foco usam esse destaque.
+2. Reduza a opacidade e acompanhe a relação de contraste. O painel mostra qual par de cores está sendo comparado. Para texto comum, procure manter pelo menos **4,5 para 1**. Teste também o modo claro.
+3. Use a seta ao lado do HEX para recuperar só aquela cor. **Restaurar padrão** retorna a prévia inteira ao ponto de partida.
 
-Confira os textos menores sobre o fundo da página e dos painéis. O Studio também mostra o contraste das principais cores de texto.
+<Callout>Experimente escolher uma cor de sintaxe, como `--keyword`. A prévia abre o código do componente para você julgar a legibilidade no contexto em que a cor aparece.</Callout>
+
+## Compare as proporções
+
+Em **Aparência**, deixe o texto em 115% e o raio em 18 px. Compare os botões em **Celular** e **Desktop**. A largura máxima afeta principalmente telas largas. Para ver a diferença no espaço entre seções, abra **Experiência** e observe a distância entre o título e o limite da seção.
+
+| Ajuste | Intervalo | O que observar |
+| --- | --- | --- |
+| Texto | 90% a 125% | Onde o título quebra |
+| Largura | 60 a 96 rem | Comprimento das linhas |
+| Espaço | 60% a 150% | Ritmo entre as seções |
+| Raio | 0 a 28 px | Botões, cartões e capas |
+
+## Leve o tema para a sua cópia
+
+Clique em **Exportar JSON** e guarde `profolio-theme.json`. No Studio local, abra **Temas**, importe o arquivo e escolha **Salvar**. O arquivo contém os dois modos, as dimensões e o modo inicial. Você pode importá-lo aqui para continuar um teste.
+
+Uma alteração visual equivale a trocar as propriedades usadas pelos componentes. Este trecho ilustra três delas no CSS gerado.
+
+```css
+:root {
+  --hot: #52eaca;
+  --radius: 18px;
+  font-size: 115%;
+}
+```

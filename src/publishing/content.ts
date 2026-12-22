@@ -2,6 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse, stringify } from 'yaml';
 import { z } from 'zod';
+import { present } from '../workshops/catalog.ts';
 
 export const collection = z.enum(['portfolio', 'blog']);
 export const slugSchema = z
@@ -100,7 +101,7 @@ export function selectEntries(docs: DocumentEntry[], locale: string, kind: Kind)
     const other = selected.get(entry.slug);
     if (!other || rank(entry) < rank(other)) selected.set(entry.slug, entry);
   }
-  return Array.from(selected.values()).sort(
+  return Array.from(selected.values(), (entry) => present(entry, locale)).sort(
     (a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug),
   );
 }

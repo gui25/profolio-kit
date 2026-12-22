@@ -22,6 +22,12 @@
 
 Write a case study, tune the typography or switch languages without opening a component. Studio saves your work as JSON, Markdown with components, and media files. The build outputs HTML for each route. Your visitors never load Studio.
 
+## Explore the examples
+
+[Open the interactive guides](https://gui25.github.io/profolio-kit/en/#examples) to edit the profile, move sections, compare language directions and test search metadata. Try the [theme editor](https://gui25.github.io/profolio-kit/preview/en/portfolio/themes/) and take the result into Studio with **Export JSON**. The blog guides let you resize real cards, navigate a dialog by keyboard and scrub through a 3D interface assembly.
+
+All six guides have localized controls and summaries in 30 languages. The full walkthroughs are in English and Brazilian Portuguese. Playground controls load only on the bundled sample pages.
+
 ## Start with your own work
 
 1. [Create a repository](https://github.com/gui25/profolio-kit/generate) and clone **your copy**. Use **Node.js 24** and npm.

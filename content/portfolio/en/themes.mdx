@@ -1,20 +1,47 @@
 ---
 title: Themes
-description: See how the eight color palettes in Profolio Kit carry through to headings, links and keyboard focus.
+description: Try eight palettes on the actual portfolio, fine-tune the interface and export a theme you can use in Studio.
 date: 2026-12-21
 status: sample
 tags: [CSS, Design tokens, WCAG]
 cover: /portfolio/themes.webp
 ---
 
-## Start with the same page
+## Compare the same screen
 
-Open **Themes** in Studio. Compare Carbon and Iris in the same section. Switch between light and dark modes and watch the cursor beside the name, the links and the focus outline.
+Pick **Iris**, then **Laguna**. Watch the dot beside the name and the color of the links. Switch from **Home** to **Portfolio** above the preview. The photograph keeps its colors while the background, buttons and dividers follow the palette.
 
-## Adjust one detail
+Use the moon and sun to compare the two modes. Choosing another palette replaces the colors in both modes and keeps your sizing choices.
 
-The control below is an MDX component. Move the slider to compare button corners, then try a similar radius in Studio to see how it changes the whole site.
+## Change one color at a time
 
-<ButtonLab />
+1. Under **Tokens**, select the links and icons color (`--hot`). In dark mode, paste `#52eaca` into the HEX field. The role and keyboard focus ring use this highlight.
+2. Lower the opacity and watch the contrast ratio. The panel identifies the pair being compared. Aim for at least **4.5 to 1** for normal text. Repeat in light mode.
+3. Use the arrow beside HEX to restore that color alone. The reset button in the top bar returns the entire preview to its starting point.
 
-Check the smallest text against the page and panel backgrounds. Studio also shows contrast ratios for the main text colors.
+<Callout>Choose a syntax color such as `--keyword`. The preview opens the component source so you can judge that color against the actual code background.</Callout>
+
+## Check proportions
+
+Under **Appearance**, set type to 115% and corner radius to 18 px. Compare the actions on **Mobile** and **Desktop**. The width limit matters most on large screens. To check vertical spacing, open **Experience** and watch the gap between the section edge and its heading.
+
+| Setting | Range | What to inspect |
+| --- | --- | --- |
+| Type | 90% to 125% | Headline wrapping |
+| Width | 60 to 96 rem | Line length |
+| Spacing | 60% to 150% | Space between sections |
+| Radius | 0 to 28 px | Buttons, cards and covers |
+
+## Take a theme with you
+
+Select **Export JSON** and keep `profolio-theme.json`. In local Studio, open **Themes**, import the file and save. It includes both color sets, dimensions and the initial mode. Import it here to continue an earlier experiment.
+
+The components read CSS properties generated from the theme. Here are three of the settings used in this example.
+
+```css
+:root {
+  --hot: #52eaca;
+  --radius: 18px;
+  font-size: 115%;
+}
+```

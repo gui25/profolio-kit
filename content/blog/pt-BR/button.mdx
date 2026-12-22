@@ -1,19 +1,23 @@
 ---
-title: Encontre o próximo botão pelo teclado
-description: Acompanhe o contorno do foco nos controles de idioma e tema do Profolio Kit.
+title: Onde está o foco do teclado?
+description: Teste o seletor de idiomas e o botão de copiar. Ajuste o contorno de foco e compare os dois modos de cor.
 date: 2026-12-21
 status: sample
 tags: [CSS, Accessibility]
 cover: /covers/button.svg
 ---
 
-## Teste o cabeçalho
+## Abra a lista sem usar o mouse
 
-Use Tab para chegar ao globo no cabeçalho. Pressione Enter para abrir a lista de idiomas e Esc para voltar. O contorno indica qual controle receberá a próxima tecla.
+Desmarque **:focus-visible** para retirar o contorno de demonstração. Use **Tab** ou **Shift + Tab** até chegar a **Escolher idioma**. Pressione **Enter** para abrir a lista e **Esc** para fechá-la. O foco deve voltar ao botão que abriu a janela.
 
-<ButtonLab />
+Pressione **Tab** mais uma vez para ir ao ícone de copiar. Ative-o com a barra de espaço. Ele copia `npm run studio` e confirma a ação com um ícone e uma mensagem para leitores de tela.
 
-Mude o raio no exemplo. O contorno precisa de espaço fora do botão nos dois extremos. Confira os dois temas, principalmente se o botão estiver perto da borda de um painel.
+## Experimente um rótulo longo
+
+Troque o texto do botão por “Escolher o idioma do portfólio”. Aumente o raio dos cantos para 24 px. Ative o contorno de demonstração e leve `outline-offset` de 0 a 12 px. Qual valor separa o contorno do fundo sem encostar no controle seguinte?
+
+Alterne entre claro e escuro. O painel usa a mesma cor `--hot` dos links. Em **Temas**, compare essa cor com o fundo de cada modo.
 
 ```css
 button:focus-visible {
@@ -21,3 +25,11 @@ button:focus-visible {
   outline-offset: 4px;
 }
 ```
+
+<Callout>A caixa de seleção só fixa o contorno para inspeção. Ao navegar com o teclado, o foco real continua visível.</Callout>
+
+## Confira o comportamento na sua cópia
+
+O botão principal abre um diálogo nativo. O de copiar tem um nome acessível mesmo quando só o ícone aparece. No Studio, abra **Editar site** e revise os textos da interface em cada idioma. Se trocar um ícone, mantenha um rótulo que descreva a ação.
+
+Faça o teste novamente com zoom de 200%. Confira se dá para ler o texto inteiro, distinguir o foco e voltar à página usando apenas o teclado.

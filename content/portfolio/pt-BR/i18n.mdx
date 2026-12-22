@@ -1,22 +1,37 @@
 ---
 title: i18n
-description: Acompanhe uma página do Profolio Kit em vários idiomas, da edição local ao título exibido na busca.
+description: Compare a mesma página em 30 idiomas. Edite o título e a descrição da busca sem perder o texto das outras versões.
 date: 2026-12-20
 status: sample
 tags: [Intl, SEO, HTML]
 cover: /portfolio/i18n.webp
 ---
 
-## Um site com várias direções de leitura
+## Teste um idioma da direita para a esquerda
 
-Use o globo no cabeçalho para alternar entre português, inglês e árabe. O projeto continua aberto. A navegação e a direção de leitura acompanham o idioma.
+No seletor ao lado da prévia, escolha **العربية**. Repare no menu, no alinhamento dos títulos e na posição da capa do projeto. O indicador **RTL** confirma a direção de leitura. Selecione **日本語** e confira como as linhas se reorganizam em uma tela pequena.
 
-## Dê um título a cada versão
+Esse seletor muda só a prévia. O globo no cabeçalho da página leva você à versão completa deste guia em outro idioma.
 
-No Studio, escolha o idioma do conteúdo, edite a introdução e confira a prévia da busca. Se o título precisar de mais contexto, use um título de SEO personalizado.
+## Escreva para a busca
 
-<Callout>Um navegador compatível pode iniciar a tradução. Revise cada idioma, em especial os nomes de produtos e os termos técnicos.</Callout>
+1. Escolha **Português (Brasil)** e digite um título que descreva o trabalho, como “Profolio Kit — Portfólio com editor local”.
+2. Dê à descrição uma informação que complemente o título. Experimente “Organize seus projetos em MDX e publique uma versão estática em cada idioma”.
+3. Troque para inglês, escreva outro título e volte ao português. A prévia guarda os dois rascunhos enquanto a página estiver aberta.
+4. Apague um campo para recuperar o valor gerado com base no perfil. Compare o resultado antes de criar outra versão manual.
 
-## O que chega ao visitante
+<Callout>Este cartão simula um resultado de busca. Cada mecanismo decide como exibir a página. Os campos aqui alteram somente a simulação.</Callout>
 
-O Profolio Kit gera uma página HTML por idioma. Se faltar uma tradução de um artigo, o texto original preserva sua identificação de idioma.
+## Traduza na sua cópia
+
+O Studio separa o idioma do painel do idioma que você está editando. O inglês é a origem padrão. Para começar a escrever em português, você pode iniciar o Studio assim em um terminal compatível com POSIX.
+
+```sh
+STUDIO_SOURCE_LOCALE=pt-BR npm run studio
+```
+
+Salve o original e abra **Traduções**. Em um navegador compatível, autorize o download dos pacotes necessários. Revise os idiomas pendentes, os nomes de tecnologias e o texto de SEO. As edições manuais ficam protegidas até você restaurar o campo.
+
+## Confira as rotas
+
+Mantenha o mesmo endereço curto, como `design-system`, em cada tradução de um projeto. A geração estática cria uma rota por idioma. Quando faltar uma tradução, o corpo preserva a identificação do idioma original. Antes de publicar, teste o seletor em uma página interna e confira o título da aba, os links e o currículo.

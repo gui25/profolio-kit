@@ -13,6 +13,8 @@ const publicRoot = new Set([
   'reader.js',
   'style.css',
   'reader.css',
+  'workshop.css',
+  'workshop.js',
   'site.webmanifest',
   'sitemap.xml',
   'robots.txt',

@@ -1,0 +1,712 @@
+{
+  "es": {
+    "studio": [
+      "Studio",
+      "Edita tu presentación y una experiencia. Mueve los proyectos al principio y comprueba cómo cambia el menú."
+    ],
+    "themes": [
+      "Temas",
+      "Prueba ocho paletas en tu portafolio, ajusta el contraste y exporta el tema para usarlo en Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Compara 30 idiomas y edita el título y la descripción de búsqueda de cada versión. Prueba el árabe para ver el cambio de dirección."
+    ],
+    "fluid-grid": [
+      "De tres columnas a una",
+      "Cambia el ancho de 796 a 795 px, ajusta la separación entre tarjetas y consulta el CSS resultante."
+    ],
+    "button": [
+      "¿Dónde está el foco del teclado?",
+      "Usa Tab para llegar al selector de idioma. Ábrelo con Enter, ciérralo con Esc y ajusta el contorno del foco."
+    ],
+    "motion": [
+      "Cómo se construye una interfaz",
+      "Reproduce el montaje a media velocidad. Selecciona una capa para detener el movimiento y examina el código."
+    ]
+  },
+  "fr": {
+    "studio": [
+      "Studio",
+      "Modifiez la présentation et une expérience. Placez les projets en premier et observez le menu."
+    ],
+    "themes": [
+      "Thèmes",
+      "Essayez huit palettes sur le portfolio, réglez le contraste et exportez le thème pour le réutiliser dans Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Comparez 30 langues et adaptez le titre et la description des résultats de recherche. Passez à l’arabe pour inverser le sens de lecture."
+    ],
+    "fluid-grid": [
+      "De trois colonnes à une seule",
+      "Passez de 796 à 795 px, modifiez l’espacement entre les cartes et examinez le CSS obtenu."
+    ],
+    "button": [
+      "Où se trouve le focus clavier ?",
+      "Rejoignez le sélecteur de langue avec Tab. Ouvrez-le avec Entrée, fermez-le avec Échap et ajustez le contour."
+    ],
+    "motion": [
+      "Comment une interface prend forme",
+      "Regardez l’assemblage au ralenti. Choisissez un calque pour figer l’image et consulter le code."
+    ]
+  },
+  "de": {
+    "studio": [
+      "Studio",
+      "Ändere deine Vorstellung und einen beruflichen Eintrag. Verschiebe die Projekte nach oben und beobachte das Menü."
+    ],
+    "themes": [
+      "Designs",
+      "Teste acht Farbpaletten im Portfolio, prüfe die Kontraste und exportiere dein Design für Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Vergleiche 30 Sprachen und passe Titel und Beschreibung für die Suche an. Wechsle zu Arabisch, um die Leserichtung zu prüfen."
+    ],
+    "fluid-grid": [
+      "Von drei Spalten zu einer",
+      "Ändere die Breite von 796 auf 795 px, passe die Abstände zwischen den Karten an und prüfe das berechnete CSS."
+    ],
+    "button": [
+      "Wo ist der Tastaturfokus?",
+      "Gehe mit Tab zur Sprachauswahl. Öffne sie mit Enter, schließe sie mit Esc und passe den Fokusrahmen an."
+    ],
+    "motion": [
+      "Wie eine Oberfläche entsteht",
+      "Spiele den Aufbau mit halber Geschwindigkeit ab. Wähle eine Ebene, um das Bild anzuhalten und den Code zu prüfen."
+    ]
+  },
+  "it": {
+    "studio": [
+      "Studio",
+      "Modifica la presentazione e un’esperienza. Porta i progetti in cima e osserva il menu."
+    ],
+    "themes": [
+      "Temi",
+      "Prova otto tavolozze sul portfolio, regola il contrasto ed esporta il tema per usarlo in Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Confronta 30 lingue e modifica titolo e descrizione per la ricerca. Seleziona l’arabo per invertire la direzione di lettura."
+    ],
+    "fluid-grid": [
+      "Da tre colonne a una",
+      "Passa da 796 a 795 px, cambia lo spazio fra le schede e controlla il CSS risultante."
+    ],
+    "button": [
+      "Dov’è il focus della tastiera?",
+      "Raggiungi il selettore della lingua con Tab. Aprilo con Invio, chiudilo con Esc e regola il contorno."
+    ],
+    "motion": [
+      "Come prende forma un’interfaccia",
+      "Osserva il montaggio a velocità dimezzata. Seleziona un livello per fermare l’animazione e consulta il codice."
+    ]
+  },
+  "nl": {
+    "studio": [
+      "Studio",
+      "Pas je inleiding en werkervaring aan. Zet projecten bovenaan en kijk hoe het menu verandert."
+    ],
+    "themes": [
+      "Thema’s",
+      "Probeer acht paletten op je portfolio, controleer het contrast en exporteer je thema voor Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Vergelijk 30 talen en bewerk de titel en beschrijving voor zoekresultaten. Kies Arabisch om de leesrichting te veranderen."
+    ],
+    "fluid-grid": [
+      "Van drie kolommen naar één",
+      "Ga van 796 naar 795 px, verander de afstand tussen kaarten en bekijk de berekende CSS."
+    ],
+    "button": [
+      "Waar is de toetsenbordfocus?",
+      "Ga met Tab naar de taalkeuze. Open die met Enter, sluit met Esc en pas de focusrand aan."
+    ],
+    "motion": [
+      "Zo ontstaat een interface",
+      "Speel de opbouw op halve snelheid af. Kies een laag om de animatie stil te zetten en bekijk de code."
+    ]
+  },
+  "sv": {
+    "studio": [
+      "Studio",
+      "Redigera presentationen och en erfarenhet. Flytta projekten överst och se hur menyn ändras."
+    ],
+    "themes": [
+      "Teman",
+      "Prova åtta paletter i portföljen, justera kontrasten och exportera temat till Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Jämför 30 språk och ändra rubrik och beskrivning för sökresultatet. Välj arabiska för att byta läsriktning."
+    ],
+    "fluid-grid": [
+      "Från tre kolumner till en",
+      "Ändra bredden från 796 till 795 px, justera avståndet mellan korten och granska CSS-värdena."
+    ],
+    "button": [
+      "Var är tangentbordsfokus?",
+      "Gå till språkvalet med Tab. Öppna med Enter, stäng med Esc och justera fokusramen."
+    ],
+    "motion": [
+      "Så byggs gränssnittet upp",
+      "Spela upp förloppet i halv hastighet. Välj ett lager för att pausa och granska koden."
+    ]
+  },
+  "da": {
+    "studio": [
+      "Studio",
+      "Rediger præsentationen og et job. Flyt projekter øverst og se, hvordan menuen ændrer sig."
+    ],
+    "themes": [
+      "Temaer",
+      "Prøv otte paletter på din portfolio, juster kontrasten og eksportér temaet til Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Sammenlign 30 sprog og rediger titel og beskrivelse til søgning. Vælg arabisk for at skifte læseretning."
+    ],
+    "fluid-grid": [
+      "Fra tre kolonner til én",
+      "Skift fra 796 til 795 px, juster afstanden mellem kortene og se den beregnede CSS."
+    ],
+    "button": [
+      "Hvor er tastaturfokus?",
+      "Brug Tab til at gå til sprogvalget. Åbn med Enter, luk med Esc og juster fokusrammen."
+    ],
+    "motion": [
+      "Sådan opbygges en brugerflade",
+      "Afspil opbygningen med halv hastighed. Vælg et lag for at standse bevægelsen og se koden."
+    ]
+  },
+  "fi": {
+    "studio": [
+      "Studio",
+      "Muokkaa esittelyä ja työkokemusta. Siirrä projektit alkuun ja tarkista valikko."
+    ],
+    "themes": [
+      "Teemat",
+      "Kokeile portfoliossa kahdeksaa väripalettia, säädä kontrastia ja vie teema Studioon."
+    ],
+    "i18n": [
+      "i18n",
+      "Vertaa 30 kieltä ja muokkaa hakutuloksen otsikkoa ja kuvausta. Vaihda lukusuunta valitsemalla arabia."
+    ],
+    "fluid-grid": [
+      "Kolmesta sarakkeesta yhteen",
+      "Muuta leveys 796 pikselistä 795 pikseliin, säädä korttien väliä ja tarkista lasketut CSS-arvot."
+    ],
+    "button": [
+      "Missä näppäimistön kohdistus on?",
+      "Siirry kielivalikkoon sarkaimella. Avaa se Enterillä, sulje Escillä ja säädä kohdistuskehystä."
+    ],
+    "motion": [
+      "Näin käyttöliittymä rakentuu",
+      "Katso rakentuminen puolella nopeudella. Pysäytä liike valitsemalla taso ja tutki koodia."
+    ]
+  },
+  "nb": {
+    "studio": [
+      "Studio",
+      "Rediger presentasjonen og arbeidserfaringen. Flytt prosjektene øverst og se hvordan menyen endres."
+    ],
+    "themes": [
+      "Temaer",
+      "Prøv åtte paletter på porteføljen, juster kontrasten og eksporter temaet til Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Sammenlign 30 språk og rediger tittel og beskrivelse for søkeresultatet. Velg arabisk for å bytte leseretning."
+    ],
+    "fluid-grid": [
+      "Fra tre kolonner til én",
+      "Endre bredden fra 796 til 795 px, juster avstanden mellom kortene og se beregnede CSS-verdier."
+    ],
+    "button": [
+      "Hvor er tastaturfokuset?",
+      "Gå til språkvalget med Tab. Åpne med Enter, lukk med Esc og juster fokusrammen."
+    ],
+    "motion": [
+      "Slik bygges grensesnittet",
+      "Spill av oppbyggingen i halv hastighet. Velg et lag for å stoppe bevegelsen og se koden."
+    ]
+  },
+  "pl": {
+    "studio": [
+      "Studio",
+      "Zmień wprowadzenie i opis stanowiska. Przenieś projekty na początek i sprawdź menu."
+    ],
+    "themes": [
+      "Motywy",
+      "Wypróbuj osiem palet w portfolio, dostosuj kontrast i wyeksportuj motyw do Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Porównaj 30 języków i dostosuj tytuł oraz opis w wynikach wyszukiwania. Wybierz arabski, aby zmienić kierunek czytania."
+    ],
+    "fluid-grid": [
+      "Z trzech kolumn do jednej",
+      "Zmień szerokość z 796 na 795 px, ustaw odstępy między kartami i sprawdź wynikowy CSS."
+    ],
+    "button": [
+      "Gdzie jest fokus klawiatury?",
+      "Przejdź do wyboru języka klawiszem Tab. Otwórz listę klawiszem Enter, zamknij klawiszem Esc i dostosuj obrys."
+    ],
+    "motion": [
+      "Jak powstaje interfejs",
+      "Obejrzyj animację z połową prędkości. Wybierz warstwę, aby zatrzymać ruch, i przejrzyj kod."
+    ]
+  },
+  "cs": {
+    "studio": [
+      "Studio",
+      "Upravte úvod a pracovní zkušenost. Přesuňte projekty na začátek a zkontrolujte nabídku."
+    ],
+    "themes": [
+      "Motivy",
+      "Vyzkoušejte osm palet v portfoliu, upravte kontrast a exportujte motiv do Studia."
+    ],
+    "i18n": [
+      "i18n",
+      "Porovnejte 30 jazyků a upravte titulek a popis pro vyhledávání. Volbou arabštiny změníte směr čtení."
+    ],
+    "fluid-grid": [
+      "Ze tří sloupců na jeden",
+      "Změňte šířku ze 796 na 795 px, upravte mezery mezi kartami a prohlédněte si výsledné CSS."
+    ],
+    "button": [
+      "Kde je právě fokus?",
+      "Klávesou Tab přejděte na výběr jazyka. Otevřete ho klávesou Enter, zavřete pomocí Esc a upravte obrys."
+    ],
+    "motion": [
+      "Jak vzniká rozhraní",
+      "Přehrajte sestavení poloviční rychlostí. Výběrem vrstvy animaci zastavte a prohlédněte si kód."
+    ]
+  },
+  "ro": {
+    "studio": [
+      "Studio",
+      "Editează prezentarea și o experiență profesională. Mută proiectele la început și verifică meniul."
+    ],
+    "themes": [
+      "Teme",
+      "Încearcă opt palete pe portofoliu, reglează contrastul și exportă tema pentru Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Compară 30 de limbi și editează titlul și descrierea pentru căutare. Alege araba pentru a schimba direcția de citire."
+    ],
+    "fluid-grid": [
+      "De la trei coloane la una",
+      "Schimbă lățimea de la 796 la 795 px, ajustează distanța dintre carduri și verifică CSS-ul rezultat."
+    ],
+    "button": [
+      "Unde este focalizarea tastaturii?",
+      "Ajungi la selectorul de limbă cu Tab. Deschide-l cu Enter, închide-l cu Esc și ajustează conturul."
+    ],
+    "motion": [
+      "Cum se construiește o interfață",
+      "Redă animația la jumătate din viteză. Selectează un strat pentru a opri mișcarea și examinează codul."
+    ]
+  },
+  "uk": {
+    "studio": [
+      "Studio",
+      "Змініть вступ і опис досвіду роботи. Перемістіть проєкти на початок і перевірте меню."
+    ],
+    "themes": [
+      "Теми",
+      "Спробуйте вісім палітр у портфоліо, налаштуйте контраст і експортуйте тему для Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Порівняйте 30 мов і змініть заголовок та опис для пошуку. Виберіть арабську, щоб змінити напрямок читання."
+    ],
+    "fluid-grid": [
+      "Від трьох стовпців до одного",
+      "Змініть ширину з 796 до 795 пікселів, налаштуйте відстань між картками й перевірте обчислені значення CSS."
+    ],
+    "button": [
+      "Де зараз фокус клавіатури?",
+      "Клавішею Tab перейдіть до вибору мови. Відкрийте список клавішею Enter, закрийте клавішею Esc і налаштуйте контур."
+    ],
+    "motion": [
+      "Як складається інтерфейс",
+      "Перегляньте анімацію на половинній швидкості. Виберіть шар, щоб зупинити рух, і дослідіть код."
+    ]
+  },
+  "ru": {
+    "studio": [
+      "Studio",
+      "Измените вступление и описание опыта работы. Переместите проекты в начало и проверьте меню."
+    ],
+    "themes": [
+      "Темы",
+      "Примерьте восемь палитр к портфолио, настройте контраст и экспортируйте тему для Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Сравните 30 языков и измените заголовок и описание для поиска. Выберите арабский, чтобы сменить направление чтения."
+    ],
+    "fluid-grid": [
+      "От трёх столбцов к одному",
+      "Измените ширину с 796 до 795 пикселей, настройте расстояние между карточками и изучите вычисленные значения CSS."
+    ],
+    "button": [
+      "Где сейчас фокус клавиатуры?",
+      "Перейдите к выбору языка клавишей Tab. Откройте список клавишей Enter, закройте клавишей Esc и настройте контур."
+    ],
+    "motion": [
+      "Как собирается интерфейс",
+      "Замедлите сборку вдвое. Выберите слой, чтобы остановить движение, и изучите код."
+    ]
+  },
+  "tr": {
+    "studio": [
+      "Studio",
+      "Tanıtımı ve iş deneyimini düzenleyin. Projeleri en üste taşıyıp menüyü inceleyin."
+    ],
+    "themes": [
+      "Temalar",
+      "Portföyde sekiz paleti deneyin, kontrastı ayarlayın ve temayı Studio için dışa aktarın."
+    ],
+    "i18n": [
+      "i18n",
+      "30 dili karşılaştırın ve arama başlığı ile açıklamasını düzenleyin. Okuma yönünü değiştirmek için Arapçayı seçin."
+    ],
+    "fluid-grid": [
+      "Üç sütundan tek sütuna",
+      "Genişliği 796 pikselden 795 piksele indirin, kart aralıklarını değiştirin ve hesaplanan CSS değerlerini inceleyin."
+    ],
+    "button": [
+      "Klavye odağı nerede?",
+      "Tab ile dil seçimine gidin. Enter ile açın, Esc ile kapatın ve odak çerçevesini ayarlayın."
+    ],
+    "motion": [
+      "Bir arayüz nasıl oluşur?",
+      "Oluşumu yarı hızda izleyin. Bir katman seçerek hareketi durdurun ve kodu inceleyin."
+    ]
+  },
+  "ar": {
+    "studio": [
+      "Studio",
+      "حرّر المقدّمة والخبرة المهنية. انقل المشاريع إلى البداية ولاحظ التغيير في القائمة."
+    ],
+    "themes": [
+      "السمات",
+      "جرّب ثماني لوحات ألوان على ملف أعمالك واضبط التباين ثم صدّر السمة لاستخدامها في Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "قارن بين 30 لغة وعدّل عنوان نتيجة البحث ووصفها. اختر الإنجليزية لتغيير اتجاه القراءة."
+    ],
+    "fluid-grid": [
+      "من ثلاثة أعمدة إلى عمود واحد",
+      "غيّر العرض من 796 إلى 795 بكسل واضبط المسافة بين البطاقات ثم راجع قيم CSS المحسوبة."
+    ],
+    "button": [
+      "أين ينتقل تركيز لوحة المفاتيح؟",
+      "انتقل إلى اختيار اللغة بمفتاح Tab. افتح القائمة بمفتاح Enter وأغلقها بمفتاح Esc ثم اضبط إطار التركيز."
+    ],
+    "motion": [
+      "كيف تتكوّن الواجهة؟",
+      "شاهد تركيب الواجهة بنصف السرعة. اختر طبقة لإيقاف الحركة واستعرض الشفرة."
+    ]
+  },
+  "fa": {
+    "studio": [
+      "Studio",
+      "معرفی و سابقهٔ کار را ویرایش کنید. پروژه‌ها را به ابتدای صفحه ببرید و منو را بررسی کنید."
+    ],
+    "themes": [
+      "پوسته‌ها",
+      "هشت پالت رنگ را روی نمونه‌کارها امتحان کنید، کنتراست را تنظیم کنید و برای Studio خروجی بگیرید."
+    ],
+    "i18n": [
+      "i18n",
+      "۳۰ زبان را مقایسه کنید و عنوان و توضیح نتیجهٔ جست‌وجو را تغییر دهید. برای تغییر جهت خواندن، انگلیسی را انتخاب کنید."
+    ],
+    "fluid-grid": [
+      "از سه ستون به یک ستون",
+      "عرض را از ۷۹۶ به ۷۹۵ پیکسل تغییر دهید، فاصلهٔ کارت‌ها را تنظیم کنید و مقادیر محاسبه‌شدهٔ CSS را ببینید."
+    ],
+    "button": [
+      "تمرکز صفحه‌کلید کجاست؟",
+      "با Tab به انتخاب زبان بروید. با Enter آن را باز کنید، با Esc ببندید و کادر تمرکز را تنظیم کنید."
+    ],
+    "motion": [
+      "رابط کاربری چگونه شکل می‌گیرد؟",
+      "شکل‌گیری رابط را با نصف سرعت ببینید. با انتخاب یک لایه حرکت را متوقف و کد را بررسی کنید."
+    ]
+  },
+  "he": {
+    "studio": [
+      "Studio",
+      "ערכו את הפתיח ואת הניסיון המקצועי. העבירו את הפרויקטים לראש העמוד ובדקו את התפריט."
+    ],
+    "themes": [
+      "ערכות נושא",
+      "נסו שמונה פלטות צבעים בתיק העבודות, כוונו את הניגודיות וייצאו את ערכת הנושא לשימוש ב־Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "השוו בין 30 שפות וערכו את הכותרת והתיאור של תוצאת החיפוש. בחרו באנגלית כדי לשנות את כיוון הקריאה."
+    ],
+    "fluid-grid": [
+      "משלוש עמודות לאחת",
+      "שנו את הרוחב מ־796 ל־795 פיקסלים, התאימו את המרווח בין הכרטיסים ובדקו את ערכי ה־CSS המחושבים."
+    ],
+    "button": [
+      "איפה נמצא מיקוד המקלדת?",
+      "עברו לבחירת השפה עם Tab. פתחו עם Enter, סגרו עם Esc והתאימו את מסגרת המיקוד."
+    ],
+    "motion": [
+      "איך הממשק נבנה",
+      "צפו בהרכבה בחצי מהירות. בחרו שכבה כדי לעצור את התנועה ולעיין בקוד."
+    ]
+  },
+  "hi": {
+    "studio": [
+      "Studio",
+      "परिचय और काम का अनुभव बदलें। प्रोजेक्ट सबसे ऊपर ले जाएँ और मेन्यू में बदलाव देखें।"
+    ],
+    "themes": [
+      "थीम",
+      "पोर्टफ़ोलियो पर आठ रंग पैलेट आज़माएँ, कंट्रास्ट बदलें और Studio में इस्तेमाल के लिए थीम एक्सपोर्ट करें।"
+    ],
+    "i18n": [
+      "i18n",
+      "30 भाषाओं की तुलना करें और खोज नतीजे का शीर्षक और विवरण बदलें। पढ़ने की दिशा बदलने के लिए अरबी चुनें।"
+    ],
+    "fluid-grid": [
+      "तीन कॉलम से एक तक",
+      "चौड़ाई 796 से 795 पिक्सेल करें, कार्ड के बीच की दूरी बदलें और ब्राउज़र के CSS मान देखें।"
+    ],
+    "button": [
+      "कीबोर्ड फ़ोकस कहाँ है?",
+      "Tab से भाषा के विकल्प पर जाएँ। Enter से सूची खोलें, Esc से बंद करें और फ़ोकस की रूपरेखा बदलें।"
+    ],
+    "motion": [
+      "इंटरफ़ेस कैसे बनता है",
+      "आधी गति पर इंटरफ़ेस को बनते देखें। किसी परत को चुनकर गति रोकें और कोड देखें।"
+    ]
+  },
+  "bn": {
+    "studio": [
+      "Studio",
+      "পরিচিতি ও কাজের অভিজ্ঞতা সম্পাদনা করুন। প্রকল্পগুলো ওপরে এনে মেনুতে পরিবর্তন দেখুন।"
+    ],
+    "themes": [
+      "থিম",
+      "পোর্টফোলিওতে আটটি রঙের প্যালেট দেখুন, কনট্রাস্ট বদলান এবং Studio-র জন্য থিমটি এক্সপোর্ট করুন।"
+    ],
+    "i18n": [
+      "i18n",
+      "৩০টি ভাষা তুলনা করুন এবং অনুসন্ধানের ফলাফলে শিরোনাম ও বিবরণ বদলান। পড়ার দিক বদলাতে আরবি বেছে নিন।"
+    ],
+    "fluid-grid": [
+      "তিন কলাম থেকে এক কলামে",
+      "প্রস্থ ৭৯৬ থেকে ৭৯৫ পিক্সেল করুন, কার্ডের ফাঁক বদলান এবং ব্রাউজারের গণনা করা CSS দেখুন।"
+    ],
+    "button": [
+      "কিবোর্ডের ফোকাস কোথায়?",
+      "Tab দিয়ে ভাষার তালিকায় যান। Enter দিয়ে খুলুন, Esc দিয়ে বন্ধ করুন এবং ফোকাসের রেখা বদলান।"
+    ],
+    "motion": [
+      "ইন্টারফেস যেভাবে তৈরি হয়",
+      "অর্ধেক গতিতে ইন্টারফেস তৈরি হতে দেখুন। একটি স্তর বেছে নিয়ে গতি থামান এবং কোড দেখুন।"
+    ]
+  },
+  "zh-CN": {
+    "studio": ["Studio", "编辑个人简介和工作经历。把项目移到最前面，查看菜单如何变化。"],
+    "themes": ["主题", "在作品集上试用八套配色，调整对比度并导出主题，供 Studio 使用。"],
+    "i18n": [
+      "i18n",
+      "比较 30 种语言，分别编辑搜索结果中的标题和描述。选择阿拉伯语，观察阅读方向的变化。"
+    ],
+    "fluid-grid": [
+      "从三栏到单栏",
+      "将宽度从 796 像素调到 795 像素，改变卡片间距并查看浏览器计算出的 CSS。"
+    ],
+    "button": [
+      "键盘焦点在哪里？",
+      "按 Tab 移到语言选择器，用 Enter 打开列表，按 Esc 关闭，然后调整焦点轮廓。"
+    ],
+    "motion": ["界面如何逐步成形", "以半速播放界面组装动画。点选某一图层暂停，查看对应的代码。"]
+  },
+  "zh-TW": {
+    "studio": ["Studio", "編輯自我介紹與工作經歷。把專案移到最前面，查看選單如何變化。"],
+    "themes": ["佈景主題", "在作品集試用八組配色，調整對比度並匯出佈景主題，供 Studio 使用。"],
+    "i18n": [
+      "i18n",
+      "比較 30 種語言，分別編輯搜尋結果的標題與說明。選擇阿拉伯文，觀察閱讀方向的變化。"
+    ],
+    "fluid-grid": [
+      "從三欄到單欄",
+      "將寬度從 796 像素調到 795 像素，改變卡片間距並查看瀏覽器算出的 CSS。"
+    ],
+    "button": [
+      "鍵盤焦點在哪裡？",
+      "按 Tab 移到語言選單，用 Enter 開啟，按 Esc 關閉，再調整焦點外框。"
+    ],
+    "motion": ["介面如何逐步成形", "以半速播放介面組合動畫。選取圖層暫停動畫，再查看程式碼。"]
+  },
+  "ja": {
+    "studio": [
+      "Studio",
+      "自己紹介と職歴を編集し、プロジェクトを先頭に移してメニューの変化を確認しましょう。"
+    ],
+    "themes": [
+      "テーマ",
+      "ポートフォリオで8種類の配色を試し、コントラストを調整してStudio用のテーマを書き出します。"
+    ],
+    "i18n": [
+      "i18n",
+      "30言語を比較し、検索結果のタイトルと説明を個別に編集できます。アラビア語で文字の方向も確認しましょう。"
+    ],
+    "fluid-grid": [
+      "3列から1列に変わるとき",
+      "幅を796pxから795pxに変更し、カードの間隔を調整してブラウザーが計算したCSSを確認しましょう。"
+    ],
+    "button": [
+      "キーボードのフォーカスはどこ？",
+      "Tabで言語選択に移動し、Enterで開き、Escで閉じます。フォーカス枠の間隔も変えてみましょう。"
+    ],
+    "motion": [
+      "画面が組み上がる仕組み",
+      "組み立てを半分の速度で再生し、レイヤーを選んで一時停止すると、コードと見比べられます。"
+    ]
+  },
+  "ko": {
+    "studio": [
+      "Studio",
+      "소개와 경력을 편집하세요. 프로젝트를 맨 위로 옮겨 메뉴가 어떻게 바뀌는지 확인해 보세요."
+    ],
+    "themes": [
+      "테마",
+      "포트폴리오에서 여덟 가지 색상 팔레트를 비교하고 대비를 조정한 뒤 Studio에서 쓸 테마를 내보내세요."
+    ],
+    "i18n": [
+      "i18n",
+      "30개 언어를 비교하고 검색 결과의 제목과 설명을 각각 수정하세요. 아랍어로 바꿔 읽기 방향을 확인해 보세요."
+    ],
+    "fluid-grid": [
+      "세 열이 한 열로 바뀌는 순간",
+      "너비를 796px에서 795px로 줄이고 카드 간격을 바꿔 브라우저가 계산한 CSS를 살펴보세요."
+    ],
+    "button": [
+      "키보드 초점은 어디에 있을까요?",
+      "Tab으로 언어 선택기에 이동하세요. Enter로 열고 Esc로 닫은 다음 초점 테두리 간격을 바꿔 보세요."
+    ],
+    "motion": [
+      "인터페이스가 조립되는 과정",
+      "절반 속도로 재생하세요. 레이어를 선택해 움직임을 멈추고 코드를 살펴보세요."
+    ]
+  },
+  "id": {
+    "studio": [
+      "Studio",
+      "Sunting perkenalan dan pengalaman kerja. Pindahkan proyek ke atas dan lihat perubahan menu."
+    ],
+    "themes": [
+      "Tema",
+      "Coba delapan palet pada portofolio, atur kontras, lalu ekspor tema untuk digunakan di Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Bandingkan 30 bahasa dan sunting judul serta deskripsi hasil pencarian. Pilih bahasa Arab untuk mengubah arah baca."
+    ],
+    "fluid-grid": [
+      "Dari tiga kolom menjadi satu",
+      "Ubah lebar dari 796 ke 795 piksel, sesuaikan jarak antarkartu dan periksa CSS yang dihitung peramban."
+    ],
+    "button": [
+      "Di mana fokus papan ketik?",
+      "Gunakan Tab untuk menuju pemilih bahasa. Buka dengan Enter, tutup dengan Esc dan sesuaikan garis fokus."
+    ],
+    "motion": [
+      "Cara antarmuka terbentuk",
+      "Putar proses penyusunan dengan separuh kecepatan. Pilih lapisan untuk menjeda gerakan dan periksa kodenya."
+    ]
+  },
+  "ms": {
+    "studio": [
+      "Studio",
+      "Sunting pengenalan dan pengalaman kerja. Alihkan projek ke atas dan lihat perubahan menu."
+    ],
+    "themes": [
+      "Tema",
+      "Cuba lapan palet pada portfolio, laraskan kontras dan eksport tema untuk digunakan dalam Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "Bandingkan 30 bahasa dan sunting tajuk serta penerangan hasil carian. Pilih bahasa Arab untuk menukar arah bacaan."
+    ],
+    "fluid-grid": [
+      "Daripada tiga lajur kepada satu",
+      "Ubah lebar daripada 796 kepada 795 piksel, laraskan jarak antara kad dan semak CSS yang dikira oleh pelayar."
+    ],
+    "button": [
+      "Di manakah fokus papan kekunci?",
+      "Gunakan Tab untuk ke pemilih bahasa. Buka dengan Enter, tutup dengan Esc dan laraskan garis fokus."
+    ],
+    "motion": [
+      "Cara antara muka terbentuk",
+      "Mainkan animasi pada separuh kelajuan. Pilih lapisan untuk menjeda pergerakan dan semak kod."
+    ]
+  },
+  "th": {
+    "studio": [
+      "Studio",
+      "แก้ไขคำแนะนำตัวและประสบการณ์ทำงาน ย้ายโปรเจกต์ขึ้นไปไว้บนสุดแล้วดูว่าเมนูเปลี่ยนอย่างไร"
+    ],
+    "themes": [
+      "ธีม",
+      "ลองชุดสีแปดแบบบนพอร์ตโฟลิโอ ปรับความต่างระดับสี แล้วส่งออกธีมไปใช้ใน Studio"
+    ],
+    "i18n": [
+      "i18n",
+      "เปรียบเทียบ 30 ภาษาและแก้ไขชื่อกับคำอธิบายผลการค้นหา เลือกภาษาอาหรับเพื่อเปลี่ยนทิศทางการอ่าน"
+    ],
+    "fluid-grid": [
+      "จากสามคอลัมน์เป็นหนึ่งคอลัมน์",
+      "ปรับความกว้างจาก 796 เป็น 795 พิกเซล เปลี่ยนระยะห่างระหว่างการ์ดแล้วดูค่า CSS ที่เบราว์เซอร์คำนวณ"
+    ],
+    "button": [
+      "โฟกัสแป้นพิมพ์อยู่ตรงไหน",
+      "กด Tab ไปที่ตัวเลือกภาษา ใช้ Enter เปิดและ Esc ปิด จากนั้นปรับกรอบโฟกัส"
+    ],
+    "motion": [
+      "ขั้นตอนการประกอบส่วนติดต่อผู้ใช้",
+      "เล่นภาพเคลื่อนไหวที่ความเร็วครึ่งหนึ่ง เลือกเลเยอร์เพื่อหยุดภาพแล้วดูโค้ด"
+    ]
+  },
+  "vi": {
+    "studio": [
+      "Studio",
+      "Chỉnh sửa phần giới thiệu và kinh nghiệm. Đưa dự án lên đầu rồi xem trình đơn thay đổi thế nào."
+    ],
+    "themes": [
+      "Giao diện",
+      "Thử tám bảng màu trên hồ sơ, chỉnh độ tương phản và xuất giao diện để dùng trong Studio."
+    ],
+    "i18n": [
+      "i18n",
+      "So sánh 30 ngôn ngữ và sửa tiêu đề, mô tả cho kết quả tìm kiếm. Chọn tiếng Ả Rập để đổi hướng đọc."
+    ],
+    "fluid-grid": [
+      "Từ ba cột thành một",
+      "Đổi chiều rộng từ 796 xuống 795 px, chỉnh khoảng cách giữa các thẻ và xem CSS mà trình duyệt tính toán."
+    ],
+    "button": [
+      "Tiêu điểm bàn phím ở đâu?",
+      "Dùng Tab để tới bộ chọn ngôn ngữ. Mở bằng Enter, đóng bằng Esc và chỉnh đường viền tiêu điểm."
+    ],
+    "motion": [
+      "Giao diện được lắp ghép như thế nào",
+      "Phát ở nửa tốc độ. Chọn một lớp để dừng chuyển động và xem mã nguồn."
+    ]
+  }
+}

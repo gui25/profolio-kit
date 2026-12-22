@@ -1,22 +1,37 @@
 ---
 title: i18n
-description: Follow a single Profolio Kit page across languages, from a local edit to the title shown in search results.
+description: Compare the same page in 30 languages. Edit a search title and description without losing the other versions.
 date: 2026-12-20
 status: sample
 tags: [Intl, SEO, HTML]
 cover: /portfolio/i18n.webp
 ---
 
-## One site, several reading directions
+## Try a right-to-left language
 
-Use the globe in the header to switch between English, Portuguese and Arabic. The page keeps the same project open. The navigation and reading direction adapt to each language.
+Choose **العربية** beside the preview. Look at the menu, heading alignment and position of the project cover. The **RTL** indicator confirms the reading direction. Switch to **日本語** and check how the introduction wraps on a narrow screen.
 
-## Give each version a title
+This selector changes only the preview. The globe at the top of the page takes you to the full version of this guide in another language.
 
-In Studio, choose a content language, edit the introduction and review the search preview. Set a custom SEO title if the headline needs more context.
+## Write for search
 
-<Callout>Translations can start in a compatible browser. Review each language manually, especially product names and technical terms.</Callout>
+1. Select **English** and enter a specific title such as “Profolio Kit — Portfolio with a local editor”.
+2. Give the description a detail that adds to the title. Try “Organize your projects in MDX and publish a static site for each language”.
+3. Switch to Portuguese, write a different title and return to English. The preview remembers both drafts while this page is open.
+4. Clear either field to see the value generated from the profile. Compare the result before writing another manual override.
 
-## What visitors get
+<Callout>The card simulates a search result. Search engines decide how to display it. These edits affect only the simulation.</Callout>
 
-Profolio Kit builds a separate HTML page for each locale. If a translation of a post is missing, the original text keeps its own language tag.
+## Translate in your copy
+
+Studio separates the interface language from the language you are editing. English is the default source. To write in Brazilian Portuguese first, launch Studio this way in a POSIX shell.
+
+```sh
+STUDIO_SOURCE_LOCALE=pt-BR npm run studio
+```
+
+Save the source version and open **Translations**. On a supported browser, allow the required language packs to download. Review pending languages, technology names and SEO copy. Manual changes remain protected until you reset the field.
+
+## Verify the routes
+
+Keep a common slug such as `design-system` across translations of a project. The static build generates a route for each language. When a translation is missing, the article body keeps its original language label. Before publishing, switch languages on a detail page and check the browser title, links and résumé.

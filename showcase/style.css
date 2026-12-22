@@ -534,7 +534,8 @@ input::placeholder {
   align-items: center;
   padding-block: 6.6rem;
 }
-.setup h2 {
+.setup h2,
+.examples h2 {
   font-size: clamp(2rem, 4vw, 3.9rem);
   line-height: 1.05;
   letter-spacing: -0.055em;
@@ -840,5 +841,136 @@ html:is(
     .lede
     h1 {
     font-size: 9.3vw;
+  }
+}
+
+/* The examples use the same entries as the localized preview. */
+.examples {
+  padding-block: clamp(3.4rem, 6vw, 5.8rem);
+  border-bottom: 1px solid var(--rule);
+}
+.examples-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+.examples h2 {
+  margin-bottom: 0;
+}
+.filters:not([hidden]) {
+  display: flex;
+  gap: 0.2rem;
+  flex-wrap: wrap;
+  border-radius: 0.78rem;
+  border: 1px solid var(--rule);
+  padding: 0.22rem;
+}
+.filters button {
+  padding: 0.6rem 1rem;
+  font-size: 0.91rem;
+  font-weight: 545;
+  line-height: 1.25;
+  min-height: 2.55rem;
+  border-radius: 0.56rem;
+  color: var(--gray);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.filters button:hover {
+  color: var(--blue);
+}
+.filters [aria-pressed='true'] {
+  background: var(--ink);
+  color: white;
+}
+.examples-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 5%;
+}
+.examples-list a:not([hidden]) {
+  display: grid;
+  grid-template-columns: 26% minmax(0, 1fr);
+  gap: 1.15rem;
+  align-items: center;
+  border-top: 1px solid var(--rule);
+  padding-block: 1.6rem;
+}
+.example-cover {
+  overflow: hidden;
+  border-radius: 0.58rem;
+  aspect-ratio: 1.56;
+  background: var(--rule);
+}
+.example-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.examples-list strong {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: clamp(1.13rem, 1.7vw, 1.45rem);
+  line-height: 1.23;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.examples-list svg {
+  flex: none;
+  color: var(--blue);
+}
+.examples-list p {
+  color: var(--gray);
+  font-size: 0.945rem;
+  line-height: 1.56;
+  margin-top: 0.48rem;
+  overflow-wrap: anywhere;
+}
+.examples-list a:is(:focus-visible, :hover) strong {
+  color: var(--blue);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .example-cover img {
+    transition: transform 0.32s ease-out;
+  }
+  .examples-list a:is(:hover, :focus-visible) img {
+    transform: scale(1.06);
+  }
+}
+@media (max-width: 900px) {
+  .examples-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .examples-list a:not([hidden]) {
+    grid-template-columns: min(24%, 9rem) minmax(0, 1fr);
+    gap: 1rem;
+  }
+}
+@media (max-width: 550px) {
+  .filters:not([hidden]) {
+    width: 100%;
+  }
+  .filters button {
+    flex: 1 1 auto;
+    padding: 0.6rem;
+  }
+  .examples-list a:not([hidden]) {
+    align-items: start;
+    grid-template-columns: 21% minmax(0, 1fr);
+    gap: 0.8rem;
+    padding-block: 1.2rem;
+  }
+  .example-cover {
+    aspect-ratio: 1.2;
+    border-radius: 0.42rem;
+  }
+  .examples-list p {
+    font-size: 0.9rem;
   }
 }

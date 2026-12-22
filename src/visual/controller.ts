@@ -3,9 +3,9 @@ import { mountPlayer } from './player.ts';
 import { mountAssembly } from './assembly.ts';
 import { mountSource } from './source.ts';
 
-export function mountDemo() {
+export function mountDemo(persist = true) {
   const scene = get('.demo');
   mountPlayer(scene);
-  mountAssembly(scene);
   mountSource();
+  return mountAssembly(scene, persist);
 }

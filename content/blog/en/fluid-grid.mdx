@@ -1,23 +1,45 @@
 ---
-title: How this blog lays out its cards
-description: Resize the Profolio Kit blog grid and see when headlines need more room.
+title: When three columns become one
+description: Resize the actual blog cards, change the gaps and inspect the CSS the browser applies.
 date: 2026-12-22
 status: sample
 tags: [CSS, MDX]
 cover: /covers/fluid-grid.svg
 ---
 
-## Count the columns
+## Find the breakpoint
 
-The wide layout gives the three sample posts equal space. Each card can shrink without forcing its neighbors outside the page.
+Keep both **Grid** and **gap** on **Automatic**. Select **Desktop**, move the width to 796 px and press the left arrow once. At 795 px the three cards switch to a single column. The virtual viewport uses the indicated width even when the preview scales down to fit your screen.
 
-<GridLab />
+Return to **Desktop**. Replace the first title with “Keeping a form usable when the reader changes languages”. Watch where the heading ends and the summary begins. The title can wrap. The description shows up to three lines.
 
-Try more columns in the demo above. Then narrow this page. Profolio Kit switches the blog to a single column on small screens. Try a long translated title before settling on a layout.
+## Test the reading space
+
+Choose two columns and compare 12 px and 48 px gaps. Then try four columns on a narrow screen. Use the result to decide when to go back to automatic sizing. The code panel shows the values computed at that width.
+
+The default layout uses `minmax(0, 1fr)` to divide the available space. A minimum of zero lets a column shrink even when the headline contains a long word.
 
 ```css
 .story-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.65rem 2.2rem;
+}
+
+@media (max-width: 1150px) {
+  .story-list { gap: 2.4rem 1.5rem; }
+}
+
+@media (max-width: 795px) {
+  .story-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.4rem;
+  }
 }
 ```
+
+## Apply it to your blog
+
+In Studio, open **Library**, create a post and check its description and cover before writing the rest. The image area uses a 2 to 1 aspect ratio. Keep the subject near the center so it survives cropping.
+
+To change the layout rules in your copy, edit `src/styles/collections.css` and run `npm run check`. Try a long heading, a post without a cover and a collection with a single entry.

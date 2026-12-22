@@ -36,7 +36,11 @@ The controlled MDX compiler rejects imports, arbitrary JSX and executable expres
 - **Example** appears until the first published entry in its collection. The interactive player belongs to the project examples.
 - **Published** appears on the next build. Save locally before deploying.
 
-The sample projects and blog posts have English and Brazilian Portuguese versions. Other locales use the English fallback until you add a translation. A fallback keeps the original language and canonical URL. Translated entries get their own metadata. The sitemap lists published originals and their published translations.
+The six example pages include live controls, localized summaries and headings in 30 languages. Their long-form MDX guides are available in English and Brazilian Portuguese. Other locales show the English body with a language label until you supply a translation. The card language is tracked separately from the source so Studio always edits the correct file.
+
+Choose a palette in the public theme guide, then use **Export JSON**. Open **Themes** in your local Studio and import `profolio-theme.json`. Both tools share token names, dimension limits and validation. Changes to other examples are temporary.
+
+A missing translation of a published article keeps the original language and canonical URL. Translated entries get their own metadata. The sitemap lists published originals and their published translations.
 
 ## Translate
 

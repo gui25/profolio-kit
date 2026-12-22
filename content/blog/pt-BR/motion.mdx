@@ -1,26 +1,39 @@
 ---
-title: Como incluir movimento em um artigo MDX
-description: O exemplo interativo do Profolio Kit respeita a preferência de movimento do seu dispositivo.
+title: Como uma interface ganha movimento
+description: Veja a interface se montar em câmera lenta, pare em um quadro e explore as camadas do exemplo 3D.
 date: 2026-12-20
 status: sample
 tags: [JavaScript, MDX]
 cover: /covers/motion.svg
 ---
 
-## Ajuste a duração
+## Siga o botão de reprodução
 
-Arraste o controle abaixo. Cada mudança cancela a animação anterior antes de iniciar outra. Se você ativar a redução de movimento, a duração continua mudando e o ponto fica parado.
+Escolha **0.5×** e use **Rever montagem**. O painel chega primeiro. A capa e o título aparecem enquanto a barra de controles se aproxima. O botão salta duas vezes antes de pousar no lugar em que você pode acioná-lo.
+
+Cada barra na linha do tempo representa uma peça. O início indica quando ela entra, e o comprimento indica a duração. Toque em **.play-slot** para parar no meio do salto. Use o controle de tempo e as setas do teclado para avançar ou voltar em passos de 5 ms.
+
+## Separe as camadas
+
+Acione **Separar camadas** ao lado de **Rever montagem**. Observe a distância entre a superfície, a capa, o título e os controles. Una as camadas e teste a troca de faixa. A velocidade da montagem não altera a velocidade do áudio. A reprodução de som só começa quando você dá play.
+
+O botão **player.ts** abre o código usado nesta página. Em **assembly.ts**, procure por `timeline` e `jump`. A primeira define os intervalos das peças. A segunda calcula as posições do botão em dois arcos, com um salto menor depois do primeiro impacto.
+
+| Peça | Início | Duração |
+| --- | --- | --- |
+| Superfície | 0 ms | 740 ms |
+| Capa | 350 ms | 710 ms |
+| Botão | 1120 ms | 1040 ms |
+| Progresso | 1820 ms | 620 ms |
+
+## Inclua movimento em um artigo
+
+No Studio, escolha o bloco de animação ou insira o componente abaixo em uma linha própria na aba MDX. Esse exemplo menor isola uma decisão de design, a duração do movimento.
+
+```mdx
+<MotionLab />
+```
 
 <MotionLab />
 
-No editor MDX do Studio, insira `<MotionLab />` em uma linha separada. A versão resumida do código mostra como o componente verifica a preferência de movimento.
-
-```js
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-if (!reduced) {
-  dot.animate(
-    [{ transform: 'translateX(0)' }, { transform: 'translateX(4rem)' }],
-    { duration: 300, direction: 'alternate', iterations: 2 },
-  )
-}
-```
+Com a redução de movimento ativada no sistema, a montagem automática começa na posição final e o ponto do exemplo permanece parado. Você ainda pode inspecionar um instante manualmente. Teste os controles de áudio também nesse estado.

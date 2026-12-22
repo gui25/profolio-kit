@@ -1,22 +1,42 @@
 ---
 title: Studio
-description: Explore the local editor that shapes this Profolio Kit example, from its first line to the order of the sections.
+description: Edit the introduction, rewrite an experience entry and decide what visitors see first as they scroll.
 date: 2026-12-22
 status: sample
 tags: [Preact, TypeScript, MDX]
 cover: /portfolio/studio.webp
 ---
 
-## Try one change
+## Shape the first screen
 
-Open **Edit site** in Studio and change the name at the top of this example. Select the phone preview to see where a long name wraps. The desktop preview uses the same page renderer.
+In the introduction panel, replace the kit name with a project title such as “Component library”. Use the role field for a specialty. In the summary, say who the project was for and what it made easier.
 
-## Move the work up
+Switch to **Mobile**. If the opening pushes the actions too far down, shorten it to a single sentence and save the context for a project page.
 
-In **Sections**, move Portfolio above Experience. Add a project with a title, a cover and a short account of one decision you made. Save it as a draft while you work.
+## Put the strongest evidence first
 
-<Callout>When you publish your first project, it takes the place of these sample projects. The blog examples stay until you publish an article.</Callout>
+Open **Experience**. The preview moves to the first entry. Try “Keyboard navigation” for the title and “I changed the focus order so people could review the form and correct mistakes without a mouse” for the summary. Compare that with a list of tools.
 
-## See what changed
+In **Sections**, move **Portfolio** above **Experience** with the arrows. The menu follows the new order. Uncheck **Blog** if you have nothing to publish yet. Check it again to bring it back in the same position.
 
-Studio saves your profile in `content/site.json` and each project in its own MDX file. Open the changes in Git before committing them.
+<Callout>Edits in this playground last until you reload the page. Local Studio writes your changes to your own copy of the project.</Callout>
+
+## Open Studio on your machine
+
+Create a copy of the template and clone your repository. Run these commands in the project directory using Node.js 24.
+
+```sh
+npm ci
+npm run studio
+```
+
+Open the address printed by the terminal. In **Edit site**, replace the sample data, add a contact address or professional link and check the résumé in print preview. To offer a custom PDF, upload the file in the corresponding language.
+
+## Publish a first case study
+
+1. In **Library**, choose **New content** and create a portfolio project.
+2. Enter a title, slug, description, date and cover. The description appears on the card. Save the story behind your decisions for the body.
+3. Type `/` in an empty block to add an image, code sample or component. Use **Draft** while writing.
+4. Mark the entry as **Ready**, save and check the local site. The most recent project goes beside the introduction. The sample blog posts stay until the first article is published.
+
+Your profile lives in `content/site.json`. Each page has an MDX file under `content/portfolio` or `content/blog`. Review images under `content/media` before you deploy your copy.

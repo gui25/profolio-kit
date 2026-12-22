@@ -26,8 +26,10 @@ export function page(
      <link rel="stylesheet" href="/style.css">
      ${detail ? '<link rel="stylesheet" href="/reader.css">' : ''}
 
+     ${detail?.workshop ? '<link rel="stylesheet" href="/workshop.css">' : ''}
      <style>${themeCss(site.theme)}</style>
      <script src="/${detail ? 'reader' : 'app'}.js" defer></script>
+     ${detail?.workshop ? '<script src="/workshop.js" defer></script>' : ''}
      <noscript><style>[data-print],.demo-tools,.utilities,.code-tag,.transport,.wire,.cursor-demo,[data-copy]{display:none!important}.header-inner{display:flex}.wide-nav{display:flex;flex-wrap:wrap;gap:1rem}.wide-nav a{font-size:.875rem}@media(max-width:795px){.wide-nav{display:none}}</style></noscript>
     </head>
     <body id="home" ${detail ? 'class="detail-page"' : ''}>

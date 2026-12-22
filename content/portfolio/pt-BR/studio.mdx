@@ -1,22 +1,42 @@
 ---
 title: Studio
-description: Conheça o editor local que dá forma a este exemplo do Profolio Kit, da primeira frase à ordem das seções.
+description: Edite a apresentação, reescreva uma experiência e escolha o que vem primeiro ao rolar a página.
 date: 2026-12-22
 status: sample
 tags: [Preact, TypeScript, MDX]
 cover: /portfolio/studio.webp
 ---
 
-## Faça uma mudança
+## Monte a primeira tela
 
-No Studio, abra **Editar site** e troque o nome no topo do exemplo. Veja na prévia de celular onde um nome comprido quebra de linha. A prévia de computador usa o mesmo código da página publicada.
+Em **Apresentação**, substitua o nome do template pelo título de um projeto, como “Biblioteca de componentes”. Use o campo de cargo para indicar a especialidade. No resumo, conte para quem o projeto foi feito e o que ficou mais fácil.
 
-## Dê destaque ao trabalho
+Mude para **Celular**. Se a primeira frase empurrar as ações para baixo, tente resumir o trabalho em uma linha e guardar o contexto para a página do projeto.
 
-Em **Seções**, coloque Portfólio antes de Experiência. Adicione um projeto com título, capa e um relato curto de uma decisão que você tomou. Salve como rascunho enquanto escreve.
+## Escolha a evidência mais importante
 
-<Callout>Ao publicar seu primeiro projeto, ele substitui os projetos de exemplo. Os exemplos do blog ficam até a publicação de um artigo.</Callout>
+Abra **Experiência**. A prévia vai até a primeira entrada. Experimente trocar o título por “Navegação por teclado” e o resumo por “Reorganizei a ordem de foco para que a pessoa possa revisar o formulário e corrigir erros sem usar o mouse”. Compare o resultado com uma lista de ferramentas.
 
-## Confira as mudanças
+Em **Seções**, use as setas para colocar **Portfólio** antes de **Experiência**. O menu acompanha a mudança. Desmarque **Blog** se ainda não tiver artigos. Marque novamente para ver a seção no mesmo lugar.
 
-O Studio salva o perfil em `content/site.json` e cada projeto em um arquivo MDX. Confira as alterações no Git antes de fazer o commit.
+<Callout>Os ajustes desta página servem para experimentar o layout. Ao recarregar, a prévia volta ao início. O Studio local grava as alterações na sua cópia do projeto.</Callout>
+
+## Abra o Studio na sua máquina
+
+Crie uma cópia do template, clone o repositório e execute estes comandos na pasta do projeto com Node.js 24.
+
+```sh
+npm ci
+npm run studio
+```
+
+Abra o endereço indicado pelo terminal. Em **Editar site**, troque os dados do exemplo, defina o e-mail ou link profissional e confira o currículo na prévia de impressão. Para oferecer um PDF próprio, envie o arquivo no idioma correspondente.
+
+## Publique seu primeiro estudo de caso
+
+1. Na **Biblioteca**, abra **Novo conteúdo** e escolha **Projeto do portfólio**.
+2. Preencha título, endereço, descrição, data e capa. A descrição aparece no cartão. Reserve a explicação das decisões para o corpo do projeto.
+3. Em um bloco vazio, digite `/` para inserir uma imagem, um trecho de código ou um componente. Use **Rascunho** enquanto escreve.
+4. Escolha **Pronto**, salve e confira o site local. O projeto mais recente ganha destaque na abertura. Os exemplos de blog continuam visíveis até você publicar um artigo.
+
+O perfil fica em `content/site.json`. Cada página tem um arquivo MDX em `content/portfolio` ou `content/blog`. Revise também as imagens em `content/media` antes de publicar a sua cópia.

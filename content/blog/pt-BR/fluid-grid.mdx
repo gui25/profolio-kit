@@ -1,23 +1,45 @@
 ---
-title: Como este blog organiza os cartões
-description: Ajuste a grade do blog do Profolio Kit e veja quando os títulos precisam de mais espaço.
+title: Quando a grade vira uma coluna
+description: Redimensione os cartões reais do blog, mude o espaçamento e acompanhe o CSS que o navegador aplica.
 date: 2026-12-22
 status: sample
 tags: [CSS, MDX]
 cover: /covers/fluid-grid.svg
 ---
 
-## Conte as colunas
+## Encontre o ponto de quebra
 
-Na tela larga, os três artigos de exemplo têm o mesmo espaço. Cada cartão pode encolher sem empurrar os vizinhos para fora da página.
+Deixe **Grade** e **gap** em **Automático**. Clique em **Desktop**, leve a largura até 796 px e use a seta para a esquerda uma vez. Em 795 px, os três cartões passam a ocupar uma coluna. A prévia usa a largura indicada no controle, mesmo quando precisa reduzir a imagem para caber na tela.
 
-<GridLab />
+Volte para **Desktop**. Agora troque o primeiro título por “Como manter o formulário utilizável quando o idioma muda”. Observe onde o título termina e a descrição começa. O título pode ocupar várias linhas. A descrição do cartão mostra até três.
 
-Aumente o número de colunas no exemplo acima. Depois, reduza a largura da página. Em telas pequenas, o blog do Profolio Kit passa a usar uma coluna. Teste também um título comprido em outro idioma.
+## Teste o espaço de leitura
+
+Escolha duas colunas e alterne entre 12 px e 48 px de intervalo. Depois experimente quatro colunas em uma tela pequena. O resultado ajuda a decidir quando voltar ao modo automático. O código do painel mostra os valores calculados para aquela largura.
+
+O layout padrão usa `minmax(0, 1fr)` para dividir o espaço disponível. O mínimo de zero permite que a coluna encolha mesmo quando um título tem uma palavra comprida.
 
 ```css
 .story-list {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.65rem 2.2rem;
+}
+
+@media (max-width: 1150px) {
+  .story-list { gap: 2.4rem 1.5rem; }
+}
+
+@media (max-width: 795px) {
+  .story-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.4rem;
+  }
 }
 ```
+
+## Aplique ao seu blog
+
+No Studio, abra **Biblioteca**, crie um artigo e confira a descrição e a capa no cartão antes de escrever o restante. A área da imagem usa proporção 2 para 1. Coloque o assunto principal perto do centro para preservar o enquadramento.
+
+Para mudar a regra da grade na sua cópia, edite `src/styles/collections.css` e rode `npm run check`. Teste pelo menos um título longo, uma capa ausente e uma coleção com apenas um artigo.

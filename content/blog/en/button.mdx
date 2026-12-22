@@ -1,19 +1,23 @@
 ---
-title: Find the next button by keyboard
-description: Follow the focus outline through the language and theme controls in Profolio Kit.
+title: Where is keyboard focus?
+description: Try the language picker and copy button, adjust the focus ring and compare both color modes.
 date: 2026-12-21
 status: sample
 tags: [CSS, Accessibility]
 cover: /covers/button.svg
 ---
 
-## Try the header
+## Open the list without a mouse
 
-Use Tab to reach the globe in the header. Press Enter to open the list of languages, then Escape to return. The outline shows which control will receive the next keystroke.
+Uncheck **:focus-visible** to remove the demonstration outline. Use **Tab** or **Shift + Tab** to reach the language button. Press **Enter** to open the list and **Esc** to close it. Focus should return to the button that opened it.
 
-<ButtonLab />
+Press **Tab** once more to reach the copy icon. Activate it with the space bar. It copies `npm run studio` and confirms the action with a check mark and a message for screen readers.
 
-Change the radius in the example. The outline needs space outside the button at either extreme. Check both themes, especially where the button touches a panel edge.
+## Test a longer label
+
+Rename the button to “Choose a language for this portfolio”. Set corner radius to 24 px. Enable the demonstration outline and move `outline-offset` from 0 to 12 px. Which value separates the ring from the button without touching the next control?
+
+Switch between dark and light. The preview uses the same `--hot` color as the links. In **Themes**, compare this color with the background in each mode.
 
 ```css
 button:focus-visible {
@@ -21,3 +25,11 @@ button:focus-visible {
   outline-offset: 4px;
 }
 ```
+
+<Callout>The checkbox pins an outline for inspection. Real keyboard focus stays visible when the box is unchecked.</Callout>
+
+## Check the behavior in your copy
+
+The primary button opens a native dialog. The copy button has an accessible name even when only its icon is visible. In Studio, open **Edit site** and review interface labels for each language. When changing an icon, keep a label that describes its action.
+
+Repeat the test at 200% zoom. Check that the full label is readable, the focused control is clear and you can return to the page using the keyboard alone.

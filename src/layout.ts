@@ -14,7 +14,12 @@ export interface PageContext {
   locales: Locale[];
   shelf: Shelf;
   boot: string;
-  detail?: { entry: DocumentEntry; html: string; next?: DocumentEntry };
+  detail?: {
+    entry: DocumentEntry;
+    html: string;
+    next?: DocumentEntry;
+    workshop?: { panel: string; links: string };
+  };
 }
 const hasContact = (site: Site) => Boolean(site.email || site.linkedin);
 const showContact = (site: Site) => hasContact(site) || isStarter(site);
@@ -181,6 +186,14 @@ function contactLinks({ site, id, copy: t }: PageContext['locale']) {
      </div>`;
 }
 
+export function setupCommand(locale: PageContext['locale']) {
+  const { copy: t } = locale;
+  return `<div class="setup-command">
+     <code dir="ltr"><span aria-hidden="true">$</span><bdi>npm run studio</bdi></code>
+     <button type="button" class="icon-button" data-copy="npm run studio" data-success="${esc(t.codeCopied)}" aria-label="${esc(t.copyCode)}">${icon('copy', locale.site.icons)}${icon('check', locale.site.icons)}</button>
+     </div>`;
+}
+
 function contact(locale: PageContext['locale']) {
   const { copy: t } = locale;
   if (!showContact(locale.site)) return '';
@@ -191,10 +204,7 @@ function contact(locale: PageContext['locale']) {
      <p>${esc(example?.invitation ?? t.invitation)}</p>
      ${
        example
-         ? `<div class="contact-actions" data-setup><div class="setup-command">
-     <code dir="ltr"><span aria-hidden="true">$</span><bdi>npm run studio</bdi></code>
-     <button type="button" class="icon-button" data-copy="npm run studio" data-success="${esc(t.codeCopied)}" aria-label="${esc(t.copyCode)}">${icon('copy', locale.site.icons)}${icon('check', locale.site.icons)}</button>
-     </div></div>`
+         ? `<div class="contact-actions" data-setup>${setupCommand(locale)}</div>`
          : contactLinks(locale)
      }
      <div class="echo" aria-hidden="true"></div>
@@ -258,7 +268,7 @@ export function renderBody(context: PageContext, waveforms: string[] = []) {
     contact: () => contact(locale),
   };
   const content = detail
-    ? reading(locale, detail.entry, detail.html, detail.next)
+    ? reading(locale, detail.entry, detail.html, detail.next, detail.workshop)
     : hero(locale, shelf.portfolio[0]) +
       site.sections
         .filter((k) => !site.hidden.includes(k))

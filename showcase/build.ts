@@ -9,6 +9,7 @@ import { palettes } from '../src/site/theme.ts';
 import { icon, kitLogo, kitFavicon } from '../src/icons.ts';
 import guide from '../src/site/guide.json' with { type: 'json' };
 import { readEntries, selectEntries } from '../src/publishing/content.ts';
+import { isGuide } from '../src/workshops/catalog.ts';
 import { stagePortfolio } from '../scripts/publication.ts';
 import type messages from './locales/en.json';
 import type labels from '../studio/i18n/en.json';
@@ -32,7 +33,7 @@ const { base, canonical } = await stagePortfolio(
     const useTemplate = `<a href="${repository}/generate" class="button primary">${esc(t.create)} <span aria-hidden="true">↗</span></a>`;
     // Keep the example label outside the editable profile, including on deep links.
     const bar = `<div class="kit-bar"><div class="wrap">
-      <a href="${base}/${id}/"><span aria-hidden="true">←</span> <bdi>${esc(site.name)}</bdi></a>
+      <a href="${base}/${id}/${html.includes('data-guide=') ? '#examples' : ''}"><span aria-hidden="true">←</span> <bdi>${esc(site.name)}</bdi></a>
       <span>${esc(sample)}</span><a class="kit-create" href="${repository}/generate">${esc(t.create)} <span aria-hidden="true">↗</span></a>
     </div></div>`;
     return html
@@ -84,6 +85,10 @@ for (const { id, copy, rtl } of locales) {
   const ui: typeof labels = JSON.parse(await readFile('studio/i18n/' + id + '.json', 'utf8'));
   const title = 'Profolio Kit — ' + t.first + ' ' + t.second.replace(/[.。।]$/u, '');
   const preview = base + '/preview/' + id + '/';
+  const examples = [
+    ...selectEntries(entries, id, 'portfolio'),
+    ...selectEntries(entries, id, 'blog'),
+  ].filter(isGuide);
   const create = `<a class="cta" href="${repository}/generate">${esc(t.create)} ${arrow}</a>`;
   const canonicalPage = canonical + '/' + id + '/';
   const html = `<!doctype html>
@@ -156,8 +161,35 @@ for (const { id, copy, rtl } of locales) {
    .map(([v, k]) => `<div><strong dir="ltr">${v}</strong><span>${esc(k)}</span></div>`)
    .join('')}
 </div></div>
+<section id="examples" class="wrap examples" aria-labelledby="examples-title">
+ <div class="examples-heading"><div>
+ <span class="kicker" dir="ltr">02 &nbsp; / &nbsp; PROFOLIO KIT</span>
+ <h2 id="examples-title">${esc(ui.live)}</h2></div>
+ <div class="filters" role="group" aria-label="${esc(ui.filter)}" hidden>
+ ${[
+   ['all', ui.all],
+   ['portfolio', copy.portfolio],
+   ['blog', copy.blog],
+ ]
+   .map(
+     ([key, label]) =>
+       `<button type="button" data-kind="${key}" aria-pressed="${key === 'all'}">${esc(label)}</button>`,
+   )
+   .join('')}
+ </div></div>
+ <div class="examples-list">
+ ${examples
+   .map(
+     (item) => `<a data-example="${item.kind}" href="${preview}${item.kind}/${item.slug}/">
+ <div class="example-cover">${item.cover ? `<img loading="lazy" width="320" height="160" alt="" src="${esc(item.cover.startsWith('/') ? base + '/preview' + item.cover : item.cover)}">` : ''}</div>
+ <div lang="${item.headingLocale ?? item.locale}"><strong><bdi>${esc(item.title)}</bdi>${arrow}</strong><p dir="auto">${esc(item.description)}</p></div>
+ </a>`,
+   )
+   .join('')}
+ </div>
+</section>
 <section id="start" class="wrap setup">
- <div><span class="kicker" dir="ltr">02 &nbsp; / &nbsp; STUDIO</span><h2>${esc(ui.site)}</h2>
+ <div><span class="kicker" dir="ltr">03 &nbsp; / &nbsp; STUDIO</span><h2>${esc(ui.site)}</h2>
  <p>${esc(t.guide).replace('content/site.json', '<code dir="ltr">content/site.json</code>')}</p>
  <div class="actions"><button id="download" class="save" data-error="${esc(ui.failed)}">${icon('download')}${esc(t.download)}</button>
  <small role="status" id="feedback" dir="ltr"></small></div>

@@ -6,73 +6,13 @@ import {
   palettes,
   sizes,
   validHex,
-  type Appearance,
   type Color,
   type Size,
   type Tokens,
 } from '../../../src/site/theme.ts';
 import { useStudio, GlyphIcon, Tool, Modes } from './ui.tsx';
-import type { Key } from '../language.ts';
+import { groups, parseTheme, downloadTheme } from '../../../src/site/theme-tools.ts';
 
-const groups: [Key, [Color, Key][]][] = [
-  [
-    'surfaces',
-    [
-      ['bg', 'background'],
-      ['strip', 'alternate'],
-      ['subtle', 'subtle'],
-      ['panel', 'panel'],
-      ['head-bg', 'header'],
-    ],
-  ],
-  [
-    'typography',
-    [
-      ['text', 'text'],
-      ['muted', 'muted'],
-      ['dim', 'dim'],
-    ],
-  ],
-  [
-    'accent',
-    [
-      ['hot', 'highlight'],
-      ['accent', 'accent'],
-      ['soft', 'tint'],
-      ['selection', 'selection'],
-      ['on-selection', 'text'],
-    ],
-  ],
-  [
-    'borders',
-    [
-      ['line', 'line'],
-      ['outline', 'outline'],
-      ['hover', 'hover'],
-      ['grid', 'grid'],
-    ],
-  ],
-  [
-    'player',
-    [
-      ['glow', 'glow'],
-      ['track-1', 'track'],
-      ['track-2', 'track'],
-      ['track-3', 'track'],
-    ],
-  ],
-  [
-    'code',
-    [
-      ['code-bg', 'background'],
-      ['code-ink', 'text'],
-      ['keyword', 'keyword'],
-      ['literal', 'literal'],
-      ['string', 'string'],
-      ['comment', 'comment'],
-    ],
-  ],
-];
 function Wallpaper({ tokens: v, index: i }: { tokens: Tokens; index: number }) {
   const a = v['track-1'],
     b = v['track-2'],
@@ -410,37 +350,10 @@ function TokenList() {
     </>
   );
 }
-function parseTheme(value: unknown): Appearance {
-  const data = value as Appearance;
-  const checked = structuredClone(original);
-  if (!data || !['dark', 'light'].includes(data.initial)) throw Error();
-  checked.initial = data.initial;
-  for (const mode of ['light', 'dark'] as const)
-    for (const c of colors) {
-      const input = data[mode][c];
-      if (typeof input !== 'string' || !validHex.test(input)) throw Error();
-      checked[mode][c] = input;
-    }
-  for (const k of Object.keys(sizes) as Size[]) {
-    const v = data.dimensions[k];
-    if (!Number.isInteger(v) || v < sizes[k][0] || v > sizes[k][1]) throw Error();
-    checked.dimensions[k] = v;
-  }
-  return checked;
-}
 export function Themes() {
   const { site, change, t, alert } = useStudio();
   const [tokens, setTokens] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
-  function download() {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(site.theme, null, 2)], { type: 'application/json' }),
-    );
-    a.download = 'profolio-theme.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  }
   async function upload(file?: File) {
     if (!file) return;
     try {
@@ -459,7 +372,11 @@ export function Themes() {
         <h1>{t.themes}</h1>
         <div class="row-actions">
           <Tool name="upload" label={t.import + ' JSON'} onClick={() => picker.current?.click()} />
-          <Tool name="download" label={t.export + ' JSON'} onClick={download} />
+          <Tool
+            name="download"
+            label={t.export + ' JSON'}
+            onClick={() => downloadTheme(site.theme)}
+          />
           <Tool
             name="restore"
             label={t.reset}

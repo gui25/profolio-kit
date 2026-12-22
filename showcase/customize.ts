@@ -21,6 +21,12 @@ if (active) {
   }
   const role = document.querySelector('.hero-copy .eyebrow span');
   if (role && active.role && root.lang === active.language) role.textContent = active.role;
+  // Carry the visitor's setup into the sample editor, including its reset state.
+  const nameField = document.querySelector<HTMLInputElement>('#ws-name');
+  const roleField = document.querySelector<HTMLInputElement>('#ws-role');
+  if (nameField && active.name) nameField.defaultValue = active.name;
+  if (roleField && active.language === root.lang && active.role)
+    roleField.defaultValue = active.role;
   const submittedName = active.name || profile.name;
   if (name && role) document.title = submittedName + ' — ' + role.textContent?.trim();
   if (active.name) {
