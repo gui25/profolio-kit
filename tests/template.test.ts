@@ -79,7 +79,12 @@ test('the starter introduces the kit without inventing a person or contact addre
     const html = page({ locale, locales, shelf: { portfolio: [], blog: [] }, boot: '' });
     assert.ok(html.includes('<title>Profolio Kit — ' + locale.copy.role + '</title>'), id);
     assert.ok(html.includes(guide[id as keyof typeof guide].languages), id);
-    assert.ok(html.includes('npm run studio'), id);
+    const setup = html.split('data-setup>')[1]?.split('</section>')[0];
+    assert.ok(setup, id);
+    assert.match(setup, /class="setup-command"/, id);
+    assert.doesNotMatch(setup, /mail-pair/, id);
+    assert.ok(setup.includes('<bdi>npm run studio</bdi>'), id);
+    assert.ok(setup.includes('data-copy="npm run studio"'), id);
     assert.doesNotMatch(
       html,
       /mailto:|#person|<time datetime|class="current"|id="reach"|id="local-time"/,
@@ -103,6 +108,8 @@ test('copying the kit does not attach a marketing link to a personal profile', (
   assert.doesNotMatch(render(), /Profolio Kit|mailto:|#contact|npm run studio|kit-bar/);
   site.email = 'contact@example.org';
   assert.match(render(), /mailto:contact@example.org/);
+  assert.match(render(), /class="mail-pair"/);
+  assert.doesNotMatch(render(), /class="setup-command"/);
   assert.match(render(), /id="local-time"/);
   site.email = '';
   site.linkedin = 'https://example.org/';

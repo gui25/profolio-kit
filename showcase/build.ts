@@ -29,7 +29,7 @@ const { base, canonical } = await stagePortfolio(
     const t = translations.get(id)!;
     const sample = site.texts[id].sample;
     const setup = '<div class="contact-actions" data-setup>';
-    const useTemplate = `<a href="${repository}/generate" class="button secondary">${esc(t.create)} <span aria-hidden="true">↗</span></a>`;
+    const useTemplate = `<a href="${repository}/generate" class="button primary">${esc(t.create)} <span aria-hidden="true">↗</span></a>`;
     // Keep the example label outside the editable profile, including on deep links.
     const bar = `<div class="kit-bar"><div class="wrap">
       <a href="${base}/${id}/"><span aria-hidden="true">←</span> <bdi>${esc(site.name)}</bdi></a>

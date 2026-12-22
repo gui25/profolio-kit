@@ -340,6 +340,9 @@
     gap: 0.9rem;
     max-width: 24rem;
   }
+  .setup-command {
+    min-height: 3rem;
+  }
   .contact-actions .mail-pair {
     justify-content: space-between;
   }
@@ -467,9 +470,9 @@
   }
 }
 
-.mail-pair button::after,
-.mail-pair button.copied::after,
-.mail-pair button:hover::after {
+button[data-copy]::after,
+button[data-copy].copied::after,
+button[data-copy]:hover::after {
   left: auto;
   inset-inline-end: 0;
   transform: translateY(0);

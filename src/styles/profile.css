@@ -62,7 +62,6 @@
   font-size: 0.97rem;
   font-weight: 540;
 }
-.mail-pair code,
 .mail-pair a {
   display: inline-flex;
   align-items: center;
@@ -72,13 +71,40 @@
   border-radius: inherit;
   letter-spacing: -0.015em;
 }
-.mail-pair code {
+.setup-command {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 3.12rem;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius, 0.57rem);
   background: var(--panel);
   color: var(--text);
-  font: 0.93rem var(--mono);
-  border: 1px solid var(--line);
 }
-.mail-pair button {
+.setup-command code {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 1rem;
+  font: 0.93rem/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+.setup-command bdi {
+  user-select: all;
+}
+.setup-command code span {
+  color: var(--hot);
+  user-select: none;
+}
+.setup-command [data-copy] {
+  color: var(--muted);
+}
+.setup-command [data-copy]:is(:hover, :focus-visible) {
+  color: var(--text);
+  background: var(--hover);
+}
+button[data-copy] {
   height: auto;
   border-radius: inherit;
   border-start-start-radius: 0;
@@ -86,7 +112,7 @@
   position: relative;
   width: 2.75rem;
 }
-.mail-pair button:before {
+button[data-copy]::before {
   content: '';
   width: 1px;
   height: 50%;
@@ -94,6 +120,14 @@
   inset-inline-start: 0;
   background: #8886;
 }
+.setup-command [data-copy]::before {
+  background: var(--outline);
+}
+.setup-command button[data-copy]::after {
+  top: calc(100% + 0.5rem);
+  bottom: auto;
+}
+.setup-command .icon,
 .mail-pair .icon {
   width: 1.12rem;
 }

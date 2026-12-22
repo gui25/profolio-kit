@@ -506,7 +506,7 @@
   transform: rotate(-140deg);
 }
 .demo-tools button:not(#replay)::after,
-.mail-pair button::after {
+button[data-copy]::after {
   content: attr(aria-label);
   position: absolute;
   bottom: calc(100% + 0.55rem);
@@ -525,7 +525,7 @@
 }
 @media (hover: hover) {
   .demo-tools button:not(#replay):hover::after,
-  .mail-pair button:hover::after {
+  button[data-copy]:hover::after {
     visibility: visible;
     opacity: 1;
     transform: translate(-50%, 0);
@@ -533,13 +533,13 @@
   }
 }
 .demo-tools button:not(#replay):focus-visible::after,
-.mail-pair button.copied::after {
+button[data-copy].copied::after {
   visibility: visible;
   opacity: 1;
   transform: translate(-50%, 0);
 }
-.mail-pair button:not(.copied) .check,
-.mail-pair button.copied .copy {
+button[data-copy]:not(.copied) .check,
+button[data-copy].copied .copy {
   display: none;
 }
 .copied .check {

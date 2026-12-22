@@ -191,8 +191,8 @@ function contact(locale: PageContext['locale']) {
      <p>${esc(example?.invitation ?? t.invitation)}</p>
      ${
        example
-         ? `<div class="contact-actions" data-setup><div class="mail-pair">
-     <code dir="ltr"><bdi>npm run studio</bdi></code>
+         ? `<div class="contact-actions" data-setup><div class="setup-command">
+     <code dir="ltr"><span aria-hidden="true">$</span><bdi>npm run studio</bdi></code>
      <button type="button" class="icon-button" data-copy="npm run studio" data-success="${esc(t.codeCopied)}" aria-label="${esc(t.copyCode)}">${icon('copy', locale.site.icons)}${icon('check', locale.site.icons)}</button>
      </div></div>`
          : contactLinks(locale)
