@@ -1,4 +1,5 @@
-import { escapeHtml } from '../profile.ts';
+import { escapeHtml, isStarter } from '../profile.ts';
+import { kitFavicon } from '../icons.ts';
 import { writeFile, readFile, copyFile, mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
 import { siteFiles } from './storage.ts';
@@ -66,12 +67,13 @@ export async function buildBrand(site: Site) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="${background}"/>${strokes}<rect x="50" y="174" width="1100" height="282" rx="18" fill="${background}"/><g font-family="sans-serif"><text font-weight="bold" letter-spacing="-2" x="75" y="301" font-size="${Math.min(98, Math.floor(1450 / Math.max(1, label.length)))}" fill="${text}">${label}</text><text x="80" y="384" font-size="${Math.min(38, Math.floor(1410 / Math.max(1, title.length)))}" fill="${muted}">${title}</text></g></svg>`;
     await sharp(Buffer.from(svg)).png().toFile('dist/share.png');
   }
-  if (!site.favicon) return;
-  const image = await readFile('content' + site.favicon);
+  if (!site.favicon && !isStarter(site)) return;
+  if (!site.favicon) await writeFile('dist/mark.svg', kitFavicon);
+  const image = site.favicon ? await readFile('content' + site.favicon) : Buffer.from(kitFavicon);
   await writeFile('dist/favicon.ico', await makeIco(image));
   for (const size of [180, 192, 512]) {
     const path = size === 180 ? 'apple-touch-icon' : 'icon-' + size;
-    await sharp(image)
+    await sharp(image, { density: site.favicon ? 72 : 1200 })
       .resize(size, size, { fit: 'contain', background })
       .flatten({ background })
       .png()

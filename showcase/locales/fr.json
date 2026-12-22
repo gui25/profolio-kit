@@ -3,7 +3,7 @@
   "second": "professionnel.",
   "description": "Créez un portfolio en 30 langues. Modifiez vos projets, rédigez des articles et réglez les couleurs en local. Publiez votre site statique où vous voulez.",
   "create": "Utiliser le modèle",
-  "preview": "Voir le portfolio",
+  "preview": "Voir l’exemple",
   "creator": "Modèle créé par",
   "download": "Enregistrer les réglages",
   "guide": "Créez votre dépôt, clonez-le et exécutez ces commandes dans son dossier. Pour conserver l’aperçu, placez le fichier téléchargé dans content/site.json avant d’ouvrir Studio."

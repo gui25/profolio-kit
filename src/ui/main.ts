@@ -62,7 +62,8 @@ function updateNavigation() {
 }
 
 function mountClock() {
-  const clock = get<HTMLTimeElement>('#local-time');
+  const clock = document.querySelector<HTMLTimeElement>('#local-time');
+  if (!clock) return;
   const format = new Intl.DateTimeFormat('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
@@ -70,7 +71,7 @@ function mountClock() {
     timeZone: clock.dataset.zone || 'UTC',
     timeZoneName: 'short',
   });
-  function refresh() {
+  const refresh = () => {
     const time = format
       .formatToParts(Date.now())
       .filter((p) => p.type === 'hour' || p.type === 'minute')
@@ -79,7 +80,7 @@ function mountClock() {
     clock.dateTime = time;
     clock.textContent = format.format(Date.now());
     setTimeout(refresh, 60000 - (Date.now() % 60000) + 50);
-  }
+  };
   refresh();
 }
 

@@ -1,0 +1,23 @@
+---
+title: Como este blog organiza os cartões
+description: Ajuste a grade do blog do Profolio Kit e veja quando os títulos precisam de mais espaço.
+date: 2026-12-22
+status: sample
+tags: [CSS, MDX]
+cover: /covers/fluid-grid.svg
+---
+
+## Conte as colunas
+
+Na tela larga, os três artigos de exemplo têm o mesmo espaço. Cada cartão pode encolher sem empurrar os vizinhos para fora da página.
+
+<GridLab />
+
+Aumente o número de colunas no exemplo acima. Depois, reduza a largura da página. Em telas pequenas, o blog do Profolio Kit passa a usar uma coluna. Teste também um título comprido em outro idioma.
+
+```css
+.story-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+```

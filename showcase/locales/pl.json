@@ -3,7 +3,7 @@
   "second": "portfolio.",
   "description": "Stwórz portfolio w 30 językach. Edytuj projekty, pisz wpisy i dobieraj kolory w lokalnym edytorze. Opublikuj statyczną stronę tam, gdzie chcesz.",
   "create": "Użyj szablonu",
-  "preview": "Zobacz portfolio",
+  "preview": "Zobacz przykład",
   "creator": "Autor szablonu",
   "download": "Zapisz ustawienia",
   "guide": "Utwórz repozytorium, sklonuj je i wykonaj te polecenia w jego katalogu. Aby zachować ustawienia podglądu, zapisz pobrany plik jako content/site.json przed otwarciem Studio."

@@ -35,9 +35,9 @@ const publicRoot = new Set([
   'covers/button.svg',
   'covers/fluid-grid.svg',
   'covers/motion.svg',
-  'portfolio/forma.webp',
-  'portfolio/orbe.webp',
-  'portfolio/vertice.webp',
+  'portfolio/themes.webp',
+  'portfolio/i18n.webp',
+  'portfolio/studio.webp',
 ]);
 
 test('Pages contains only visitor assets, published media and public routes', async () => {

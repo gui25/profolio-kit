@@ -4,8 +4,8 @@
   "experience": "Expérience",
   "about": "À propos",
   "contact": "Contact",
-  "role": "Ingénieur frontend",
-  "intro": "Je crée des outils accessibles pour planifier des projets et en suivre l’avancement.",
+  "role": "Exemple de portfolio",
+  "intro": "Découvrez ce que vous pouvez créer avec Profolio Kit. Dans Studio, ajoutez vos projets, adaptez le design et vérifiez chaque version linguistique.",
   "contactAction": "Me contacter",
   "cvAction": "Télécharger le CV",
   "location": "À distance",
@@ -35,25 +35,21 @@
   "more": "Voir les détails",
   "less": "Masquer les détails",
   "present": "Aujourd’hui",
-  "frontend": "Ingénieur frontend",
-  "fullstack": "Ingénieur full stack",
   "jobs": [
     {
-      "summary": "Je conçois les composants partagés d’une plateforme de gestion de projets.",
+      "title": "Personnalisez votre profil",
+      "summary": "Remplacez ces deux exemples par votre parcours. Précisez vos postes, les périodes et vos choix pour chaque projet.",
       "details": []
     },
     {
-      "summary": "J’ai repensé le tableau de bord pour comparer deux versions côte à côte.",
+      "title": "Publiez votre portfolio",
+      "summary": "Profolio Kit génère des pages statiques pour chaque langue. Publiez-les sur GitHub Pages ou chez l’hébergeur de votre choix.",
       "details": []
     }
   ],
-  "bio": "Je pars de la tâche à accomplir. Je crée un prototype du parcours le plus court et je le teste au clavier et avec un lecteur d’écran.",
+  "bio": "Profolio Kit conserve votre profil, vos projets et vos articles dans votre dépôt. Studio fonctionne sur votre ordinateur. Seul le site terminé est mis en ligne.",
   "languages": "Langues de travail",
-  "spoken": ["Anglais", "Espagnol"],
-  "native": "Langue maternelle ou bilingue",
-  "professional": "Maîtrise professionnelle complète",
   "education": "Formation",
-  "degrees": ["Informatique"],
   "skills": "Compétences techniques",
   "conversation": "Parlons-en.",
   "invitation": "Parlez-moi de votre projet et de son public.",

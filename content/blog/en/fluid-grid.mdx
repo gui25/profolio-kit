@@ -1,24 +1,23 @@
 ---
-title: A grid that knows when to wrap
-description: Let the smallest useful card decide how many columns belong in a row.
-date: 2026-05-09
+title: How this blog lays out its cards
+description: Resize the Profolio Kit blog grid and see when headlines need more room.
+date: 2026-12-22
 status: sample
-tags: [CSS, Layout]
+tags: [CSS, MDX]
 cover: /covers/fluid-grid.svg
 ---
 
-## Find the point where the copy breaks
+## Count the columns
 
-Shrink a single card until the longest title looks cramped. Use that width as the minimum for each column. The browser can handle the count.
-
-```css
-.projects {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: 1.25rem;
-}
-```
+The wide layout gives the three sample posts equal space. Each card can shrink without forcing its neighbors outside the page.
 
 <GridLab />
 
-The inner minimum lets a card get smaller than 18rem when the entire container is narrower. Test this in a sidebar and on a phone with large text.
+Try more columns in the demo above. Then narrow this page. Profolio Kit switches the blog to a single column on small screens. Try a long translated title before settling on a layout.
+
+```css
+.story-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+```

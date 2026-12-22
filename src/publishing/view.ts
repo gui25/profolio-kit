@@ -5,20 +5,22 @@ import type { DocumentEntry, Kind } from './content.ts';
 
 export type Shelf = Record<Kind, DocumentEntry[]>;
 const symbols: Record<string, string> = {
-  vertice: '<path d="m1 32 19-30 19 30H27L20 20l-7 12Zm16 0 3-5 3 5Z"/>',
-  forma:
+  studio: '<path d="M2 2h21c17 0 17 23 0 23h-7v-9h7a2.5 2.5 0 0 0 0-5H2ZM2 16h9v18H2Z"/>',
+  themes:
     '<rect x="1" y="0" width="17" height="17" rx="6"/><circle cx="29" cy="9" r="9"/><path d="M1 19h17v8a8.5 8.5 0 0 1-17 0Z"/><rect x="21" y="19" width="17" height="17" rx="5"/>',
-  orbe: '<circle cx="20" cy="18" r="13" fill="none" stroke="currentColor" stroke-width="3"/><ellipse cx="20" cy="18" rx="20" ry="6" transform="rotate(-30 20 18)" stroke="currentColor" stroke-width="3" fill="none"/>',
+  i18n: '<circle cx="20" cy="18" r="13" fill="none" stroke="currentColor" stroke-width="3"/><ellipse cx="20" cy="18" rx="20" ry="6" transform="rotate(-30 20 18)" stroke="currentColor" stroke-width="3" fill="none"/>',
 };
 function mark(key: string) {
   return `<svg width="40" height="36" viewBox="0 0 40 36" aria-hidden="true" fill="currentColor">${symbols[key] ?? ''}</svg>`;
 }
+// The Studio cover illustrates an active text selection. The parent remains one link.
+const selection = `<span class="selection"><svg viewBox="0 0 24 28" fill="var(--accent)" stroke="white" stroke-linejoin="round" stroke-width="1.5"><path d="M2 1.5 22 16l-10 1-5 9z"/></svg></span>`;
 export function cover(entry: DocumentEntry, lazy = true) {
   const branded =
     entry.status === 'sample' && entry.kind === 'portfolio' && Object.hasOwn(symbols, entry.slug);
   return `<div class="art ${branded ? 'art-' + entry.slug : ''}" dir="ltr" aria-hidden="true">
  ${entry.cover ? `<img width="1024" height="512" loading="${lazy ? 'lazy' : 'eager'}" alt="" src="${esc(entry.cover)}" decoding="async">` : ''}
- ${branded || !entry.cover ? `<span class="art-title">${branded ? mark(entry.slug) : ''}${esc(entry.title)}</span>` : ''}</div>`;
+ ${branded || !entry.cover ? `<span class="art-title">${branded ? mark(entry.slug) : ''}${esc(entry.title)}${branded && entry.slug === 'studio' ? selection : ''}</span>` : ''}</div>`;
 }
 export function byline({ id, copy: t }: Locale, entry: DocumentEntry) {
   const date = Intl.DateTimeFormat(id, {

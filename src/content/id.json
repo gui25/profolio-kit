@@ -4,8 +4,8 @@
   "experience": "Pengalaman",
   "about": "Tentang saya",
   "contact": "Kontak",
-  "role": "Frontend Engineer",
-  "intro": "Saya membuat alat yang aksesibel untuk merencanakan proyek dan melacak kemajuan tim.",
+  "role": "Contoh portofolio",
+  "intro": "Lihat apa yang bisa Anda buat dengan Profolio Kit. Tambahkan proyek di Studio, sesuaikan desain, dan lihat pratinjau untuk setiap bahasa.",
   "contactAction": "Hubungi saya",
   "cvAction": "Unduh CV",
   "location": "Jarak jauh",
@@ -35,25 +35,21 @@
   "more": "Lihat detail",
   "less": "Tutup detail",
   "present": "Sekarang",
-  "frontend": "Frontend Engineer",
-  "fullstack": "Full Stack Engineer",
   "jobs": [
     {
-      "summary": "Saya merancang komponen bersama untuk platform manajemen proyek.",
+      "title": "Edit profil Anda",
+      "summary": "Ganti kedua contoh ini dengan pengalaman kerja Anda. Cantumkan peran, periode, dan keputusan yang Anda ambil di setiap proyek.",
       "details": []
     },
     {
-      "summary": "Saya membangun ulang dasbor laporan agar tim bisa membandingkan versi berdampingan.",
+      "title": "Terbitkan portofolio",
+      "summary": "Profolio Kit membuat halaman statis untuk setiap bahasa. Terbitkan di GitHub Pages atau layanan hosting pilihan Anda.",
       "details": []
     }
   ],
-  "bio": "Saya mulai dari tugas pengguna. Saya membuat prototipe jalur terpendek lalu mengujinya dengan papan ketik dan pembaca layar.",
+  "bio": "Profolio Kit menyimpan profil, proyek, dan tulisan di repositori Anda sendiri. Studio berjalan di komputer Anda. Hanya situs yang sudah jadi yang diterbitkan.",
   "languages": "Bahasa kerja",
-  "spoken": ["Inggris", "Spanyol"],
-  "native": "Penutur asli atau dwibahasa",
-  "professional": "Fasih untuk keperluan profesional",
   "education": "Pendidikan",
-  "degrees": ["Ilmu Komputer"],
   "skills": "Keahlian teknis",
   "conversation": "Mari berdiskusi.",
   "invitation": "Ceritakan proyek Anda dan untuk siapa proyek itu dibuat.",

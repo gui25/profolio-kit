@@ -3,7 +3,7 @@
   "second": "professionale.",
   "description": "Crea un portfolio in 30 lingue. Modifica i progetti, scrivi articoli e scegli i colori in locale. Pubblica il sito statico dove vuoi.",
   "create": "Usa il modello",
-  "preview": "Vedi il portfolio",
+  "preview": "Vedi esempio",
   "creator": "Modello di",
   "download": "Salva impostazioni",
   "guide": "Crea il repository, clonalo ed esegui questi comandi nella sua cartella. Per mantenere l’anteprima, salva il file scaricato in content/site.json prima di aprire Studio."

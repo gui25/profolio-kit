@@ -4,8 +4,8 @@
   "experience": "Kinh nghiệm",
   "about": "Giới thiệu",
   "contact": "Liên hệ",
-  "role": "Kỹ sư Frontend",
-  "intro": "Tôi xây dựng công cụ dễ tiếp cận giúp các nhóm lên kế hoạch dự án và theo dõi tiến độ.",
+  "role": "Hồ sơ mẫu",
+  "intro": "Khám phá những gì bạn có thể tạo với Profolio Kit. Thêm dự án, chỉnh thiết kế và xem trước từng phiên bản ngôn ngữ trong Studio.",
   "contactAction": "Liên hệ",
   "cvAction": "Tải CV",
   "location": "Từ xa",
@@ -35,25 +35,21 @@
   "more": "Xem chi tiết",
   "less": "Thu gọn",
   "present": "Hiện tại",
-  "frontend": "Kỹ sư Frontend",
-  "fullstack": "Kỹ sư Full Stack",
   "jobs": [
     {
-      "summary": "Tôi thiết kế các thành phần dùng chung cho nền tảng quản lý dự án.",
+      "title": "Chỉnh sửa hồ sơ",
+      "summary": "Thay hai ví dụ này bằng kinh nghiệm của bạn. Ghi rõ vai trò, thời gian và các quyết định bạn đã đưa ra trong từng dự án.",
       "details": []
     },
     {
-      "summary": "Tôi xây dựng lại bảng báo cáo để các nhóm có thể so sánh song song các phiên bản.",
+      "title": "Xuất bản hồ sơ",
+      "summary": "Profolio Kit tạo các trang tĩnh cho từng ngôn ngữ. Hãy xuất bản trên GitHub Pages hoặc dịch vụ lưu trữ bạn chọn.",
       "details": []
     }
   ],
-  "bio": "Tôi bắt đầu từ việc người dùng cần làm. Tôi tạo nguyên mẫu cho lộ trình ngắn nhất rồi kiểm thử bằng bàn phím và trình đọc màn hình.",
+  "bio": "Profolio Kit lưu hồ sơ, dự án và bài viết trong kho mã của bạn. Studio chạy trên máy tính cá nhân. Chỉ trang web hoàn chỉnh được đưa lên mạng.",
   "languages": "Ngôn ngữ làm việc",
-  "spoken": ["Tiếng Anh", "Tiếng Tây Ban Nha"],
-  "native": "Bản ngữ hoặc song ngữ",
-  "professional": "Thành thạo trong công việc",
   "education": "Học vấn",
-  "degrees": ["Khoa học máy tính"],
   "skills": "Kỹ năng kỹ thuật",
   "conversation": "Cùng trao đổi nhé.",
   "invitation": "Hãy kể cho tôi về dự án và những người sẽ sử dụng nó.",

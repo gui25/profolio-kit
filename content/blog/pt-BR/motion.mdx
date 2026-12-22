@@ -1,0 +1,26 @@
+---
+title: Como incluir movimento em um artigo MDX
+description: O exemplo interativo do Profolio Kit respeita a preferência de movimento do seu dispositivo.
+date: 2026-12-20
+status: sample
+tags: [JavaScript, MDX]
+cover: /covers/motion.svg
+---
+
+## Ajuste a duração
+
+Arraste o controle abaixo. Cada mudança cancela a animação anterior antes de iniciar outra. Se você ativar a redução de movimento, a duração continua mudando e o ponto fica parado.
+
+<MotionLab />
+
+No editor MDX do Studio, insira `<MotionLab />` em uma linha separada. A versão resumida do código mostra como o componente verifica a preferência de movimento.
+
+```js
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+if (!reduced) {
+  dot.animate(
+    [{ transform: 'translateX(0)' }, { transform: 'translateX(4rem)' }],
+    { duration: 300, direction: 'alternate', iterations: 2 },
+  )
+}
+```

@@ -3,7 +3,7 @@
   "second": "portfolio.",
   "description": "Skapa en portfolio på 30 språk. Redigera projekt, skriv inlägg och justera färger i din lokala studio. Publicera din statiska sida var du vill.",
   "create": "Använd mallen",
-  "preview": "Visa portfolio",
+  "preview": "Visa exempel",
   "creator": "Mall av",
   "download": "Spara inställningar",
   "guide": "Skapa och klona ditt kodförråd. Kör kommandona i projektmappen. Spara den hämtade filen som content/site.json innan du öppnar Studio för att behålla förhandsvisningen."

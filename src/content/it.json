@@ -4,8 +4,8 @@
   "experience": "Esperienza",
   "about": "Chi sono",
   "contact": "Contatti",
-  "role": "Sviluppatore frontend",
-  "intro": "Creo strumenti accessibili per pianificare progetti e seguirne i progressi.",
+  "role": "Portfolio di esempio",
+  "intro": "Scopri cosa puoi creare con Profolio Kit. In Studio puoi aggiungere progetti, personalizzare il design e verificare ogni versione linguistica.",
   "contactAction": "Contattami",
   "cvAction": "Scarica il CV",
   "location": "Da remoto",
@@ -35,25 +35,21 @@
   "more": "Mostra dettagli",
   "less": "Nascondi dettagli",
   "present": "oggi",
-  "frontend": "Sviluppatore frontend",
-  "fullstack": "Sviluppatore full stack",
   "jobs": [
     {
-      "summary": "Progetto componenti condivisi per una piattaforma di gestione dei progetti.",
+      "title": "Modifica il profilo",
+      "summary": "Sostituisci questi due esempi con il tuo percorso. Aggiungi ruoli, periodi e le decisioni prese in ogni progetto.",
       "details": []
     },
     {
-      "summary": "Ho riprogettato il pannello dei report per confrontare le versioni fianco a fianco.",
+      "title": "Pubblica il portfolio",
+      "summary": "Profolio Kit genera pagine statiche per ogni lingua. Pubblicale su GitHub Pages o sul servizio di hosting che preferisci.",
       "details": []
     }
   ],
-  "bio": "Parto dal compito da svolgere. Creo un prototipo del percorso più breve e lo provo con tastiera e lettore di schermo.",
+  "bio": "Profolio Kit conserva profilo, progetti e articoli nel tuo repository. Studio funziona sul tuo computer. Solo il sito finito viene pubblicato.",
   "languages": "Lingue di lavoro",
-  "spoken": ["Inglese", "Spagnolo"],
-  "native": "Madrelingua o bilingue",
-  "professional": "Piena padronanza professionale",
   "education": "Formazione",
-  "degrees": ["Informatica"],
   "skills": "Competenze tecniche",
   "conversation": "Parliamone.",
   "invitation": "Raccontami il progetto e a chi si rivolge.",

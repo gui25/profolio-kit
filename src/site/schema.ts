@@ -47,18 +47,20 @@ const job = z
   .strictObject({
     rowId,
     company: label,
-    start: month,
+    start: month.or(z.literal('')),
     end: month.nullable(),
     tech: z.array(label).max(52),
     values: translated,
   })
-  .refine((row) => row.end === null || row.start <= row.end, { path: ['end'] });
+  .refine((row) => row.end === null || Boolean(row.start && row.start <= row.end), {
+    path: ['end'],
+  });
 export const sectionKeys = ['experience', 'portfolio', 'blog', 'about', 'contact'] as const;
 export type Section = (typeof sectionKeys)[number];
 export const siteSchema = z.strictObject({
   version: z.literal(1),
   name: label,
-  email: z.email(),
+  email: z.email().or(z.literal('')),
   linkedin: https.or(z.literal('')),
   timezone: z
     .string()

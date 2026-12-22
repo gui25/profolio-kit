@@ -1,6 +1,6 @@
 # Credits
 
-Profolio Kit was created by Guilherme Bernardo Silva. The portfolio, employers and written case studies in the sample are fictional.
+Profolio Kit was created by Guilherme Bernardo Silva. The example portfolio demonstrates the editor, themes and publishing workflow of Profolio Kit.
 
 - [Inter](../static/fonts/Inter-OFL.txt) and [DM Mono](../static/fonts/DMMono-OFL.txt) ship with their SIL Open Font License notices.
 - Technology marks come from [Simple Icons](https://simpleicons.org/). Names and marks belong to their respective owners. Their use indicates technologies, without implying endorsement.

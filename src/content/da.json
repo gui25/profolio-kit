@@ -4,8 +4,8 @@
   "experience": "Erfaring",
   "about": "Om mig",
   "contact": "Kontakt",
-  "role": "Frontendudvikler",
-  "intro": "Jeg bygger tilgængelige værktøjer til at planlægge projekter og følge udviklingen.",
+  "role": "Eksempel på portfolio",
+  "intro": "Se, hvad du kan bygge med Profolio Kit. I Studio kan du tilføje projekter, tilpasse designet og se hver sprogversion.",
   "contactAction": "Kontakt mig",
   "cvAction": "Hent CV",
   "location": "Fjernarbejde",
@@ -35,25 +35,21 @@
   "more": "Vis detaljer",
   "less": "Skjul detaljer",
   "present": "nu",
-  "frontend": "Frontendudvikler",
-  "fullstack": "Fullstackudvikler",
   "jobs": [
     {
-      "summary": "Jeg designer fælles komponenter til et projektstyringsværktøj.",
+      "title": "Rediger din profil",
+      "summary": "Erstat de to eksempler med din erhvervserfaring. Angiv roller, perioder og de valg, du traf i hvert projekt.",
       "details": []
     },
     {
-      "summary": "Jeg byggede rapportvisningen om, så teams kan sammenligne versioner side om side.",
+      "title": "Udgiv dit portfolio",
+      "summary": "Profolio Kit genererer statiske sider til hvert sprog. Udgiv dem på GitHub Pages eller hos en anden udbyder.",
       "details": []
     }
   ],
-  "bio": "Jeg starter med opgaven. Jeg laver en prototype af den korteste vej og tester den med tastatur og skærmlæser.",
+  "bio": "Profolio Kit gemmer din profil, dine projekter og artikler i dit eget kodelager. Studio kører på din computer. Kun det færdige websted udgives.",
   "languages": "Arbejdssprog",
-  "spoken": ["Engelsk", "Spansk"],
-  "native": "Modersmål eller tosproget",
-  "professional": "Fuldt professionelt niveau",
   "education": "Uddannelse",
-  "degrees": ["Datalogi"],
   "skills": "Tekniske kompetencer",
   "conversation": "Lad os tale sammen.",
   "invitation": "Fortæl mig om projektet, og hvem det er til.",

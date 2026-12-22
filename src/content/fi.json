@@ -4,8 +4,8 @@
   "experience": "Työkokemus",
   "about": "Minusta",
   "contact": "Yhteystiedot",
-  "role": "Frontend-kehittäjä",
-  "intro": "Kehitän saavutettavia työkaluja projektien suunnitteluun ja seurantaan.",
+  "role": "Esimerkkiportfolio",
+  "intro": "Katso, mitä voit luoda Profolio Kitillä. Lisää projektisi Studiossa, muokkaa ulkoasua ja esikatsele jokaista kieliversiota.",
   "contactAction": "Ota yhteyttä",
   "cvAction": "Lataa CV",
   "location": "Etätyö",
@@ -35,25 +35,21 @@
   "more": "Näytä tiedot",
   "less": "Piilota tiedot",
   "present": "nykyhetki",
-  "frontend": "Frontend-kehittäjä",
-  "fullstack": "Full stack -kehittäjä",
   "jobs": [
     {
-      "summary": "Suunnittelen yhteisiä komponentteja projektinhallinta-alustalle.",
+      "title": "Muokkaa profiiliasi",
+      "summary": "Korvaa nämä kaksi esimerkkiä omalla työhistoriallasi. Lisää tehtäväsi, ajanjaksot ja kussakin projektissa tekemäsi päätökset.",
       "details": []
     },
     {
-      "summary": "Uudistin raporttinäkymän, jotta versioita voi vertailla rinnakkain.",
+      "title": "Julkaise portfoliosi",
+      "summary": "Profolio Kit luo staattiset sivut jokaiselle kielelle. Julkaise ne GitHub Pagesissa tai valitsemassasi palvelussa.",
       "details": []
     }
   ],
-  "bio": "Aloitan käyttäjän tehtävästä. Teen lyhimmästä reitistä prototyypin ja testaan sen näppäimistöllä ja ruudunlukijalla.",
+  "bio": "Profolio Kit tallentaa profiilisi, projektisi ja artikkelisi omaan tietovarastoosi. Studio toimii tietokoneellasi. Vain valmis sivusto julkaistaan.",
   "languages": "Työkielet",
-  "spoken": ["Englanti", "Espanja"],
-  "native": "Äidinkieli tai kaksikielinen",
-  "professional": "Sujuva ammatillinen kielitaito",
   "education": "Koulutus",
-  "degrees": ["Tietojenkäsittelytiede"],
   "skills": "Tekninen osaaminen",
   "conversation": "Jutellaan.",
   "invitation": "Kerro projektista ja sen kohderyhmästä.",

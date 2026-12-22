@@ -9,29 +9,20 @@ export interface Locale {
   site?: Site;
 }
 
-// Fictional starter data. Studio writes custom values into content/site.json.
+// The starter describes the kit itself. New sites can replace each field in Studio.
 export const profile = {
-  name: 'Alex Vale',
-  email: 'alex@example.com',
+  name: 'Profolio Kit',
+  email: '',
   linkedin: '',
   experience: [
-    {
-      company: 'Northline Studio',
-      role: 'frontend',
-      start: '2024-03',
-      end: null,
-      tech: ['TypeScript', 'Figma', 'Storybook'],
-    },
-    {
-      company: 'Relay Works',
-      role: 'fullstack',
-      start: '2022-02',
-      end: '2024-02',
-      tech: ['Node.js', 'PostgreSQL', 'React'],
-    },
+    { company: 'Studio', tech: ['Preact', 'TypeScript', 'MDX'] },
+    { company: 'GitHub Pages', tech: ['GitHub Actions', 'HTML', 'CSS'] },
   ],
-  schools: [{ name: 'Westbridge Institute', years: '2018 – 2022' }],
 } as const;
+
+export function isStarter(site?: Pick<Site, 'name'>) {
+  return (site?.name ?? profile.name) === profile.name;
+}
 
 export function escapeHtml(text: string): string {
   return text

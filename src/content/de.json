@@ -4,8 +4,8 @@
   "experience": "Erfahrung",
   "about": "Über mich",
   "contact": "Kontakt",
-  "role": "Frontend Engineer",
-  "intro": "Ich entwickle barrierefreie Werkzeuge zur Projektplanung und Fortschrittskontrolle.",
+  "role": "Beispielportfolio",
+  "intro": "Dieses Beispiel zeigt, was mit Profolio Kit möglich ist. In Studio fügst du Projekte hinzu, passt das Design an und prüfst jede Sprachversion.",
   "contactAction": "Kontakt aufnehmen",
   "cvAction": "CV herunterladen",
   "location": "Remote",
@@ -35,25 +35,21 @@
   "more": "Details anzeigen",
   "less": "Details ausblenden",
   "present": "heute",
-  "frontend": "Frontend Engineer",
-  "fullstack": "Full Stack Engineer",
   "jobs": [
     {
-      "summary": "Ich gestalte gemeinsame Komponenten für eine Projektplattform.",
+      "title": "Profil bearbeiten",
+      "summary": "Ersetze diese beiden Beispiele durch deinen beruflichen Werdegang. Beschreibe deine Aufgaben, Zeiträume und Entscheidungen in jedem Projekt.",
       "details": []
     },
     {
-      "summary": "Ich habe die Berichtsansicht so umgebaut, dass sich Versionen direkt vergleichen lassen.",
+      "title": "Portfolio veröffentlichen",
+      "summary": "Profolio Kit erstellt für jede Sprache statische Seiten. Du kannst sie auf GitHub Pages oder bei einem anderen Anbieter veröffentlichen.",
       "details": []
     }
   ],
-  "bio": "Ich beginne mit der Aufgabe. Für den kürzesten Weg erstelle ich einen Prototyp und teste ihn mit Tastatur und Screenreader.",
+  "bio": "Profolio Kit speichert dein Profil, deine Projekte und Artikel in deinem Repository. Studio läuft auf deinem Rechner. Nur die fertige Website geht online.",
   "languages": "Arbeitssprachen",
-  "spoken": ["Englisch", "Spanisch"],
-  "native": "Muttersprache oder zweisprachig",
-  "professional": "Verhandlungssicher",
   "education": "Ausbildung",
-  "degrees": ["Informatik"],
   "skills": "Technische Kenntnisse",
   "conversation": "Sprechen wir darüber.",
   "invitation": "Erzähl mir von deinem Projekt und für wen es gedacht ist.",

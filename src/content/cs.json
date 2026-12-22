@@ -4,8 +4,8 @@
   "experience": "Zkušenosti",
   "about": "O mně",
   "contact": "Kontakt",
-  "role": "Frontendový vývojář",
-  "intro": "Vytvářím přístupné nástroje pro plánování a sledování projektů.",
+  "role": "Ukázkové portfolio",
+  "intro": "Podívejte se, co můžete vytvořit s Profolio Kit. Ve Studiu přidáte projekty, upravíte vzhled a zkontrolujete každou jazykovou verzi.",
   "contactAction": "Napište mi",
   "cvAction": "Stáhnout životopis",
   "location": "Na dálku",
@@ -35,25 +35,21 @@
   "more": "Zobrazit podrobnosti",
   "less": "Skrýt podrobnosti",
   "present": "dosud",
-  "frontend": "Frontendový vývojář",
-  "fullstack": "Fullstackový vývojář",
   "jobs": [
     {
-      "summary": "Navrhuji sdílené komponenty pro řízení projektů.",
+      "title": "Upravte svůj profil",
+      "summary": "Nahraďte tyto dvě ukázky vlastní praxí. Uveďte pozice, období a rozhodnutí, která jste v jednotlivých projektech učinili.",
       "details": []
     },
     {
-      "summary": "Upravil jsem panel přehledů pro porovnání verzí vedle sebe.",
+      "title": "Zveřejněte portfolio",
+      "summary": "Profolio Kit vytvoří statické stránky pro každý jazyk. Zveřejněte je na GitHub Pages nebo u jiného poskytovatele hostingu.",
       "details": []
     }
   ],
-  "bio": "Vycházím z úkolu uživatele. Vytvořím prototyp nejkratší cesty a otestuji ho pomocí klávesnice a čtečky obrazovky.",
+  "bio": "Profolio Kit ukládá profil, projekty a články ve vašem repozitáři. Studio běží na vašem počítači. Na web se dostane jen hotová stránka.",
   "languages": "Pracovní jazyky",
-  "spoken": ["Angličtina", "Španělština"],
-  "native": "Rodilý mluvčí nebo bilingvní úroveň",
-  "professional": "Plná profesní znalost",
   "education": "Vzdělání",
-  "degrees": ["Informatika"],
   "skills": "Technické dovednosti",
   "conversation": "Ozvěte se mi.",
   "invitation": "Napište mi o projektu a pro koho je určený.",

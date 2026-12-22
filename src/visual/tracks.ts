@@ -1,4 +1,4 @@
-export const tracks = ['Horizon', 'Tide', 'Nocturne'] as const;
+export const tracks = ['Studio', 'Palette', 'Preview'] as const;
 export const duration = 32;
 
 export function formatTime(seconds: number) {

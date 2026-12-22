@@ -1,0 +1,152 @@
+{
+  "en": {
+    "languages": "30 languages",
+    "title": "Build your own portfolio.",
+    "invitation": "Open Studio in your copy of Profolio Kit to replace this section with your email and professional links."
+  },
+  "pt-BR": {
+    "languages": "30 idiomas",
+    "title": "Crie seu portfólio.",
+    "invitation": "Abra o Studio na sua cópia do Profolio Kit e personalize esta seção com seu e-mail e seus links profissionais."
+  },
+  "es": {
+    "languages": "30 idiomas",
+    "title": "Crea tu portafolio.",
+    "invitation": "Abre Studio en tu copia de Profolio Kit y personaliza esta sección con tu correo y tus enlaces profesionales."
+  },
+  "fr": {
+    "languages": "30 langues",
+    "title": "Créez votre portfolio.",
+    "invitation": "Ouvrez Studio dans votre copie de Profolio Kit pour ajouter votre adresse e-mail et vos liens professionnels à cette section."
+  },
+  "de": {
+    "languages": "30 Sprachen",
+    "title": "Erstelle dein Portfolio.",
+    "invitation": "Öffne Studio in deiner Kopie von Profolio Kit und ergänze hier deine E-Mail-Adresse und beruflichen Links."
+  },
+  "it": {
+    "languages": "30 lingue",
+    "title": "Crea il tuo portfolio.",
+    "invitation": "Apri Studio nella tua copia di Profolio Kit per aggiungere a questa sezione la tua email e i tuoi link professionali."
+  },
+  "nl": {
+    "languages": "30 talen",
+    "title": "Maak je eigen portfolio.",
+    "invitation": "Open Studio in je kopie van Profolio Kit en voeg hier je e-mailadres en zakelijke links toe."
+  },
+  "sv": {
+    "languages": "30 språk",
+    "title": "Skapa din portfolio.",
+    "invitation": "Öppna Studio i din kopia av Profolio Kit och lägg till din e-postadress och dina yrkesrelaterade länkar här."
+  },
+  "da": {
+    "languages": "30 sprog",
+    "title": "Lav dit eget portfolio.",
+    "invitation": "Åbn Studio i din kopi af Profolio Kit for at tilføje din mailadresse og dine faglige links her."
+  },
+  "fi": {
+    "languages": "30 kieltä",
+    "title": "Luo oma portfoliosi.",
+    "invitation": "Avaa Studio omassa Profolio Kit -kopiossasi ja lisää tähän osioon sähköpostiosoitteesi ja ammatilliset linkkisi."
+  },
+  "nb": {
+    "languages": "30 språk",
+    "title": "Lag din egen portefølje.",
+    "invitation": "Åpne Studio i din kopi av Profolio Kit og legg til e-postadressen din og profesjonelle lenker her."
+  },
+  "pl": {
+    "languages": "30 języków",
+    "title": "Stwórz własne portfolio.",
+    "invitation": "Otwórz Studio w swojej kopii Profolio Kit i dodaj tutaj adres e-mail oraz linki do profili zawodowych."
+  },
+  "cs": {
+    "languages": "30 jazyků",
+    "title": "Vytvořte si portfolio.",
+    "invitation": "Ve své kopii Profolio Kit otevřete Studio a doplňte do této sekce svůj e-mail a profesní odkazy."
+  },
+  "ro": {
+    "languages": "30 de limbi",
+    "title": "Creează-ți portofoliul.",
+    "invitation": "Deschide Studio în copia ta de Profolio Kit și adaugă aici adresa de e-mail și linkurile profesionale."
+  },
+  "uk": {
+    "languages": "30 мов",
+    "title": "Створіть своє портфоліо.",
+    "invitation": "Відкрийте Studio у своїй копії Profolio Kit і додайте тут електронну адресу та професійні посилання."
+  },
+  "ru": {
+    "languages": "30 языков",
+    "title": "Создайте своё портфолио.",
+    "invitation": "Откройте Studio в своей копии Profolio Kit и добавьте сюда электронную почту и ссылки на профессиональные профили."
+  },
+  "tr": {
+    "languages": "30 dil",
+    "title": "Kendi portföyünüzü oluşturun.",
+    "invitation": "Profolio Kit kopyanızda Studio’yu açın ve bu bölüme e-posta adresinizi ve profesyonel bağlantılarınızı ekleyin."
+  },
+  "ar": {
+    "languages": "30 لغة",
+    "title": "أنشئ ملف أعمالك.",
+    "invitation": "افتح Studio في نسختك من Profolio Kit وأضف بريدك الإلكتروني وروابطك المهنية إلى هذا القسم."
+  },
+  "fa": {
+    "languages": "۳۰ زبان",
+    "title": "پورتفولیوی خودتان را بسازید.",
+    "invitation": "در نسخهٔ خودتان از Profolio Kit، برنامهٔ Studio را باز کنید و ایمیل و پیوندهای حرفه‌ای‌تان را اینجا اضافه کنید."
+  },
+  "he": {
+    "languages": "30 שפות",
+    "title": "צרו תיק עבודות משלכם.",
+    "invitation": "פתחו את Studio בעותק שלכם של Profolio Kit והוסיפו כאן כתובת דוא״ל וקישורים מקצועיים."
+  },
+  "hi": {
+    "languages": "30 भाषाएँ",
+    "title": "अपना पोर्टफ़ोलियो बनाएँ।",
+    "invitation": "Profolio Kit की अपनी कॉपी में Studio खोलें और यहाँ अपना ईमेल और पेशेवर लिंक जोड़ें।"
+  },
+  "bn": {
+    "languages": "৩০টি ভাষা",
+    "title": "নিজের পোর্টফোলিও তৈরি করুন।",
+    "invitation": "Profolio Kit-এর নিজের কপিতে Studio খুলুন। এখানে আপনার ইমেল ও পেশাগত লিংক যোগ করুন।"
+  },
+  "zh-CN": {
+    "languages": "30 种语言",
+    "title": "创建你的作品集",
+    "invitation": "在自己的 Profolio Kit 副本中打开 Studio，在这里添加邮箱和职业主页链接。"
+  },
+  "zh-TW": {
+    "languages": "30 種語言",
+    "title": "建立自己的作品集",
+    "invitation": "在自己的 Profolio Kit 副本中開啟 Studio，在這裡加入電子郵件地址和專業社群連結。"
+  },
+  "ja": {
+    "languages": "30 言語",
+    "title": "自分のポートフォリオを作る",
+    "invitation": "コピーした Profolio Kit で Studio を開き、ここにメールアドレスや仕事用のリンクを追加しましょう。"
+  },
+  "ko": {
+    "languages": "30개 언어",
+    "title": "나만의 포트폴리오 만들기",
+    "invitation": "복사한 Profolio Kit에서 Studio를 열고 이곳에 이메일 주소와 업무 관련 링크를 추가하세요."
+  },
+  "id": {
+    "languages": "30 bahasa",
+    "title": "Buat portofolio Anda.",
+    "invitation": "Buka Studio di salinan Profolio Kit Anda dan tambahkan alamat email serta tautan profesional di sini."
+  },
+  "ms": {
+    "languages": "30 bahasa",
+    "title": "Bina portfolio anda.",
+    "invitation": "Buka Studio dalam salinan Profolio Kit anda dan tambahkan alamat e-mel serta pautan profesional di sini."
+  },
+  "th": {
+    "languages": "30 ภาษา",
+    "title": "สร้างพอร์ตโฟลิโอของคุณ",
+    "invitation": "เปิด Studio ในสำเนา Profolio Kit ของคุณ แล้วเพิ่มอีเมลและลิงก์สำหรับติดต่องานที่นี่"
+  },
+  "vi": {
+    "languages": "30 ngôn ngữ",
+    "title": "Tạo hồ sơ của riêng bạn.",
+    "invitation": "Mở Studio trong bản sao Profolio Kit và thêm email cùng các liên kết nghề nghiệp của bạn vào đây."
+  }
+}

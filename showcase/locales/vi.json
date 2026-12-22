@@ -3,7 +3,7 @@
   "second": "chuyên nghiệp.",
   "description": "Tạo hồ sơ dự án bằng 30 ngôn ngữ. Sửa dự án, viết bài và chỉnh màu trên máy của bạn. Xuất bản trang tĩnh ở bất kỳ đâu.",
   "create": "Dùng mẫu",
-  "preview": "Xem hồ sơ",
+  "preview": "Xem ví dụ",
   "creator": "Người tạo mẫu",
   "download": "Lưu thiết lập",
   "guide": "Tạo và sao chép kho mã, sau đó chạy các lệnh này trong thư mục dự án. Để giữ lại bản xem trước, lưu tệp đã tải vào content/site.json trước khi mở Studio."

@@ -1,24 +1,26 @@
 ---
-title: Make motion interruptible
-description: A small pattern for keeping an animation in step with the next user action.
-date: 2026-01-04
+title: Add motion to an MDX post
+description: The interactive motion example in Profolio Kit responds to your device’s motion preference.
+date: 2026-12-20
 status: sample
-tags: [JavaScript, Motion]
+tags: [JavaScript, MDX]
 cover: /covers/motion.svg
 ---
 
-## Change direction mid-flight
+## Adjust the duration
 
-A panel is halfway open when someone closes it. Starting a second animation from the endpoint causes a jump. Reversing the running animation preserves its position.
+Drag the slider below. Each change cancels the previous animation before starting a new one. With reduced motion enabled, the duration still updates and the dot stays still.
 
 <MotionLab />
 
-```js
-const reveal = panel.animate(
-  [{ transform: 'translateY(1rem)' }, { transform: 'translateY(0)' }],
-  { duration: 220, easing: 'ease-out' },
-)
-closeButton.addEventListener('click', () => reveal.reverse())
-```
+Insert `<MotionLab />` on its own line in the Studio MDX editor. This shorter version illustrates how the component checks the motion preference.
 
-State changes should work when the duration is zero. Check focus, visibility and keyboard navigation with reduced motion enabled.
+```js
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+if (!reduced) {
+  dot.animate(
+    [{ transform: 'translateX(0)' }, { transform: 'translateX(4rem)' }],
+    { duration: 300, direction: 'alternate', iterations: 2 },
+  )
+}
+```

@@ -17,7 +17,7 @@ export function deployment(url: string) {
   return { host: target.origin, base, canonical: target.origin + base };
 }
 /** Scope navigation, fonts and SEO together. Do not modify the user's source files. */
-export async function stagePortfolio(url: string, demo = false) {
+export async function stagePortfolio(url: string, demo?: (html: string, base: string) => string) {
   const { base, canonical } = deployment(url);
   const prefix = base + (demo ? '/preview' : '');
   const output = demo ? '_site/preview' : '_site';
@@ -35,9 +35,12 @@ export async function stagePortfolio(url: string, demo = false) {
           (_, attr: string) => attr + '="' + prefix + '/',
         );
       if (demo)
-        data = data.replace(
-          '<head>',
-          `<head><meta name="robots" content="noindex,follow"><script defer src="${base}/customize.js"></script>`,
+        data = demo(
+          data.replace(
+            '<head>',
+            `<head>${data.includes('<meta name="robots"') ? '' : '<meta name="robots" content="noindex,follow">'}<script defer src="${base}/customize.js"></script>`,
+          ),
+          base,
         );
     } else if (path.endsWith('.css')) {
       data = data.replaceAll('url(/', 'url(' + prefix + '/');

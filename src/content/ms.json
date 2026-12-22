@@ -4,8 +4,8 @@
   "experience": "Pengalaman",
   "about": "Profil",
   "contact": "Hubungi",
-  "role": "Jurutera Frontend",
-  "intro": "Saya membina alat mesra akses untuk merancang projek dan memantau kemajuan pasukan.",
+  "role": "Contoh portfolio",
+  "intro": "Lihat apa yang boleh anda bina dengan Profolio Kit. Tambah projek dalam Studio, ubah reka bentuk dan pratonton setiap versi bahasa.",
   "contactAction": "Hubungi saya",
   "cvAction": "Muat turun CV",
   "location": "Jarak jauh",
@@ -35,25 +35,21 @@
   "more": "Lihat butiran",
   "less": "Sembunyikan butiran",
   "present": "Kini",
-  "frontend": "Jurutera Frontend",
-  "fullstack": "Jurutera Full Stack",
   "jobs": [
     {
-      "summary": "Saya mereka bentuk komponen bersama untuk platform pengurusan projek.",
+      "title": "Edit profil anda",
+      "summary": "Gantikan dua contoh ini dengan pengalaman kerja anda. Nyatakan peranan, tempoh dan keputusan yang anda buat dalam setiap projek.",
       "details": []
     },
     {
-      "summary": "Saya membina semula papan pemuka laporan agar pasukan boleh membandingkan versi bersebelahan.",
+      "title": "Terbitkan portfolio",
+      "summary": "Profolio Kit menjana halaman statik untuk setiap bahasa. Terbitkan pada GitHub Pages atau perkhidmatan pengehosan pilihan anda.",
       "details": []
     }
   ],
-  "bio": "Saya bermula dengan tugas pengguna. Saya membuat prototaip laluan terpendek lalu mengujinya dengan papan kekunci dan pembaca skrin.",
+  "bio": "Profolio Kit menyimpan profil, projek dan artikel dalam repositori anda sendiri. Studio berjalan pada komputer anda. Hanya laman yang siap diterbitkan.",
   "languages": "Bahasa kerja",
-  "spoken": ["Bahasa Inggeris", "Bahasa Sepanyol"],
-  "native": "Bahasa ibunda atau dwibahasa",
-  "professional": "Fasih pada peringkat profesional",
   "education": "Pendidikan",
-  "degrees": ["Sains Komputer"],
   "skills": "Kemahiran teknikal",
   "conversation": "Mari berbincang.",
   "invitation": "Ceritakan projek anda dan golongan sasarannya.",

@@ -10,7 +10,7 @@
 
 <p align="center">
   <strong><a href="https://gui25.github.io/profolio-kit/">Try your name and colors</a></strong> ·
-  <a href="https://gui25.github.io/profolio-kit/preview/en/">Explore the portfolio</a> ·
+  <a href="https://gui25.github.io/profolio-kit/preview/en/">Explore the example portfolio</a> ·
   <strong><a href="https://github.com/gui25/profolio-kit/generate">Use this template</a></strong>
 </p>
 
@@ -35,7 +35,7 @@ npm run studio
 
 Open [Studio](http://127.0.0.1:4173/) → [Edit site](http://127.0.0.1:4173/site/). Change the name, role, email and experience. Choose a palette under [Themes](http://127.0.0.1:4173/site/#themes). Save, then select **View local site**.
 
-> Alex Vale, the employers and the case studies are fictional. Replace the starter biography, qualifications and contact details before you publish. Review each language you plan to share.
+> The example portfolio introduces Profolio Kit itself. In Studio, replace the sample name, role, introduction, experience and bio. Add your contact details, languages and education. Review each language before publishing.
 
 ## What you can make
 

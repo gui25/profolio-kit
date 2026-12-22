@@ -11,10 +11,10 @@
 <g transform="translate(671 86)">
 <use href="#sheet" transform="rotate(-9 210 229)" fill="#8ca4f4"/><use href="#sheet" transform="rotate(7 210 229)" fill="white" stroke="#93a2dc" stroke-width="2"/>
 <use href="#sheet" fill="#111424"/>
-<g transform="translate(34 33) scale(.9)" fill="#fefefe"><path d="M0 34 14 2h7L7 34zm11 0L25 2h7L18 34z"/><path d="m27 32 7-16h7l-7 16z" fill="#ff8445"/></g>
+<g transform="translate(34 33)" fill="#fefefe"><path d="M3 4h17c13 0 13 18 0 18h-6v-7h6a2 2 0 0 0 0-4H3Z"/><path d="M3 15h7v14H3Z"/></g>
 <path d="M244 50h35m15 0h37m14 0h38" stroke="#858da7" stroke-width="6" stroke-linecap="round"/>
-<text x="34" y="134" fill="#a5baff" font-size="17" font-family="monospace">Frontend Engineer</text>
-<text x="31" y="202" fill="white" font-weight="bold" font-size="64" letter-spacing="-3">Alex Vale<tspan fill="#7591ff">.</tspan></text>
+<text x="34" y="134" fill="#a5baff" font-size="17" font-family="monospace">Example portfolio</text>
+<text x="31" y="202" fill="white" font-weight="bold" font-size="57" letter-spacing="-2.7">Profolio Kit<tspan fill="#7591ff">.</tspan></text>
 <g transform="translate(35 240)"><rect width="350" height="178" rx="10" fill="url(#blue)"/>
 <path fill="#101b67" d="M0 156 76 91l34 26 87-87 45 44 24-27 84 79v42q0 10-10 10H10q-10 0-10-10Z"/>
 <path fill="#6582fa" d="m197 30-5 35 14-6 20 35-6-33 22 13zM76 91l8 25 10-4 16 5Z"/>

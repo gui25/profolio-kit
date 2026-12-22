@@ -414,10 +414,12 @@ em {
   transform: scale(1.1);
 }
 .work span {
+  background: linear-gradient(transparent, #0c0c16c9);
+  width: 100%;
   letter-spacing: -0.04em;
   font-weight: 670;
   font-size: 3.2cqi;
-  padding: 0 2.4cqi 1.7cqi;
+  padding: 4cqi 2.4cqi 1.7cqi;
   text-shadow: 0 2px 4px #05050565;
 }
 .card-tail {

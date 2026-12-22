@@ -1,5 +1,5 @@
 import type { Site } from '../site/schema.ts';
-import { escapeHtml as esc, type Copy } from '../profile.ts';
+import { escapeHtml as esc, profile, type Copy } from '../profile.ts';
 import { icon } from '../icons.ts';
 import { tracks, duration, formatTime } from './tracks.ts';
 
@@ -15,14 +15,14 @@ export function demo({ demo: t }: Copy, waveforms: readonly string[], site?: Sit
      <div class="shell">
        <div class="chrome" aria-hidden="true">
         <span class="traffic"><i></i><i></i><i></i></span>
-        <span class="address">${icon('globe', site?.icons)}${esc(site?.player.address ?? 'localhost:3000')}</span>
+        <span class="address">${icon('globe', site?.icons)}${esc(site?.player.address ?? 'profolio-kit / demo')}</span>
         <span class="split"></span>
        </div>
        <div class="scaffold" aria-hidden="true"></div>
      </div>
      <div class="artwork" aria-hidden="true"><div class="cover"></div></div>
      <div class="titles">
-       <span class="artist" aria-hidden="true">${icon('signal', site?.icons)}${esc(site?.player.artist ?? 'Sonora')}</span>
+       <span class="artist" aria-hidden="true">${icon('signal', site?.icons)}${esc(site?.player.artist ?? profile.name)}</span>
        <bdi class="track-name" data-tracks="${esc(JSON.stringify(site?.player.tracks ?? tracks))}" lang="en" aria-live="polite">${esc(site?.player.tracks[0] ?? tracks[0])}</bdi>
      </div>
      <div class="transport">

@@ -103,19 +103,18 @@ download.onclick = async () => {
 };
 render();
 
-const projects = [
-  ['vertice', 'Vértice', '▲'],
-  ['forma', 'Forma', '✣'],
-  ['orbe', 'Orbe', '◯'],
-];
+const link = get<HTMLAnchorElement>('.work');
+const projects: { slug: string; title: string; cover: string }[] = JSON.parse(
+  link.dataset.projects!,
+);
+const number = (n: number) => String(n).padStart(2, '0');
 let current = 0;
 get('#next-project').onclick = () => {
   current = (current + 1) % projects.length;
-  const [slug, title, mark] = projects[current];
-  const link = get<HTMLAnchorElement>('.work');
+  const { slug, title, cover } = projects[current];
   link.href = prefix + root.lang + '/portfolio/' + slug + '/';
   link.setAttribute('aria-label', link.dataset.label + ' · ' + title);
-  get<HTMLImageElement>('.work img').src = prefix + 'portfolio/' + slug + '.webp';
-  get('.work span').textContent = mark + ' ' + title;
-  get('#counter').textContent = '0' + (current + 1) + ' / 03';
+  get<HTMLImageElement>('.work img').src = base + '/preview' + cover;
+  get('.work span').textContent = title;
+  get('#counter').textContent = number(current + 1) + ' / ' + number(projects.length);
 };

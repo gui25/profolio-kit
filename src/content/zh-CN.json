@@ -4,8 +4,8 @@
   "experience": "工作经历",
   "about": "关于我",
   "contact": "联系",
-  "role": "前端工程师",
-  "intro": "我开发无障碍工具，帮助团队规划项目并跟踪进度。",
+  "role": "示例作品集",
+  "intro": "看看用 Profolio Kit 能创建什么样的作品集。在 Studio 中添加项目、调整设计，并预览各个语言版本。",
   "contactAction": "联系我",
   "cvAction": "下载简历",
   "location": "远程工作",
@@ -35,25 +35,21 @@
   "more": "展开详情",
   "less": "收起详情",
   "present": "至今",
-  "frontend": "前端工程师",
-  "fullstack": "全栈工程师",
   "jobs": [
     {
-      "summary": "我为项目管理平台设计共享组件。",
+      "title": "编辑个人资料",
+      "summary": "用自己的工作经历替换这两个示例。写下每个项目中的职责、起止时间和关键决策。",
       "details": []
     },
     {
-      "summary": "我重新设计了报表面板，方便团队并排比较版本。",
+      "title": "发布作品集",
+      "summary": "Profolio Kit 会为每种语言生成静态页面。你可以将它们发布到 GitHub Pages 或其他托管平台。",
       "details": []
     }
   ],
-  "bio": "我先了解用户需要完成的任务，然后为最短的操作路径制作原型，用键盘和屏幕阅读器测试。",
+  "bio": "Profolio Kit 将个人资料、项目和文章保存在你自己的代码仓库中。Studio 在本地运行，只有生成的网站会公开发布。",
   "languages": "工作语言",
-  "spoken": ["英语", "西班牙语"],
-  "native": "母语或双语水平",
-  "professional": "熟练用于专业工作",
   "education": "教育背景",
-  "degrees": ["计算机科学"],
   "skills": "专业技能",
   "conversation": "聊聊合作机会吧。",
   "invitation": "聊聊你的项目，以及它要服务的人。",

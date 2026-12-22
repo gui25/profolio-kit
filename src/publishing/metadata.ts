@@ -1,5 +1,5 @@
 import { origin } from '../meta.ts';
-import { profile, escapeHtml as esc, type Locale } from '../profile.ts';
+import { isStarter, profile, escapeHtml as esc, type Locale } from '../profile.ts';
 import { entryPath, type DocumentEntry } from './content.ts';
 
 export function entryMetadata(
@@ -48,10 +48,12 @@ export function entryMetadata(
     headline: entry.title,
     description,
     url,
-    inLanguage: id,
+    inLanguage: entry.locale,
     image,
     datePublished: entry.date,
-    author: { '@type': 'Person', '@id': origin + '/#person', name: author },
+    author: isStarter(site)
+      ? undefined
+      : { '@type': 'Person', '@id': origin + '/#person', name: author },
   };
   return `<title>${esc(title)}</title>
  <link rel="canonical" href="${esc(url)}">

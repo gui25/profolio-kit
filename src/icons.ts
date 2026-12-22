@@ -1,5 +1,7 @@
 import { escapeHtml as esc } from './profile.ts';
 import {
+  siMdx,
+  siPreact,
   siAngular,
   siVuedotjs,
   siSvelte,
@@ -105,6 +107,11 @@ export function icon(name: IconName, overrides?: Record<string, string>) {
   return `<svg class="icon ${name}" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
 }
 
+const kitPaths =
+  '<path d="M3 4h17c13 0 13 18 0 18h-6v-7h6a2 2 0 0 0 0-4H3Z"/><path d="M3 15h7v14H3Z"/>';
+export const kitLogo = `<svg viewBox="0 0 32 32" class="logo" width="32" height="32" aria-hidden="true" fill="currentColor">${kitPaths}</svg>`;
+export const kitFavicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40"><rect width="40" height="40" rx="9" fill="#2948e7"/><g fill="white" transform="translate(4 4)">${kitPaths}</g></svg>`;
+
 export const logo = `<svg viewBox="0 0 44 36" class="logo" aria-hidden="true" fill="currentColor"><path d="M0 34 14 2h7L7 34zm11 0L25 2h7L18 34z"/><path d="m27 32 7-16h7l-7 16z" fill="var(--hot)"/></svg>`;
 
 export const technologies = [
@@ -144,11 +151,19 @@ export const technologies = [
   siVitest,
   siNpm,
   siSwift,
+  siMdx,
+  siPreact,
 ];
 export type Tech = { label: string; symbol: string };
-export const defaultStack = technologies
-  .slice(0, 7)
-  .map((t) => ({ label: t.title, symbol: t.slug }));
+export const defaultStack = [
+  siTypescript,
+  siPreact,
+  siMdx,
+  siNodedotjs,
+  siHtml5,
+  siCss,
+  siGithub,
+].map((t) => ({ label: t.title, symbol: t.slug }));
 export function technologyList(stack: Tech[] = defaultStack) {
   return stack
     .map((item) => {

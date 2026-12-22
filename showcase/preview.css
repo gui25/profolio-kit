@@ -1,0 +1,61 @@
+.kit-bar {
+  background: var(--strip);
+  border-block-end: 1px solid var(--line);
+  font:
+    550 0.8125rem/1.4 Inter,
+    sans-serif;
+}
+.kit-bar .wrap,
+.kit-bar a {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.kit-bar a {
+  min-height: 2.75rem;
+  color: var(--text);
+  gap: 0.4rem;
+  letter-spacing: -0.015em;
+}
+.kit-bar a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.kit-bar .kit-create {
+  margin-inline-start: auto;
+  color: var(--hot);
+}
+.kit-bar .wrap > span {
+  border-inline-start: 1px solid var(--outline);
+  padding-inline-start: 0.65rem;
+  color: var(--muted);
+}
+[dir='rtl'] .kit-bar a:first-child span {
+  transform: scaleX(-1);
+}
+@media (max-width: 480px) {
+  .kit-bar {
+    font-size: 0.76rem;
+  }
+  .kit-bar .wrap {
+    gap: 0 0.45rem;
+  }
+  .kit-bar .wrap > span {
+    padding-inline-start: 0.45rem;
+  }
+}
+@media print {
+  .kit-bar .kit-create,
+  .kit-bar a span {
+    display: none;
+  }
+  .kit-bar {
+    background: white;
+    color: black;
+  }
+  .kit-bar .wrap > span,
+  .kit-bar a {
+    color: inherit;
+  }
+}

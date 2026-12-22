@@ -6,19 +6,42 @@ import { readLocales } from '../src/locales.ts';
 import { escapeHtml as esc } from '../src/profile.ts';
 import { defaults } from '../src/site/content.ts';
 import { palettes } from '../src/site/theme.ts';
-import { icon, logo } from '../src/icons.ts';
+import { icon, kitLogo, kitFavicon } from '../src/icons.ts';
+import guide from '../src/site/guide.json' with { type: 'json' };
+import { readEntries, selectEntries } from '../src/publishing/content.ts';
 import { stagePortfolio } from '../scripts/publication.ts';
 import type messages from './locales/en.json';
 import type labels from '../studio/i18n/en.json';
 
 const repository = 'https://github.com/gui25/profolio-kit';
-const { base, canonical } = await stagePortfolio(
-  process.env.PAGES_URL ?? 'https://example.org',
-  true,
-);
 const locales = readLocales();
 const site = defaults(locales);
-const brand = `<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" fill="currentColor"><path d="M3 4h17c13 0 13 18 0 18h-6v-7h6a2 2 0 0 0 0-4H3Z"/><path d="M3 15h7v14H3Z"/></svg>`;
+const [first, ...last] = site.name.split(' ');
+const entries = await readEntries();
+const translations = new Map<string, typeof messages>();
+for (const { id } of locales)
+  translations.set(id, JSON.parse(await readFile('showcase/locales/' + id + '.json', 'utf8')));
+const { base, canonical } = await stagePortfolio(
+  process.env.PAGES_URL ?? 'https://example.org',
+  (html, base) => {
+    const id = html.match(/<html[^>]+ lang="([^"]+)"/u)?.[1];
+    if (!id || !translations.has(id)) throw Error('Unknown example language');
+    const t = translations.get(id)!;
+    const sample = site.texts[id].sample;
+    const setup = '<div class="contact-actions" data-setup>';
+    const useTemplate = `<a href="${repository}/generate" class="button secondary">${esc(t.create)} <span aria-hidden="true">↗</span></a>`;
+    // Keep the example label outside the editable profile, including on deep links.
+    const bar = `<div class="kit-bar"><div class="wrap">
+      <a href="${base}/${id}/"><span aria-hidden="true">←</span> <bdi>${esc(site.name)}</bdi></a>
+      <span>${esc(sample)}</span><a class="kit-create" href="${repository}/generate">${esc(t.create)} <span aria-hidden="true">↗</span></a>
+    </div></div>`;
+    return html
+      .replace('</head>', `<link rel="stylesheet" href="${base}/preview.css"></head>`)
+      .replace('<header>', bar + '<header>')
+      .replace(setup, () => setup + useTemplate);
+  },
+);
+await copyFile('showcase/preview.css', '_site/preview.css');
 const github = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${siGithub.path}"/></svg>`;
 const arrow =
   '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 16 16 4M4 4h12v12" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
@@ -32,12 +55,7 @@ await build({
 const css = await readFile('showcase/style.css', 'utf8');
 await writeFile('_site/kit.css', css.replaceAll('url(./preview/', 'url(' + base + '/preview/'));
 await writeFile('_site/starter.json', JSON.stringify(site));
-await writeFile(
-  '_site/mark.svg',
-  brand
-    .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
-    .replace('currentColor', '#3054df'),
-);
+await writeFile('_site/mark.svg', kitFavicon);
 await copyFile('dist/favicon.ico', '_site/favicon.ico');
 await sharp('docs/cover.svg').resize(1200, 630).png().toFile('_site/social.png');
 await writeFile(
@@ -54,7 +72,15 @@ const alternatives = locales
   .map(({ id }) => `<link rel="alternate" hreflang="${id}" href="${canonical}/${id}/">`)
   .join('');
 for (const { id, copy, rtl } of locales) {
-  const t: typeof messages = JSON.parse(await readFile('showcase/locales/' + id + '.json', 'utf8'));
+  const t = translations.get(id)!;
+  const projects = selectEntries(entries, id, 'portfolio').map(({ slug, title, cover }) => ({
+    slug,
+    title,
+    cover,
+  }));
+  const firstProject = projects[0];
+  if (!firstProject) throw Error('The interactive example needs a project');
+  const languages = guide[id as keyof typeof guide].languages;
   const ui: typeof labels = JSON.parse(await readFile('studio/i18n/' + id + '.json', 'utf8'));
   const title = 'Profolio Kit — ' + t.first + ' ' + t.second.replace(/[.。।]$/u, '');
   const preview = base + '/preview/' + id + '/';
@@ -79,7 +105,7 @@ for (const { id, copy, rtl } of locales) {
 <noscript><style>.controls,.locale,.actions button{display:none!important}</style></noscript>
 </head>
 <body><a href="#main" class="skip">${esc(copy.skip)}</a>
-<header><div class="wrap bar"><a class="wordmark" href="${base}/${id}/" dir="ltr">${brand} Profolio Kit</a>
+<header><div class="wrap bar"><a class="wordmark" href="${base}/${id}/" dir="ltr">${kitLogo} Profolio Kit</a>
 <nav aria-label="${esc(copy.navigation)}">
 <label class="locale">${icon('globe')}<span>${esc(copy.language)}</span>${icon('chevron')}
 <select id="language" aria-label="${esc(copy.languageMenu)}">${locales.map((l) => `<option lang="${l.id}" value="${l.id}" ${l.id === id ? 'selected' : ''}>${esc(l.copy.language)}</option>`).join('')}</select></label>
@@ -95,19 +121,22 @@ for (const { id, copy, rtl } of locales) {
  </div>
  <div class="workbench">
  <div class="board">
- <div class="caption"><span>${icon('layers')} ${esc(ui.live)}</span><button id="next-project" type="button" aria-label="${esc(copy.nextProject)}" title="${esc(copy.nextProject)}" dir="ltr"><span id="counter" aria-live="polite">01 / 03</span> →</button></div>
+ <div class="caption"><span>${icon('layers')} ${esc(ui.live)}</span><button id="next-project" type="button" aria-label="${esc(copy.nextProject)}" title="${esc(copy.nextProject)}" dir="ltr"><span id="counter" aria-live="polite">01 / ${String(projects.length).padStart(2, '0')}</span> →</button></div>
  <div class="sheet">
  <div class="card" id="card" data-mode="dark">
-   <div class="card-head">${logo}<div><span>${esc(copy.experience)}</span><span>${esc(copy.portfolio)}</span><span>${esc(copy.contact)}</span></div></div>
+   <div class="card-head">${kitLogo}<div><span>${esc(copy.experience)}</span><span>${esc(copy.portfolio)}</span><span>${esc(copy.contact)}</span></div></div>
    <div class="card-body"><div class="identity"><div class="profession" id="position" dir="auto">${esc(copy.role)}</div>
-   <div id="card-name" dir="auto"><span id="first">Alex</span> <span id="last">Vale</span><i></i></div>
-   <span class="place">${icon('pin')}${esc(copy.location)}</span></div>
-   <a href="${preview}portfolio/vertice/" class="work" data-label="${esc(copy.viewProject)}" aria-label="${esc(copy.viewProject)} · Vértice"><img src="${base}/preview/portfolio/vertice.webp" alt="" width="1024" height="512" fetchpriority="high"><span dir="ltr">▲ Vértice</span></a></div>
-   <div class="card-tail" dir="ltr"><span>TypeScript</span><span>React</span><span>Figma</span><span>Node.js</span></div>
+   <div id="card-name" dir="auto"><span id="first">${esc(first)}</span> <span id="last">${esc(last.join(' '))}</span><i></i></div>
+   <span class="place">${icon('globe')}${esc(languages)}</span></div>
+   <a href="${preview}portfolio/${firstProject.slug}/" class="work" data-projects="${esc(JSON.stringify(projects))}" data-label="${esc(copy.viewProject)}" aria-label="${esc(copy.viewProject)} · ${esc(firstProject.title)}"><img src="${base}/preview${esc(firstProject.cover)}" alt="" width="1024" height="512" fetchpriority="high"><span dir="ltr">${esc(firstProject.title)}</span></a></div>
+   <div class="card-tail" dir="ltr">${site.stack
+     .slice(0, 4)
+     .map((item) => `<span>${esc(item.label)}</span>`)
+     .join('')}</div>
  </div></div></div>
  <div class="controls">
  <div class="fields">
- <label>${esc(ui.name)}<input id="person" autocomplete="off" dir="auto" maxlength="44" placeholder="Alex Vale"></label>
+ <label>${esc(ui.name)}<input id="person" autocomplete="off" dir="auto" maxlength="44" placeholder="${esc(site.name)}"></label>
  <label>${esc(ui.role)}<input id="role" dir="auto" autocomplete="off" maxlength="64" placeholder="${esc(copy.role)}"></label>
  </div>
  <div class="tune">

@@ -3,7 +3,7 @@
   "second": "profissional.",
   "description": "Crie um portfólio em 30 idiomas. Edite projetos, escreva posts e ajuste cada cor no editor local. Publique um site estático onde quiser.",
   "create": "Usar template",
-  "preview": "Ver portfólio",
+  "preview": "Ver exemplo",
   "creator": "Template criado por",
   "download": "Salvar configuração",
   "guide": "Depois de criar o repositório, clone-o e rode estes comandos na pasta do projeto. Para manter sua prévia, coloque o arquivo baixado em content/site.json antes de abrir o Studio."

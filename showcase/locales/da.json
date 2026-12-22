@@ -3,7 +3,7 @@
   "second": "portfolio.",
   "description": "Lav en portfolio på 30 sprog. Rediger projekter, skriv indlæg og tilpas farver i dit lokale studie. Udgiv din statiske side hvor du vil.",
   "create": "Brug skabelonen",
-  "preview": "Se portfolio",
+  "preview": "Se eksempel",
   "creator": "Skabelon af",
   "download": "Gem indstillinger",
   "guide": "Opret og klon dit repository. Kør kommandoerne i projektmappen. Gem den hentede fil som content/site.json før du åbner Studio for at beholde indstillingerne."

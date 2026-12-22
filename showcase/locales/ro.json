@@ -3,7 +3,7 @@
   "second": "profesional.",
   "description": "Creează un portofoliu în 30 de limbi. Editează proiecte, scrie articole și ajustează culorile în editorul local. Publică site-ul static oriunde.",
   "create": "Folosește șablonul",
-  "preview": "Vezi portofoliul",
+  "preview": "Vezi exemplul",
   "creator": "Șablon creat de",
   "download": "Salvează setările",
   "guide": "Creează depozitul, clonează-l și execută comenzile în dosarul lui. Pentru a păstra previzualizarea, salvează fișierul descărcat ca content/site.json înainte de a deschide Studio."

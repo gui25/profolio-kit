@@ -3,7 +3,7 @@ import { readFileSync, existsSync, statSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parse, parseFragment, type DefaultTreeAdapterMap as DOM } from 'parse5';
-import type { Locale } from '../src/profile.ts';
+import { isStarter, type Locale } from '../src/profile.ts';
 import { loadSite } from '../src/site/storage.ts';
 import { resolveLocale } from '../src/site/content.ts';
 import { readEntries, entryPath } from '../src/publishing/content.ts';
@@ -27,7 +27,10 @@ const docs = await readEntries();
 const alternates = new Map(all.map(({ id }) => [id, `${origin}/${id}/`]));
 alternates.set('x-default', origin + '/');
 
-function checkMetadata(nodes: DOM['element'][], { id, copy }: Locale) {
+function checkMetadata(nodes: DOM['element'][], locale: Locale) {
+  const { id, copy } = locale;
+  const current = locale.site ?? site;
+  const starter = isStarter(current);
   const tag = (name: string) => nodes.filter((el) => el.tagName === name);
   const meta = (key: string) => {
     const matches = tag('meta').filter(
@@ -36,20 +39,21 @@ function checkMetadata(nodes: DOM['element'][], { id, copy }: Locale) {
     assert.equal(matches.length, 1, key);
     return attr(matches[0], 'content');
   };
-  const seo = site.seo[id];
-  const title = seo.title.trim() || `${site.name} — ${copy.role}`;
+  const seo = current.seo[id];
+  const title = seo.title.trim() || `${current.name} — ${copy.role}`;
   assert.equal(tag('title').length, 1);
   assert.equal(text(tag('title')[0]), title);
   const description = meta('description');
   assert.ok(description);
   if (seo.description.trim()) assert.equal(description, seo.description.trim());
+  else if (starter) assert.equal(description, copy.intro);
   else {
     assert.ok(description.includes(copy.role) && description.includes(copy.location));
-    for (const item of site.stack.slice(0, 3)) assert.ok(description.includes(item.label));
+    for (const item of current.stack.slice(0, 3)) assert.ok(description.includes(item.label));
   }
   assert.equal(meta('og:title'), seo.shareTitle.trim() || title);
   assert.equal(meta('og:description'), seo.shareDescription.trim() || description);
-  assert.equal(meta('og:type'), 'profile');
+  assert.equal(meta('og:type'), starter ? 'website' : 'profile');
   assert.equal(meta('og:image'), origin + (seo.image || '/share.png'));
   if (seo.image) assert.equal(meta('og:image:type'), 'image/webp');
   else {
@@ -80,22 +84,35 @@ function checkMetadata(nodes: DOM['element'][], { id, copy }: Locale) {
   assert.equal(data.length, 1);
   const page = JSON.parse(text(data[0]));
   assert.equal(page['@context'], 'https://schema.org');
-  assert.equal(page['@type'], 'ProfilePage');
+  assert.equal(page['@type'], starter ? 'WebPage' : 'ProfilePage');
   assert.equal(page.inLanguage, id);
   assert.equal(page.url, canonical);
   assert.equal(page.name, title);
   assert.equal(page.description, description);
+  if (starter) {
+    const template = page.mainEntity;
+    assert.equal(template['@type'], 'SoftwareSourceCode');
+    assert.equal(template.name, 'Profolio Kit');
+    assert.equal(template['@id'], origin + '/#template');
+    assert.equal(template.inLanguage, id);
+    assert.equal(template.description, copy.intro);
+    assert.equal(template.worksFor, undefined);
+    return;
+  }
   const person = page.mainEntity;
   assert.equal(person['@type'], 'Person');
   assert.equal(person['@id'], origin + '/#person');
-  assert.equal(person.name, site.name);
+  assert.equal(person.name, current.name);
   assert.equal(person.jobTitle, copy.role);
   assert.equal(person.description, copy.intro);
-  assert.equal(person.worksFor?.name, site.jobs.find((job) => job.end === null)?.company);
-  assert.deepEqual(person.sameAs, site.linkedin ? [site.linkedin] : []);
+  assert.equal(
+    person.worksFor?.name,
+    current.jobs.find((job) => job.start && job.end === null)?.company,
+  );
+  assert.deepEqual(person.sameAs, current.linkedin ? [current.linkedin] : []);
   assert.deepEqual(
     person.knowsLanguage,
-    site.languages.map((l) => l.tag),
+    current.languages.map((l) => l.tag),
   );
 }
 
@@ -106,6 +123,26 @@ test('metadata preserves localized text without turning it into executable marku
   const nodes = elements(parseFragment(metadata(locale, all)));
   assert.equal(nodes.filter((el) => el.tagName === 'script').length, 1);
   checkMetadata(nodes, locale);
+});
+
+test('a personalized portfolio still identifies a person and the current employer', () => {
+  const personalized = structuredClone(site);
+  personalized.name = 'Test Owner';
+  personalized.texts.en.role = 'Design lead';
+  personalized.texts.en.intro = 'I design software.';
+  personalized.seo.en.title = '';
+  personalized.seo.en.description = '';
+  personalized.jobs = [
+    {
+      company: 'Test Company',
+      start: '2026-02',
+      end: null,
+      tech: [],
+      values: { en: { title: 'Lead', summary: 'Product', details: [] } },
+    },
+  ];
+  const locale = resolveLocale(personalized, 'en');
+  checkMetadata(elements(parseFragment(metadata(locale, all))), locale);
 });
 
 test('the root contains complete server-rendered English content', () => {

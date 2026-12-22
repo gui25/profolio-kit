@@ -4,8 +4,8 @@
   "experience": "Doświadczenie",
   "about": "O mnie",
   "contact": "Kontakt",
-  "role": "Programista frontendu",
-  "intro": "Tworzę dostępne narzędzia do planowania projektów i śledzenia postępów.",
+  "role": "Przykładowe portfolio",
+  "intro": "Zobacz, co możesz stworzyć z Profolio Kit. W Studio dodasz projekty, zmienisz wygląd strony i sprawdzisz każdą wersję językową.",
   "contactAction": "Napisz do mnie",
   "cvAction": "Pobierz CV",
   "location": "Zdalnie",
@@ -35,25 +35,21 @@
   "more": "Pokaż szczegóły",
   "less": "Ukryj szczegóły",
   "present": "obecnie",
-  "frontend": "Programista frontendu",
-  "fullstack": "Programista full stack",
   "jobs": [
     {
-      "summary": "Projektuję wspólne komponenty platformy do zarządzania projektami.",
+      "title": "Edytuj swój profil",
+      "summary": "Zastąp te dwa przykłady własnym doświadczeniem zawodowym. Podaj stanowiska, okresy pracy i decyzje podjęte w każdym projekcie.",
       "details": []
     },
     {
-      "summary": "Nowy panel raportów umożliwił zespołom porównywanie wersji obok siebie.",
+      "title": "Opublikuj portfolio",
+      "summary": "Profolio Kit generuje statyczne strony dla każdego języka. Możesz je opublikować w GitHub Pages lub u innego dostawcy hostingu.",
       "details": []
     }
   ],
-  "bio": "Zaczynam od zadania użytkownika. Tworzę prototyp najkrótszej ścieżki i sprawdzam go za pomocą klawiatury oraz czytnika ekranu.",
+  "bio": "Profolio Kit zapisuje profil, projekty i artykuły w Twoim repozytorium. Studio działa na Twoim komputerze. Do sieci trafia tylko gotowa strona.",
   "languages": "Języki używane w pracy",
-  "spoken": ["Angielski", "Hiszpański"],
-  "native": "Ojczysty lub dwujęzyczny",
-  "professional": "Pełna biegłość zawodowa",
   "education": "Wykształcenie",
-  "degrees": ["Informatyka"],
   "skills": "Umiejętności techniczne",
   "conversation": "Porozmawiajmy.",
   "invitation": "Opowiedz mi o projekcie i jego odbiorcach.",

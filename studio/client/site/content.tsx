@@ -294,6 +294,7 @@ function Career() {
             <div class="pair">
               <Field
                 label={t.from}
+                optional={job.end === null}
                 type="month"
                 value={job.start}
                 set={(v) =>
@@ -317,10 +318,12 @@ function Career() {
             </div>
             <Switch
               label={t.current}
-              checked={job.end === null}
+              checked={Boolean(job.start && job.end === null)}
               onChange={(now) =>
                 change((s) => {
-                  s.jobs[i].end = now ? null : new Date().toISOString().slice(0, 7);
+                  const month = new Date().toISOString().slice(0, 7);
+                  if (now && !s.jobs[i].start) s.jobs[i].start = month;
+                  s.jobs[i].end = now ? null : month;
                 })
               }
             />
@@ -575,6 +578,7 @@ function Contact() {
       <Field
         label={t.email}
         type="email"
+        optional
         code
         value={site.email}
         set={(v) =>

@@ -108,11 +108,11 @@ a:hover .art img {
   width: 9cqi;
   height: auto;
 }
-.art-orbe .art-title {
+.art-i18n .art-title {
   font-weight: 460;
   letter-spacing: 0.04em;
 }
-.art-forma .art-title {
+.art-themes .art-title {
   color: #18102e;
 }
 .spotlight .art {
@@ -381,4 +381,38 @@ img.icon,
   .no-player .hero-copy {
     padding-bottom: 3rem;
   }
+}
+
+.art-studio .art-title {
+  position: relative;
+  width: fit-content;
+  margin-inline-start: 6cqi;
+  padding: 1.5cqi 2.4cqi;
+  border: 1px solid #fff9;
+  background: #04132b20;
+  text-shadow: 0 0.25cqi 1.7cqi #051d35a1;
+}
+.art-studio .selection {
+  position: absolute;
+  inset: -0.8cqi;
+  --handle: linear-gradient(white, white);
+  background:
+    var(--handle) top left,
+    var(--handle) top right,
+    var(--handle) bottom left,
+    var(--handle) bottom right;
+  background-repeat: no-repeat;
+  background-size: 1.6cqi 1.6cqi;
+}
+.art-studio .selection svg {
+  position: absolute;
+  width: 5.5cqi;
+  top: 100%;
+  left: 100%;
+  filter: drop-shadow(0 0.4cqi 0.6cqi #001b);
+  translate: 1.5cqi 1cqi;
+  transition: translate 0.35s ease;
+}
+a:is(:hover, :focus-visible) .selection svg {
+  translate: -1.8cqi -1.5cqi;
 }

@@ -3,7 +3,7 @@
   "second": "Portfolio.",
   "description": "Erstelle dein Portfolio in 30 Sprachen. Bearbeite Projekte, Beiträge und Farben im lokalen Studio. Veröffentliche die statische Website, wo du willst.",
   "create": "Vorlage nutzen",
-  "preview": "Portfolio ansehen",
+  "preview": "Beispiel ansehen",
   "creator": "Vorlage von",
   "download": "Einstellungen sichern",
   "guide": "Erstelle und klone dein Repository. Führe die Befehle im Projektordner aus. Für deine Vorschau speichere die heruntergeladene Datei vor dem Start von Studio unter content/site.json."

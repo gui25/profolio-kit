@@ -4,6 +4,8 @@ Use `npm run studio` with Node.js 24. Open the loopback address shown in the ter
 
 ## Edit a profile
 
+The untouched example identifies Profolio Kit as a software template. Set your name to switch to a personal profile, then replace the sample job title, introduction, experience and biography in the languages you use. Add a start month to show a date range. Add an email address or professional link to enable contact actions. The hosted example bar is excluded from portfolio builds.
+
 **Edit site** opens the profile, section order, experience, education, spoken languages, contact links, icons, technology list, example player, interface text and SEO. The interface and content languages are independent. Use the switches to hide sections. The latest visible project is featured beside your introduction.
 
 Choose **Themes** to preview sections in narrow and wide layouts. Each palette has light and dark values. Export a theme before experimenting. Check foregrounds on actual surfaces and photos in addition to the contrast indicator. The default social card is rebuilt from your name, English role and theme. You can replace it or supply a different sharing image for a locale.
@@ -34,7 +36,7 @@ The controlled MDX compiler rejects imports, arbitrary JSX and executable expres
 - **Example** appears until the first published entry in its collection. The interactive player belongs to the project examples.
 - **Published** appears on the next build. Save locally before deploying.
 
-English sample articles demonstrate the fallback for untranslated entries. A fallback keeps the original language and canonical URL. Translated entries get their own metadata. The sitemap lists published originals and their published translations.
+The sample projects and blog posts have English and Brazilian Portuguese versions. Other locales use the English fallback until you add a translation. A fallback keeps the original language and canonical URL. Translated entries get their own metadata. The sitemap lists published originals and their published translations.
 
 ## Translate
 

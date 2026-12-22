@@ -1,0 +1,23 @@
+---
+title: Encontre o próximo botão pelo teclado
+description: Acompanhe o contorno do foco nos controles de idioma e tema do Profolio Kit.
+date: 2026-12-21
+status: sample
+tags: [CSS, Accessibility]
+cover: /covers/button.svg
+---
+
+## Teste o cabeçalho
+
+Use Tab para chegar ao globo no cabeçalho. Pressione Enter para abrir a lista de idiomas e Esc para voltar. O contorno indica qual controle receberá a próxima tecla.
+
+<ButtonLab />
+
+Mude o raio no exemplo. O contorno precisa de espaço fora do botão nos dois extremos. Confira os dois temas, principalmente se o botão estiver perto da borda de um painel.
+
+```css
+button:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 4px;
+}
+```

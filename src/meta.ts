@@ -1,5 +1,5 @@
-import { seoText, languages } from './site/content.ts';
-import { escapeHtml, profile, type Locale } from './profile.ts';
+import { seoText } from './site/content.ts';
+import { escapeHtml, isStarter, profile, type Locale } from './profile.ts';
 import { entryPath, type DocumentEntry } from './publishing/content.ts';
 
 const defaultOrigin = process.env.VERCEL_PROJECT_PRODUCTION_URL
@@ -37,38 +37,48 @@ export function metadata(locale: Locale, locales: Locale[]): string {
   const shareImage = origin + (customImage || '/share.png');
   const { language, region } = new Intl.Locale(id).maximize();
 
-  // All translated pages describe a single person, with a stable identity.
+  // A template preview must never claim to be a real person or have an employer.
+  const starter = isStarter(site);
   const structured = JSON.stringify({
     '@context': 'https://schema.org',
-    '@type': 'ProfilePage',
+    '@type': starter ? 'WebPage' : 'ProfilePage',
     '@id': canonical + '#profile',
     url: canonical,
     name: title,
     description: summary,
     inLanguage: id,
-    mainEntity: {
-      '@type': 'Person',
-      '@id': origin + '/#person',
-      name: site?.name ?? profile.name,
-      url: origin + '/',
-      jobTitle: copy.role,
-      description: copy.intro,
-      worksFor: employer ? { '@type': 'Organization', name: employer } : undefined,
-      sameAs: site ? (site.linkedin ? [site.linkedin] : []) : [profile.linkedin],
-      knowsLanguage: site?.languages.map((l) => l.tag) ?? languages,
-      knowsAbout: site?.stack.map((t) => t.label) ?? [
-        'React',
-        'Next.js',
-        'React Native',
-        'TypeScript',
-        'Storybook',
-        'Jest',
-      ],
-    },
+    mainEntity: starter
+      ? {
+          '@type': 'SoftwareSourceCode',
+          '@id': origin + '/#template',
+          name: profile.name,
+          description: copy.intro,
+          programmingLanguage: 'TypeScript',
+          inLanguage: id,
+        }
+      : {
+          '@type': 'Person',
+          '@id': origin + '/#person',
+          name: site?.name ?? profile.name,
+          url: origin + '/',
+          jobTitle: copy.role,
+          description: copy.intro,
+          worksFor: employer ? { '@type': 'Organization', name: employer } : undefined,
+          sameAs: site ? (site.linkedin ? [site.linkedin] : []) : [profile.linkedin],
+          knowsLanguage: site?.languages.map((l) => l.tag) ?? [],
+          knowsAbout: site?.stack.map((t) => t.label) ?? [
+            'React',
+            'Next.js',
+            'React Native',
+            'TypeScript',
+            'Storybook',
+            'Jest',
+          ],
+        },
   }).replaceAll('<', '\\u003c');
 
   const social = {
-    'og:type': 'profile',
+    'og:type': starter ? 'website' : 'profile',
     'og:site_name': site?.name ?? profile.name,
     'og:title': shareTitle,
     'og:description': shareDescription,

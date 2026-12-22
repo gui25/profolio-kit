@@ -1,27 +1,23 @@
 ---
-title: What a button should tell you
-description: Give each interaction state a job, from the first focus ring to the last click.
-date: 2026-03-14
+title: Find the next button by keyboard
+description: Follow the focus outline through the language and theme controls in Profolio Kit.
+date: 2026-12-21
 status: sample
-tags: [UI, CSS]
+tags: [CSS, Accessibility]
 cover: /covers/button.svg
 ---
 
-## Focus is a location
+## Try the header
 
-When someone tabs through a form, the focus ring answers a simple question. Where will the next keystroke go?
+Use Tab to reach the globe in the header. Press Enter to open the list of languages, then Escape to return. The outline shows which control will receive the next keystroke.
 
 <ButtonLab />
 
-## Leave room for the ring
-
-Give the outline a little space. Check the result on a light panel and a dark one, including at the edge of a scrolling container.
+Change the radius in the example. The outline needs space outside the button at either extreme. Check both themes, especially where the button touches a panel edge.
 
 ```css
 button:focus-visible {
-  outline: 3px solid currentColor;
+  outline: 2px solid var(--hot);
   outline-offset: 4px;
 }
 ```
-
-<Callout>Try the keyboard before adding hover effects. It makes missing states easier to spot.</Callout>

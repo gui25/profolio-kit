@@ -62,6 +62,7 @@
   font-size: 0.97rem;
   font-weight: 540;
 }
+.mail-pair code,
 .mail-pair a {
   display: inline-flex;
   align-items: center;
@@ -70,6 +71,12 @@
   min-height: 3.12rem;
   border-radius: inherit;
   letter-spacing: -0.015em;
+}
+.mail-pair code {
+  background: var(--panel);
+  color: var(--text);
+  font: 0.93rem var(--mono);
+  border: 1px solid var(--line);
 }
 .mail-pair button {
   height: auto;

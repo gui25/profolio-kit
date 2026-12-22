@@ -3,7 +3,7 @@
   "second": "portfoliosi.",
   "description": "Luo portfolio 30 kielellä. Muokkaa projekteja, kirjoita julkaisuja ja säädä värejä paikallisessa editorissa. Julkaise staattinen sivusto missä haluat.",
   "create": "Käytä pohjaa",
-  "preview": "Näytä portfolio",
+  "preview": "Katso esimerkki",
   "creator": "Pohjan tekijä",
   "download": "Tallenna asetukset",
   "guide": "Luo ja kloonaa tietovarasto ja suorita komennot projektikansiossa. Säilytä esikatselun asetukset tallentamalla ladattu tiedosto polkuun content/site.json ennen Studion avaamista."

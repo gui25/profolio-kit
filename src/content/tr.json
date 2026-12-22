@@ -4,8 +4,8 @@
   "experience": "Deneyim",
   "about": "Hakkımda",
   "contact": "İletişim",
-  "role": "Frontend Mühendisi",
-  "intro": "Ekiplerin projelerini planlayıp ilerlemeyi izlemesi için erişilebilir araçlar geliştiriyorum.",
+  "role": "Örnek portföy",
+  "intro": "Profolio Kit ile neler oluşturabileceğinizi keşfedin. Studio’da projelerinizi ekleyin, tasarımı düzenleyin ve her dilde önizleme yapın.",
   "contactAction": "İletişime geçin",
   "cvAction": "CV’yi indir",
   "location": "Uzaktan",
@@ -35,25 +35,21 @@
   "more": "Ayrıntıları göster",
   "less": "Ayrıntıları gizle",
   "present": "Günümüz",
-  "frontend": "Frontend Mühendisi",
-  "fullstack": "Full Stack Mühendisi",
   "jobs": [
     {
-      "summary": "Proje yönetimi platformu için ortak bileşenler tasarlıyorum.",
+      "title": "Profilinizi düzenleyin",
+      "summary": "Bu iki örneğin yerine iş deneyiminizi yazın. Her proje için görevinizi, tarihleri ve aldığınız kararları belirtin.",
       "details": []
     },
     {
-      "summary": "Sürümleri yan yana karşılaştırmak için rapor panelini yeniledim.",
+      "title": "Portföyünüzü yayınlayın",
+      "summary": "Profolio Kit her dil için statik sayfalar oluşturur. Bunları GitHub Pages veya tercih ettiğiniz bir hizmet üzerinden yayınlayın.",
       "details": []
     }
   ],
-  "bio": "Önce kullanıcının görevine odaklanırım. En kısa yolun prototipini çıkarır, klavye ve ekran okuyucuyla test ederim.",
+  "bio": "Profolio Kit profilinizi, projelerinizi ve yazılarınızı kendi deponuzda saklar. Studio bilgisayarınızda çalışır. Yalnızca bitmiş site yayınlanır.",
   "languages": "Çalışma dilleri",
-  "spoken": ["İngilizce", "İspanyolca"],
-  "native": "Ana dil veya eşdeğer düzey",
-  "professional": "Tam profesyonel yetkinlik",
   "education": "Eğitim",
-  "degrees": ["Bilgisayar Bilimi"],
   "skills": "Teknik beceriler",
   "conversation": "Konuşalım.",
   "invitation": "Bana projeden ve hedef kitlesinden bahsedin.",

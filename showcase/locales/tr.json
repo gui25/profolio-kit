@@ -3,7 +3,7 @@
   "second": "portföyün.",
   "description": "30 dilde portföy oluştur. Yerel editörde projeleri düzenle, yazı yaz ve renkleri ayarla. Statik siteni istediğin yerde yayımla.",
   "create": "Şablonu kullan",
-  "preview": "Portföyü görüntüle",
+  "preview": "Örneği gör",
   "creator": "Şablonun yaratıcısı",
   "download": "Ayarları kaydet",
   "guide": "Deponu oluşturup klonla ve bu komutları proje klasöründe çalıştır. Önizlemeyi korumak için Studio’yu açmadan önce indirdiğin dosyayı content/site.json olarak kaydet."

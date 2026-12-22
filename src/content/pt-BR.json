@@ -4,8 +4,8 @@
   "experience": "Experiência",
   "about": "Sobre",
   "contact": "Contato",
-  "role": "Engenheiro Front-end",
-  "intro": "Crio ferramentas acessíveis para equipes planejarem projetos e acompanharem o progresso.",
+  "role": "Portfólio de exemplo",
+  "intro": "Veja o que você pode criar com o Profolio Kit. No Studio, adicione seus projetos, ajuste o visual e confira o resultado em cada idioma.",
   "contactAction": "Entrar em contato",
   "cvAction": "Baixar currículo",
   "location": "Remoto",
@@ -35,25 +35,21 @@
   "more": "Ver detalhes",
   "less": "Ocultar detalhes",
   "present": "Atual",
-  "frontend": "Engenheiro Front-end",
-  "fullstack": "Engenheiro Full Stack",
   "jobs": [
     {
-      "summary": "Desenvolvo componentes compartilhados para uma plataforma de gestão de projetos.",
+      "title": "Edite seu perfil",
+      "summary": "Substitua estes dois exemplos pela sua trajetória. Inclua cargos, períodos e as decisões que você tomou em cada projeto.",
       "details": []
     },
     {
-      "summary": "Refiz o painel de relatórios para as equipes compararem versões lado a lado.",
+      "title": "Publique seu portfólio",
+      "summary": "O Profolio Kit gera páginas estáticas para cada idioma. Publique no GitHub Pages ou na hospedagem de sua escolha.",
       "details": []
     }
   ],
-  "bio": "Começo pela tarefa que a pessoa precisa concluir. Depois, crio um protótipo do caminho mais curto e testo com teclado e leitor de tela.",
+  "bio": "Seu perfil, seus projetos e seus artigos ficam no seu próprio repositório. O Studio roda no seu computador. Só o site pronto vai ao ar.",
   "languages": "Idiomas de trabalho",
-  "spoken": ["Inglês", "Espanhol"],
-  "native": "Nativo ou bilíngue",
-  "professional": "Proficiência profissional plena",
   "education": "Formação",
-  "degrees": ["Ciência da Computação"],
   "skills": "Competências técnicas",
   "conversation": "Vamos conversar?",
   "invitation": "Conte um pouco sobre o projeto e para quem ele é feito.",

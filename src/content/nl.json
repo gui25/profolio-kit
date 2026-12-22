@@ -4,8 +4,8 @@
   "experience": "Ervaring",
   "about": "Over mij",
   "contact": "Contact",
-  "role": "Frontend engineer",
-  "intro": "Ik bouw toegankelijke tools om projecten te plannen en de voortgang te volgen.",
+  "role": "Voorbeeldportfolio",
+  "intro": "Ontdek wat je met Profolio Kit kunt maken. Voeg in Studio je projecten toe, pas het ontwerp aan en bekijk elke taalversie.",
   "contactAction": "Neem contact op",
   "cvAction": "Download cv",
   "location": "Op afstand",
@@ -35,25 +35,21 @@
   "more": "Details tonen",
   "less": "Details verbergen",
   "present": "heden",
-  "frontend": "Frontend engineer",
-  "fullstack": "Fullstack engineer",
   "jobs": [
     {
-      "summary": "Ik ontwerp gedeelde componenten voor een platform voor projectbeheer.",
+      "title": "Bewerk je profiel",
+      "summary": "Vervang deze twee voorbeelden door je eigen werkervaring. Vermeld per project je functie, de periode en de keuzes die je maakte.",
       "details": []
     },
     {
-      "summary": "Ik heb het dashboard vernieuwd zodat teams versies naast elkaar kunnen vergelijken.",
+      "title": "Publiceer je portfolio",
+      "summary": "Profolio Kit maakt voor elke taal statische pagina’s. Publiceer ze op GitHub Pages of bij een andere hostingprovider.",
       "details": []
     }
   ],
-  "bio": "Ik begin bij de taak die iemand wil afronden. Ik maak een prototype van de kortste route en test het met een toetsenbord en schermlezer.",
+  "bio": "Profolio Kit bewaart je profiel, projecten en artikelen in je eigen repository. Studio draait op je computer. Alleen de voltooide site komt online.",
   "languages": "Werktalen",
-  "spoken": ["Engels", "Spaans"],
-  "native": "Moedertaal of tweetalig",
-  "professional": "Volledige professionele beheersing",
   "education": "Opleiding",
-  "degrees": ["Informatica"],
   "skills": "Technische vaardigheden",
   "conversation": "Laten we kennismaken.",
   "invitation": "Vertel me over het project en voor wie het bedoeld is.",

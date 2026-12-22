@@ -113,7 +113,7 @@ header .logo:not(.personal-logo) {
   .gallery,
   #blog,
   .cursor,
-  .preview-return,
+  .contact:has([data-setup]),
   .contact .echo,
   .contact button,
   .contact p,

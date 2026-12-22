@@ -4,8 +4,8 @@
   "experience": "Experiență",
   "about": "Despre mine",
   "contact": "Contact",
-  "role": "Inginer frontend",
-  "intro": "Creez instrumente accesibile pentru planificarea și urmărirea proiectelor.",
+  "role": "Portofoliu demonstrativ",
+  "intro": "Descoperă ce poți crea cu Profolio Kit. În Studio poți adăuga proiecte, ajusta designul și verifica fiecare versiune lingvistică.",
   "contactAction": "Scrie-mi",
   "cvAction": "Descarcă CV-ul",
   "location": "La distanță",
@@ -35,25 +35,21 @@
   "more": "Arată detaliile",
   "less": "Ascunde detaliile",
   "present": "prezent",
-  "frontend": "Inginer frontend",
-  "fullstack": "Inginer full stack",
   "jobs": [
     {
-      "summary": "Proiectez componente comune pentru o platformă de gestionare a proiectelor.",
+      "title": "Editează profilul",
+      "summary": "Înlocuiește aceste două exemple cu experiența ta. Adaugă funcțiile, perioadele și deciziile luate în fiecare proiect.",
       "details": []
     },
     {
-      "summary": "Am refăcut panoul de rapoarte pentru a compara versiunile alăturat.",
+      "title": "Publică portofoliul",
+      "summary": "Profolio Kit generează pagini statice pentru fiecare limbă. Publică-le pe GitHub Pages sau la furnizorul preferat.",
       "details": []
     }
   ],
-  "bio": "Încep cu sarcina utilizatorului. Creez un prototip al celui mai scurt traseu și îl testez cu tastatura și un cititor de ecran.",
+  "bio": "Profolio Kit păstrează profilul, proiectele și articolele în depozitul tău de cod. Studio rulează pe calculatorul tău. Doar site-ul final ajunge online.",
   "languages": "Limbi de lucru",
-  "spoken": ["Engleză", "Spaniolă"],
-  "native": "Nivel nativ sau bilingv",
-  "professional": "Competență profesională deplină",
   "education": "Educație",
-  "degrees": ["Informatică"],
   "skills": "Competențe tehnice",
   "conversation": "Hai să vorbim.",
   "invitation": "Spune-mi despre proiect și cui i se adresează.",
