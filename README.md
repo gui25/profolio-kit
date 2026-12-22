@@ -1,8 +1,8 @@
+# Profolio Kit
+
 <p align="center">
   <a href="https://profolio-kit.vercel.app/"><img src="docs/cover.svg" width="100%" alt="Profolio Kit. Your professional portfolio with a local visual editor and 30 languages."></a>
 </p>
-
-<h1 align="center">Profolio Kit</h1>
 
 <p align="center">
   Build a portfolio, résumé and MDX blog in 30 languages. Edit visually and publish a static site.
