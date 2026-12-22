@@ -2,12 +2,23 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
+import { isStarter } from '../src/profile.ts';
 import { origin } from '../src/meta.ts';
 import { readLocales } from '../src/locales.ts';
 import { readEntries, selectEntries } from '../src/publishing/content.ts';
 import { loadSite, siteFiles } from '../src/site/storage.ts';
 
+const designerFiles = [
+  'index.html',
+  'app.js',
+  'state.js',
+  'publish.js',
+  'render.js',
+  'sync.js',
+  'style.css',
+];
 const publicRoot = new Set([
+  ...designerFiles.map((name) => 'designer/' + name),
   'index.html',
   'app.js',
   'listing.js',
@@ -86,4 +97,14 @@ test('Pages contains only visitor assets, published media and public routes', as
     (await readFile('dist/robots.txt', 'utf8')).includes('Sitemap: ' + origin + '/sitemap.xml'),
   );
   assert.ok((await readFile('dist/index.html', 'utf8')).includes(origin + '/en/'));
+});
+
+test('the browser Studio ships only static assets and is linked only on starter profiles', async () => {
+  assert.deepEqual((await readdir('dist/designer')).sort(), [...designerFiles].sort());
+  const { site } = await loadSite();
+  for (const { id } of readLocales()) {
+    const home = await readFile('dist/' + id + '/index.html', 'utf8');
+    assert.equal(home.includes('href="/designer/?lang=' + id + '"'), isStarter(site), id);
+    assert.doesNotMatch(home, /(?:src|href)="\/designer\/[^"]+\.(?:js|css)"/);
+  }
 });

@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { isGuide } from '../src/workshops/catalog.ts';
 import { renderWorkshop } from '../src/workshops/render.ts';
@@ -14,6 +18,23 @@ import { buildWaveforms } from './waveforms.ts';
 import { fileKey, readEntries, selectEntries } from '../src/publishing/content.ts';
 import { renderMdx } from '../src/publishing/mdx.ts';
 
+// Opt-in for existing template clones. Only the public store identifier is needed.
+// The editor and write-capable Function stay in their own protected deployment.
+if (process.env.PROFOLIO_PUBLIC_STORE_ID) {
+  const dir = await mkdtemp(join(tmpdir(), 'profolio-public-'));
+  try {
+    execFileSync(process.execPath, ['sync/package-site.mjs', dir]);
+    execFileSync(process.execPath, ['build.js'], {
+      cwd: dir,
+      env: { VERCEL_ENV: 'production', PUBLIC_STORE_NAME: process.env.PROFOLIO_PUBLIC_STORE_ID },
+    });
+    await rm('dist', { recursive: true, force: true });
+    await cp(join(dir, 'public'), 'dist', { recursive: true });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+  process.exit(0);
+}
 const common = { bundle: true, minify: true, legalComments: 'none', target: 'es2022' } as const;
 const { site } = await loadSite();
 const locales = Object.keys(site.texts).map((id) => resolveLocale(site, id));
@@ -40,6 +61,19 @@ for (const entry of visible) {
 }
 await rm('dist', { recursive: true, force: true });
 await cp('static', 'dist', { recursive: true });
+// The browser-only designer has no server routes. Keep tests and private data out of dist.
+await mkdir('dist/designer', { recursive: true });
+for (const file of [
+  'index.html',
+  'app.js',
+  'state.js',
+  'publish.js',
+  'render.js',
+  'sync.js',
+  'style.css',
+]) {
+  await copyFile('designer/' + file, 'dist/designer/' + file);
+}
 await buildBrand(site);
 await writeFile('dist/.nojekyll', '\n');
 // Never publish media referenced exclusively by drafts or deleted pages.

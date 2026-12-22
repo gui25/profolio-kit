@@ -35,7 +35,7 @@ export async function stagePortfolio(url: string, demo?: (html: string, base: st
           /\b(href|src|data-root)="\/(?!\/)/g,
           (_, attr: string) => attr + '="' + prefix + '/',
         );
-      if (demo)
+      if (demo && path !== 'designer/index.html')
         data = demo(
           data.replace(
             '<head>',

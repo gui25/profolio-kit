@@ -10,6 +10,7 @@
 
 <p align="center">
   <strong><a href="https://profolio-kit.vercel.app/">View live demo</a></strong> ·
+  <a href="https://profolio-kit.vercel.app/designer/">Open browser Studio</a> ·
   <a href="https://gui25.github.io/profolio-kit/">Try your name and colors</a> ·
   <strong><a href="https://github.com/gui25/profolio-kit/generate">Use this template</a></strong>
 </p>
@@ -25,14 +26,29 @@
 
 Choose a Git account and name your new repository. Vercel copies the template and deploys the **public website** from the repository root. The first build needs no API keys or database. Already have a copy? [Import that repository](docs/deployment.md#vercel) to keep your edits.
 
-The example introduces Profolio Kit itself. Your visitors receive static HTML for each page. Studio runs separately, so the public site has no admin routes.
+The example introduces Profolio Kit itself. Its **Studio ↗** button opens a static browser editor at `/designer/`. The button disappears when you replace the sample name in your full portfolio. Browser Studio has no write access to your deployed site.
 
-| How you want to edit | Where your changes go                  | Get started                                      |
-| -------------------- | -------------------------------------- | ------------------------------------------------ |
-| On your computer     | JSON, MDX and media files in your copy | [Run Studio locally](#run-studio-locally)        |
-| Online with GitHub   | A draft branch in a private repository | [Configure private Studio](docs/cloud-studio.md) |
+| How you want to edit                     | Where your changes go                        | Get started                                      |
+| ---------------------------------------- | -------------------------------------------- | ------------------------------------------------ |
+| Build a standalone page in your browser  | Local browser storage and downloadable files | [Use browser Studio](#use-browser-studio)        |
+| Sync multilingual profiles and a blog    | Protected Preview and two Vercel Blob stores | [Configure synced Studio](sync/README.md)        |
+| Edit the full portfolio on your computer | JSON, MDX and media files in your copy       | [Run Studio locally](#run-studio-locally)        |
+| Edit the full portfolio through GitHub   | A draft branch in a private repository       | [Configure private Studio](docs/cloud-studio.md) |
 
-**Planning to edit online?** Choose a private repository under your personal GitHub account from the start. Online editing requires a second Vercel project with deployment protection and your own GitHub App. The deploy button creates only the website.
+## Sync with Vercel
+
+For private autosave across devices, use [synced Studio setup](sync/SETUP.md). Sign in with the Vercel CLI, then run `npm run studio:setup -- my-portfolio team_REPLACE_ME --apply` in your copy. Omit `--apply` for an offline check. This creates a dedicated Hobby project, two Blob stores, a protected editor and a static public site. No GitHub App is needed.
+
+Edit profiles and projects in up to 30 languages. Each blog article starts as a private draft. Mark it for publication and choose **Save and publish on Vercel**. The [migration and deployment guide](sync/README.md) covers existing copies and how to point an existing static deployment at the published site.
+
+## Use browser Studio
+
+1. [Open Studio](https://profolio-kit.vercel.app/designer/) or select **Studio ↗** in the starter. No install, account, API key, database or second project is needed to edit. The editor interface is available in English and Portuguese. Choose from 30 languages for the page labels and supply your own text.
+2. Edit the page and preview your changes. One draft is saved per site origin in this browser. Save a backup before starting another page. Clearing site data, changing domains or switching devices can leave you without your draft. Keep your **JSON backup** private. It restores your browser draft and is separate from the full template’s `site.json`.
+3. Export the **public ZIP**. By default it contains a standalone `index.html`. Review it before publishing. Keep your backup separate.
+4. For a new site without Git, drop the ZIP on [Vercel Drop](https://vercel.com/drop). For updates, sign in and drop the updated files on the **existing project** in the Vercel dashboard. [This update path requires a project without a Git connection](https://vercel.com/changelog/vercel-drop). Starting again on the Drop page creates a new project.
+
+Select **Include Studio** to also publish the static editor and a public copy of the page data. Open `/designer/` on that domain from any device to start from the published version. Studio checks the published copy on focus, reconnect and every minute while visible. A clean copy follows new publications automatically. If the browser has unpublished changes, Studio keeps them and offers a comparison in **Files**. Back up your draft before choosing **Load published version**. **Keep this draft** preserves your edits locally. Private drafts do not leave the browser. Anyone can edit a local copy. Publishing changes requires access to the Vercel project. Neither ZIP includes private draft history, the full template’s multilingual routes or its MDX blog. Browser Studio cannot push to Git or change a live deployment. To customize the complete site created by the Deploy button, use local Studio or the optional private Studio. Private Studio requires a private repository under your personal GitHub account, a separate protected Vercel project and your own GitHub App.
 
 ## Run Studio locally
 
@@ -55,16 +71,16 @@ Review your content in each language. Local saves write to `content/`. When you 
 
 All six guides have localized controls and summaries in 30 languages. The full walkthroughs are in English and Brazilian Portuguese. Playground controls load only on the bundled sample pages.
 
-## What you can make
+## Full portfolio features
 
-| Area                    | How it works                                                                                                                                                               |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Professional profile    | Reorder sections, add roles, list tools, change icons and feature your latest project.                                                                                     |
-| Résumé                  | Print the localized profile or attach a custom PDF for each language.                                                                                                      |
-| Portfolio and blog      | Create entries with the block editor or write MDX. The first published entry replaces that collection’s examples.                                                          |
-| Design                  | Start with eight palettes. Edit light and dark tokens, contrast, spacing, radius, type scale and page width.                                                               |
-| International audiences | 30 localized profiles, Studio interfaces and demo pages, including right-to-left layouts. Translate content on your device where supported, then refine individual fields. |
-| Search and sharing      | Static HTML, canonical URLs, alternate languages, JSON-LD, sitemap, social cards and custom metadata.                                                                      |
+| Area                    | How it works                                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Professional profile    | Reorder sections, add roles, list tools, change icons and feature your latest project.                                                                                           |
+| Résumé                  | Print the localized profile or attach a custom PDF for each language.                                                                                                            |
+| Portfolio and blog      | Create entries with the block editor or write MDX. The first published entry replaces that collection’s examples.                                                                |
+| Design                  | Start with eight palettes. Edit light and dark tokens, contrast, spacing, radius, type scale and page width.                                                                     |
+| International audiences | 30 localized profiles, local Studio interfaces and demo pages, including right-to-left layouts. Translate content on your device where supported, then refine individual fields. |
+| Search and sharing      | Static HTML, canonical URLs, alternate languages, JSON-LD, sitemap, social cards and custom metadata.                                                                            |
 
 The [Studio guide](docs/studio.md) covers translation, keyboard controls, reusable components and backups. The [deployment guide](docs/deployment.md) covers hosting, custom domains and project paths.
 
@@ -85,6 +101,7 @@ Preview the finished portfolio at [localhost](http://127.0.0.1:4174/). Commit yo
 | ------------------------------------- | ------------------------------------------------------------------------------ |
 | [content](content/)                   | MDX entries, saved profile and uploaded media                                  |
 | [src](src/)                           | Typed HTML rendering, localized copy, themes and small browser enhancements    |
+| [designer](designer/)                 | Browser-only editor, local drafts and standalone page export                   |
 | [studio](studio/)                     | Shared editor, local HTTP server, validation, history and translation adapters |
 | [apps/studio](apps/studio/)           | Protected Studio, GitHub authorization and draft workspace                     |
 | [packages/storage](packages/storage/) | Workspace and revision contracts                                               |

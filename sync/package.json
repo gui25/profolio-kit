@@ -1,0 +1,11 @@
+{
+  "name": "profolio-sync",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vercel/blob": "^2.4.0"
+  },
+  "scripts": {
+    "build": "node build.js"
+  }
+}
