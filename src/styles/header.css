@@ -22,6 +22,7 @@ header {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
+  min-width: 2.75rem;
   width: fit-content;
 }
 .logo {
@@ -33,6 +34,7 @@ header {
   gap: clamp(2rem, 3.2vw, 3.05rem);
 }
 nav a {
+  min-width: 24px;
   position: relative;
   display: block;
   color: var(--muted);
@@ -66,6 +68,7 @@ nav a[aria-current]::before {
   margin-inline-end: -0.65rem;
 }
 .locale-button {
+  min-height: 2.75rem;
   border-radius: 0.5rem;
   gap: 0.5rem;
   padding: 0.55rem 0.6rem;

@@ -40,7 +40,7 @@ const registry = {
   ButtonLab: () => lab('button', 'border-radius', 0, 40, 14, 1, 'px'),
   MotionLab: () => lab('motion', 'duration', 100, 1800, 600, 50, 'ms'),
   Callout: ({ children }: { children?: ComponentChildren }) =>
-    h('aside', { class: 'callout' }, children),
+    h('div', { class: 'callout', role: 'note' }, children),
 };
 const components = {
   ...registry,

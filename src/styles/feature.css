@@ -31,6 +31,12 @@
   font: 0.81rem/1.5 var(--mono);
   overflow-wrap: anywhere;
 }
+.hero-project .arrow {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.15em;
+}
 .hero-project > div:last-child span:last-child {
   color: var(--text);
   font:

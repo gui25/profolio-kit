@@ -16,9 +16,12 @@ function progress() {
 addEventListener('scroll', progress, { passive: true });
 new ResizeObserver(progress).observe(document.body);
 progress();
+for (const code of article.querySelectorAll('code')) code.translate = false;
 for (const block of article.querySelectorAll('pre')) {
+  block.tabIndex = 0;
   const button = document.createElement('button');
   button.textContent = article.dataset.copyLabel!;
+  button.setAttribute('aria-live', 'polite');
   const content = get('code', block);
   const bar = document.createElement('div');
   bar.className = 'code-bar';

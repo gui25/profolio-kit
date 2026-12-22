@@ -6,6 +6,8 @@ dialog {
   background: var(--panel);
   padding: 0;
   max-height: 86dvh;
+  overscroll-behavior: contain;
+  scroll-padding-block: 0.5rem;
   max-width: calc(100% - 2rem);
   border: 1px solid var(--outline);
   border-radius: 1.15rem;
@@ -35,6 +37,7 @@ dialog[open] {
   margin-bottom: 1.5rem;
 }
 .modal-heading h2 {
+  overflow-wrap: anywhere;
   font-size: 1.7rem;
   letter-spacing: -0.032em;
 }
@@ -47,7 +50,7 @@ dialog[open] {
 }
 .language-list {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.24rem;
 }
 .language-list a {
@@ -56,6 +59,7 @@ dialog[open] {
   justify-content: space-between;
   font-size: 0.98rem;
   line-height: 1.45;
+  overflow-wrap: anywhere;
   border-radius: 0.4rem;
   padding: 0.58rem 0.78rem;
 }
@@ -78,6 +82,7 @@ dialog[open] {
 }
 #navigation nav a {
   font-size: 1.15rem;
+  overflow-wrap: anywhere;
   padding-block: 0.88rem;
 }
 #reach {

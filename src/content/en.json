@@ -5,7 +5,7 @@
   "about": "About",
   "contact": "Contact",
   "role": "Example portfolio",
-  "intro": "This sample shows what you can build with Profolio Kit. Open Studio to add your own work, edit the design and preview each language.",
+  "intro": "Explore a sample portfolio, then make it yours. Use Studio to add projects, write posts and preview your résumé in 30 languages.",
   "contactAction": "Get in touch",
   "cvAction": "Download CV",
   "location": "Remote",
@@ -52,7 +52,7 @@
       "details": []
     }
   ],
-  "bio": "Profolio Kit keeps your profile, projects and posts in your own repository. Studio runs on your computer. Only the finished site goes online.",
+  "bio": "Profolio Kit keeps your profile, projects and posts in your own repository. Edit in Studio on your computer or in a private deployment on Vercel. Visitors see only the published site.",
   "languages": "Working languages",
   "education": "Education",
   "skills": "Technical skills",

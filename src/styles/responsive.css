@@ -266,7 +266,7 @@
     background: linear-gradient(180deg, transparent, var(--accent) 60%);
   }
   .language-list {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .language-list a {
     padding: 0.77rem 0.66rem;
@@ -480,11 +480,28 @@ button[data-copy]:hover::after {
   width: max-content;
   white-space: normal;
 }
-@media (pointer: coarse) {
-  details summary {
-    min-height: 2.75rem;
+@media (max-width: 795px), (any-pointer: coarse) {
+  .brand,
+  .locale-button,
+  details summary,
+  .language-list a,
+  .wide-nav a,
+  .footer-inner a,
+  .code-tag,
+  .demo-tools button {
+    min-height: 44px;
   }
-  .language-list a {
-    min-height: 2.75rem;
+  .brand,
+  .footer-inner a,
+  details summary,
+  .demo-tools button,
+  button[data-copy] {
+    min-width: 44px;
+  }
+  .wide-nav a {
+    min-width: 44px;
+    justify-content: center;
+    display: flex;
+    align-items: center;
   }
 }

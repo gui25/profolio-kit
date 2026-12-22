@@ -52,7 +52,7 @@
       "details": []
     }
   ],
-  "bio": "Profolio Kit은 프로필, 프로젝트, 글을 개인 저장소에 보관합니다. Studio는 내 컴퓨터에서 실행되며 완성된 사이트만 공개됩니다.",
+  "bio": "Profolio Kit은 프로필, 프로젝트, 글을 개인 저장소에 보관합니다. 내 컴퓨터나 Vercel의 비공개 환경에서 Studio로 편집하세요. 방문자에게는 게시한 사이트만 표시됩니다.",
   "languages": "업무 언어",
   "education": "학력",
   "skills": "보유 기술",

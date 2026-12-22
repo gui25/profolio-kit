@@ -99,11 +99,14 @@ export const iconChoices: Record<string, string> = {
   ...paths,
   ...Object.fromEntries(Object.entries(alternatives).map(([k, v]) => [k, '<path d="' + v + '"/>'])),
 };
-export function icon(name: IconName, overrides?: Record<string, string>) {
+export function icon(
+  name: IconName | keyof typeof alternatives,
+  overrides?: Record<string, string>,
+) {
   const key = overrides?.[name] || name;
   if (key.startsWith('/media/'))
     return '<img src="' + esc(key) + '" alt="" aria-hidden="true" class="icon ' + name + '">';
-  const shape = Object.hasOwn(iconChoices, key) ? iconChoices[key] : paths[name];
+  const shape = Object.hasOwn(iconChoices, key) ? iconChoices[key] : iconChoices[name];
   return `<svg class="icon ${name}" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
 }
 

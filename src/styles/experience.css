@@ -45,6 +45,8 @@ h2 {
   display: flex;
   align-items: center;
   gap: 1.02rem;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   font-size: clamp(2.15rem, 3vw, 2.7rem);
   font-weight: 615;
   line-height: 1.18;
@@ -138,6 +140,7 @@ h2 .icon {
 }
 .description {
   position: relative;
+  overflow-wrap: anywhere;
 }
 .description :is(h3, h4),
 .credentials h3 {

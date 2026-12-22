@@ -63,21 +63,24 @@ function updateNavigation() {
 function mountClock() {
   const clock = document.querySelector<HTMLTimeElement>('#local-time');
   if (!clock) return;
-  const format = new Intl.DateTimeFormat('en-GB', {
+  const timeZone = clock.dataset.zone || 'UTC';
+  const format = new Intl.DateTimeFormat(document.documentElement.lang, {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone,
+    timeZoneName: 'short',
+  });
+  // The datetime attribute always needs Latin digits and 24-hour notation.
+  const machine = new Intl.DateTimeFormat('en-GB', {
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
-    timeZone: clock.dataset.zone || 'UTC',
-    timeZoneName: 'short',
+    timeZone,
   });
   const refresh = () => {
-    const time = format
-      .formatToParts(Date.now())
-      .filter((p) => p.type === 'hour' || p.type === 'minute')
-      .map((p) => p.value)
-      .join(':');
-    clock.dateTime = time;
-    clock.textContent = format.format(Date.now());
+    const now = Date.now();
+    clock.dateTime = machine.format(now);
+    clock.textContent = format.format(now);
     setTimeout(refresh, 60000 - (Date.now() % 60000) + 50);
   };
   refresh();

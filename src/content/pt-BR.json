@@ -5,7 +5,7 @@
   "about": "Sobre",
   "contact": "Contato",
   "role": "Portfólio de exemplo",
-  "intro": "Veja o que você pode criar com o Profolio Kit. No Studio, adicione seus projetos, ajuste o visual e confira o resultado em cada idioma.",
+  "intro": "Explore o portfólio de exemplo e crie o seu. No Studio, adicione projetos, escreva artigos e confira seu currículo em 30 idiomas.",
   "contactAction": "Entrar em contato",
   "cvAction": "Baixar currículo",
   "location": "Remoto",
@@ -52,7 +52,7 @@
       "details": []
     }
   ],
-  "bio": "Seu perfil, seus projetos e seus artigos ficam no seu próprio repositório. O Studio roda no seu computador. Só o site pronto vai ao ar.",
+  "bio": "Seu perfil, seus projetos e seus artigos ficam no seu próprio repositório. Você pode editar no Studio pelo computador ou em um ambiente privado na Vercel. Os visitantes veem apenas o site publicado.",
   "languages": "Idiomas de trabalho",
   "education": "Formação",
   "skills": "Competências técnicas",

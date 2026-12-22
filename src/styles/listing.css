@@ -73,7 +73,7 @@
 .list-filter label {
   color: var(--text);
   font: inherit;
-  font-size: 1rem;
+  font-size: max(1rem, 16px);
   background: var(--subtle);
   border: 1px solid var(--outline);
   border-radius: var(--radius);

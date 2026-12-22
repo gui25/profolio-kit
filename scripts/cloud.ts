@@ -46,7 +46,7 @@ await json(join(fn, '.vc-config.json'), {
 });
 await cp('docs/cloud-studio.md', join(assets, 'guide.txt'));
 await cp('src/content', join(fn, 'content'), { recursive: true });
-// Keep native Sharp bindings external. Resolve from their actual package parent for pnpm and npm.
+// Keep native Sharp bindings external. Resolve from their actual package parent for workspace installs.
 const native = createRequire(import.meta.url);
 const sharp = native.resolve('sharp');
 const nativeRequire = createRequire(sharp);

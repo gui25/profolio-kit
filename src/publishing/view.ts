@@ -21,7 +21,7 @@ export function cover(entry: ListedEntry, lazy = true) {
   const branded =
     entry.status === 'sample' && entry.kind === 'portfolio' && Object.hasOwn(symbols, entry.slug);
   return `<div class="art ${branded ? 'art-' + entry.slug : ''}" dir="ltr" aria-hidden="true">
- ${entry.cover ? `<img width="1024" height="512" loading="${lazy ? 'lazy' : 'eager'}" alt="" src="${esc(entry.cover)}" decoding="async">` : ''}
+ ${entry.cover ? `<img width="1024" height="512" ${lazy ? 'loading="lazy"' : 'loading="eager" fetchpriority="high"'} alt="" src="${esc(entry.cover)}" decoding="async">` : ''}
  ${branded || !entry.cover ? `<span class="art-title">${branded ? mark(entry.slug) : ''}${esc(entry.title)}${branded && entry.slug === 'studio' ? selection : ''}</span>` : ''}</div>`;
 }
 export function byline({ id, copy: t }: Locale, entry: ListedEntry) {

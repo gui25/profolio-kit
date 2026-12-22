@@ -52,7 +52,7 @@
       "details": []
     }
   ],
-  "bio": "Profolio Kit zapisuje profil, projekty i artykuły w Twoim repozytorium. Studio działa na Twoim komputerze. Do sieci trafia tylko gotowa strona.",
+  "bio": "Profolio Kit zapisuje profil, projekty i artykuły w Twoim repozytorium. Edytuj treści w Studio na swoim komputerze lub w prywatnym środowisku na Vercel. Odwiedzający widzą tylko opublikowaną stronę.",
   "languages": "Języki używane w pracy",
   "education": "Wykształcenie",
   "skills": "Umiejętności techniczne",

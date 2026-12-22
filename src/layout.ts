@@ -54,7 +54,7 @@ function header(context: PageContext) {
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
    <header><div class="wrap header-inner">
     <a class="brand" href="${detail || collection ? `/${id}/` : '#home'}" aria-label="${esc(site.name)} · ${esc(t.home)}">${site.logo ? '<img class="logo personal-logo" src="' + esc(site.logo) + '" alt="">' : isStarter(site) ? kitLogo : logo}</a>
-    <nav class="wide-nav" aria-label="${esc(t.navigation)}">${nav(context)}</nav>
+    <nav class="wide-nav" aria-label="${esc(site.name)} · ${esc(t.navigation)}">${nav(context)}</nav>
     <div class="utilities">
      <button class="locale-button" data-dialog="languages" aria-haspopup="dialog" aria-label="${esc(t.languageMenu)}, ${esc(t.language)}">${icon('globe', site.icons)}<span dir="ltr">${id.slice(0, 2).toUpperCase()}</span>${icon('chevron', site.icons)}</button>
      <span class="divider"></span>
@@ -74,7 +74,7 @@ function cv({ id, copy: t, site }: PageContext['locale']) {
 
 function hero(locale: PageContext['locale'], featured?: DocumentEntry) {
   const { copy: t, site } = locale;
-  const [first, ...last] = site.name.trim().split(/\s+/u);
+  const [first, ...last] = isStarter(site) ? [site.name] : site.name.trim().split(/\s+/u);
   const project = site.hidden.includes('portfolio') ? undefined : featured;
   const primary = hasContact(site)
     ? `<a href="${site.hidden.includes('contact') ? (site.email ? 'mailto:' + esc(site.email) : esc(site.linkedin)) : '#contact'}" class="button primary" data-dialog="reach" aria-haspopup="dialog">${icon(site.email ? 'email' : 'linkedin', site.icons)}<span class="regular-cta">${esc(t.contactAction)}</span> <span class="short-cta">${esc(t.contact)}</span></a>`
@@ -85,7 +85,7 @@ function hero(locale: PageContext['locale'], featured?: DocumentEntry) {
     <div class="wrap hero-inner${project ? '' : ' no-player'}">
      <div class="hero-copy">
       <p class="eyebrow">${icon('terminal', site.icons)}<span>${esc(t.role)}</span></p>
-      <h1 id="name" dir="auto">${esc(first)}${last.length ? ' <br>' + esc(last.join(' ')) : ''}<span class="cursor" aria-hidden="true"></span></h1>
+      <h1 id="name" dir="auto" translate="no">${esc(first)}${last.length ? ' <br>' + esc(last.join(' ')) : ''}<span class="cursor" aria-hidden="true"></span></h1>
       <p class="intro">${esc(t.intro)}</p>
       <div class="actions">
        ${primary}
@@ -95,16 +95,16 @@ function hero(locale: PageContext['locale'], featured?: DocumentEntry) {
        ${
          isStarter(site)
            ? `<span>${icon('globe', site.icons)}${esc(exampleGuide(locale.id).languages)}</span><span class="divider"></span>
-       <span dir="ltr">${icon('code', site.icons)}MIT</span>`
+       <span dir="ltr" translate="no">${icon('code', site.icons)}MIT</span>`
            : `<span>${icon('pin', site.icons)}${esc(t.location)}</span><span class="divider"></span>
        <span dir="ltr" title="${esc(t.timeLabel)}">${icon('clock', site.icons)}<span class="sr-only">${esc(t.timeLabel)}</span><time id="local-time" data-zone="${esc(site.timezone)}" datetime="00:00">${esc(site.timezone)}</time></span>`
        }
       </div>
      </div>
-     ${project ? `<a class="hero-project" href="${entryPath(locale.id, project)}">${cover(project, false)}<div><span>${esc(t.portfolio)} &nbsp; / &nbsp; <bdi>${esc(project.title)}</bdi></span><span>${esc(t.viewProject)} ↗</span></div></a>` : ''}
+     ${project ? `<a class="hero-project" href="${entryPath(locale.id, project)}">${cover(project, false)}<div><span>${esc(t.portfolio)} &nbsp; / &nbsp; <bdi>${esc(project.title)}</bdi></span><span>${esc(t.viewProject)} ${icon('arrow', site.icons)}</span></div></a>` : ''}
     </div>
    </section>
-   ${site.hidden.includes('stack') || !site.stack.length ? '' : `<div class="tech-strip" id="tech"><ul class="wrap technologies" aria-label="${esc(t.technologies)}" dir="ltr">${technologyList(site.stack)}</ul></div>`}`;
+   ${site.hidden.includes('stack') || !site.stack.length ? '' : `<div class="tech-strip" id="tech"><ul class="wrap technologies" translate="no" aria-label="${esc(t.technologies)}" dir="ltr">${technologyList(site.stack)}</ul></div>`}`;
 }
 
 function jobs(locale: PageContext['locale'], full = false) {
@@ -136,7 +136,7 @@ function jobs(locale: PageContext['locale'], full = false) {
         <summary><span class="when-closed">${esc(t.more)}</span><span class="when-open">${esc(t.less)}</span><span class="sr-only"> · ${esc(work.company)}</span>${icon('plus', site.icons)}</summary>
         <div class="job-details">
          <ul>${details.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
-         <p class="job-stack" dir="ltr">${work.tech.map(esc).join(' · ')}</p>
+         <p class="job-stack" dir="ltr" translate="no">${work.tech.map(esc).join(' · ')}</p>
         </div>
        </details>`
            : ''
@@ -171,10 +171,10 @@ function about({ site, id, copy: t }: PageContext['locale']) {
        <div class="credentials">
         ${
           isStarter(site) && !languages && !education
-            ? `<h3>Profolio Kit</h3><dl>
+            ? `<h3 translate="no">Profolio Kit</h3><dl>
           <div><dt>${esc(t.portfolio)} + ${esc(t.blog)}</dt><dd dir="ltr">MDX</dd></div>
           <div><dt>SEO</dt><dd dir="ltr">HTML + JSON-LD</dd></div>
-          <div><dt>Studio</dt><dd dir="ltr">localhost</dd></div>
+          <div><dt translate="no">Studio</dt><dd dir="ltr" translate="no">localhost · Vercel</dd></div>
         </dl>`
             : ''
         }
@@ -202,7 +202,7 @@ function contactLinks({ site, id, copy: t }: PageContext['locale']) {
 export function setupCommand(locale: PageContext['locale']) {
   const { copy: t } = locale;
   return `<div class="setup-command">
-     <code dir="ltr"><span aria-hidden="true">$</span><bdi>npm run studio</bdi></code>
+     <code dir="ltr" translate="no"><span aria-hidden="true">$</span><bdi>npm run studio</bdi></code>
      <button type="button" class="icon-button" data-copy="npm run studio" data-success="${esc(t.codeCopied)}" aria-label="${esc(t.copyCode)}">${icon('copy', locale.site.icons)}${icon('check', locale.site.icons)}</button>
      </div>`;
 }
@@ -227,7 +227,7 @@ function contact(locale: PageContext['locale']) {
 
 function footer({ copy: t, site }: PageContext['locale']) {
   return `<footer><div class="wrap footer-inner">
-    <span dir="ltr">© ${esc(site.name)}</span>
+    <span dir="ltr" translate="no">© ${esc(site.name)}</span>
     <a href="#home">${esc(t.back)}</a>
    </div></footer>`;
 }
@@ -238,7 +238,7 @@ function dialogs(context: PageContext) {
   const items = locales
     .map((other) => {
       const active = other.id === id;
-      return `<a lang="${other.id}" hreflang="${other.id}" href="${detail ? entryPath(other.id, detail.entry) : collection ? listingPath(other.id, collection) : `/${other.id}/`}" ${active ? 'aria-current="true"' : ''}>
+      return `<a translate="no" lang="${other.id}" hreflang="${other.id}" href="${detail ? entryPath(other.id, detail.entry) : collection ? listingPath(other.id, collection) : `/${other.id}/`}" ${active ? 'aria-current="true"' : ''}>
      <bdi>${esc(other.copy.language)}</bdi>${active ? icon('check', site.icons) : ''}</a>`;
     })
     .join('');
@@ -258,7 +258,7 @@ function dialogs(context: PageContext) {
     dialog(
       'navigation',
       t.menu,
-      `<nav aria-label="${esc(t.navigation)}">${nav(context)}</nav>${(detail || collection) && !site.seo[id].resume ? '' : cv(locale)}`,
+      `<nav aria-label="${esc(site.name)} · ${esc(t.navigation)}">${nav(context)}</nav>${(detail || collection) && !site.seo[id].resume ? '' : cv(locale)}`,
     ) +
     (hasContact(site)
       ? dialog('reach', t.conversation, `<p>${esc(t.invitation)}</p>${contactLinks(locale)}`)
@@ -296,5 +296,5 @@ export function renderBody(context: PageContext, waveforms: string[] = []) {
           .filter((k) => !site.hidden.includes(k))
           .map((k) => sections[k]())
           .join('');
-  return `${header(context)}<main id="main">${content}</main>${footer(locale)}${dialogs(context)}${collection || detail || site.hidden.includes('player') || site.hidden.includes('portfolio') || !shelf.portfolio.some((p) => p.status === 'sample') ? '' : codeDialog(locale.copy, site)}`;
+  return `${header(context)}<main id="main" tabindex="-1">${content}</main>${footer(locale)}${dialogs(context)}${collection || detail || site.hidden.includes('player') || site.hidden.includes('portfolio') || !shelf.portfolio.some((p) => p.status === 'sample') ? '' : codeDialog(locale.copy, site)}`;
 }

@@ -72,6 +72,13 @@ test('listings localize headings, alternates, header links, metadata and counts'
       assert.ok(home.includes('href="' + path + '"'));
       const html = await readFile('dist' + path + 'index.html', 'utf8');
       assert.equal(html.match(/<h1\b/g)?.length, 1);
+      const landmarks = Array.from(
+        html.split('<dialog')[0].matchAll(/<nav\b[^>]*aria-label="([^"]+)"/g),
+        (match) => match[1],
+      );
+      assert.equal(landmarks.length, availableCollections(site, shelf).length > 1 ? 2 : 1);
+      assert.equal(new Set(landmarks).size, landmarks.length, path);
+
       assert.ok(html.includes('<link rel="canonical" href="' + origin + path + '">'));
       assert.ok(html.includes('href="/' + id + '/#' + section + '"'));
       assert.equal(

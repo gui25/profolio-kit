@@ -21,7 +21,7 @@
 .prose h3 {
   font-size: 1.4rem;
 }
-.prose :is(p, pre, ul, ol, blockquote, .lab, aside, table) {
+.prose :is(p, pre, ul, ol, blockquote, .lab, .callout, table) {
   margin: 1.3rem 0;
 }
 .prose :is(strong, em) {
@@ -32,16 +32,16 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.prose :is(blockquote, aside) {
+.prose :is(blockquote, .callout) {
   border-inline-start: 3px solid var(--hot);
   padding: 1rem 1.4rem;
   background: var(--strip);
 }
-.prose aside {
+.prose .callout {
   border-radius: 0.2rem 0.65rem 0.65rem 0.2rem;
   background: var(--soft);
 }
-.prose :is(aside, blockquote) p {
+.prose :is(.callout, blockquote) p {
   margin: 0;
 }
 .prose img {
@@ -151,6 +151,7 @@
   font: 0.91rem/1.4 var(--mono);
 }
 .lab input {
+  min-height: 2.75rem;
   accent-color: var(--hot);
   flex: 1 0 6rem;
   width: 30%;

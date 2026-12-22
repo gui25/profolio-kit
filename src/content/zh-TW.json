@@ -52,7 +52,7 @@
       "details": []
     }
   ],
-  "bio": "Profolio Kit 將個人資料、專案和文章存放在你自己的程式碼儲存庫。Studio 在本機執行，只有完成的網站會對外發佈。",
+  "bio": "Profolio Kit 將個人資料、專案和文章存放在你自己的程式碼儲存庫。你可以在自己的電腦或 Vercel 私人環境中使用 Studio 編輯內容。訪客只能看到已發布的網站。",
   "languages": "工作語言",
   "education": "學歷",
   "skills": "技術專長",

@@ -52,7 +52,7 @@
       "details": []
     }
   ],
-  "bio": "Profolio Kit lagrer profilen din, prosjektene og artiklene dine i ditt eget kodelager. Studio kjører på datamaskinen din. Bare det ferdige nettstedet publiseres.",
+  "bio": "Profolio Kit lagrer profilen din, prosjektene og artiklene dine i ditt eget kodelager. Rediger i Studio på datamaskinen din eller i et privat miljø på Vercel. Besøkende ser bare det publiserte nettstedet.",
   "languages": "Arbeidsspråk",
   "education": "Utdanning",
   "skills": "Teknisk kompetanse",

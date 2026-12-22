@@ -52,7 +52,7 @@
       "details": []
     }
   ],
-  "bio": "Profolio Kit guarda tu perfil, tus proyectos y tus artículos en tu repositorio. Studio se ejecuta en tu equipo. Solo se publica el sitio terminado.",
+  "bio": "Profolio Kit guarda tu perfil, tus proyectos y tus artículos en tu repositorio. Edita con Studio en tu equipo o en una instancia privada de Vercel. Los visitantes solo ven el sitio publicado.",
   "languages": "Idiomas de trabajo",
   "education": "Formación",
   "skills": "Competencias técnicas",

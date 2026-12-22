@@ -247,6 +247,7 @@
 }
 .skip-track {
   width: 6.5cqi;
+  min-width: 25px;
   height: 9.9cqi;
   position: relative;
   border-radius: 2cqi;
@@ -463,10 +464,11 @@
   gap: 0.15rem;
   color: var(--muted);
   border-radius: 2rem;
+  max-width: 100%;
   margin-top: -0.8rem;
 }
 .demo-tools button {
-  height: 2.7rem;
+  min-height: 2.75rem;
   min-width: 2.75rem;
   position: relative;
   border-radius: 1.4rem;
@@ -490,6 +492,7 @@
   height: 1.16rem;
 }
 #replay {
+  overflow-wrap: anywhere;
   gap: 0.56rem;
   font-size: 0.91rem;
   letter-spacing: -0.012em;
@@ -520,7 +523,10 @@ button[data-copy]::after {
   white-space: nowrap;
   opacity: 0;
   visibility: hidden;
-  transition: 0.18s;
+  transition:
+    opacity 0.18s,
+    transform 0.18s,
+    visibility 0.18s;
   pointer-events: none;
 }
 @media (hover: hover) {
@@ -571,18 +577,13 @@ button[data-copy].copied .copy {
   .demo-tools {
     margin-top: 0.32rem;
   }
-  .demo-tools button {
-    height: 2.75rem;
-  }
+
   .code-tag {
     font-size: 0.78rem;
     padding: 0.68em 0.84em;
   }
   #replay {
     font-size: 0.88rem;
-  }
-  .skip-track:after {
-    inset: -1.6cqi -0.65cqi;
   }
 }
 @container (max-width:400px) {
@@ -618,6 +619,27 @@ button[data-copy].copied .copy {
     stroke-width: 3;
   }
 }
+@media (max-width: 795px), (any-pointer: coarse) {
+  .transport {
+    min-height: 48px;
+    gap: 1cqi;
+  }
+  .skip-track,
+  #listen,
+  .scrubber {
+    min-width: 46px;
+    min-height: 44px;
+  }
+  .skip-track::after {
+    inset: 0;
+  }
+}
+/* Leave room for the seek control. Its accessible value includes the duration. */
+@container (max-width: 285px) {
+  .timer {
+    display: none;
+  }
+}
 @media (max-width: 400px) {
   .code-tag {
     top: 1.1cqi;
@@ -631,9 +653,6 @@ button[data-copy].copied .copy {
   }
   .demo-tools .divider {
     margin-inline: 0.15rem;
-  }
-  .demo-tools button {
-    min-width: 2.44rem;
   }
 }
 #source {
@@ -660,6 +679,10 @@ button[data-copy].copied .copy {
   border-bottom: 2px solid transparent;
   color: #b7b7b9;
   font: 0.88rem/1.35 var(--mono);
+}
+.code-files button:focus-visible {
+  outline-offset: -4px;
+  outline-color: currentColor;
 }
 .code-files button[aria-pressed='true'] {
   color: var(--keyword, #ff8c55);

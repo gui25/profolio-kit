@@ -52,7 +52,7 @@
       "details": []
     }
   ],
-  "bio": "Profolio Kit tallentaa profiilisi, projektisi ja artikkelisi omaan tietovarastoosi. Studio toimii tietokoneellasi. Vain valmis sivusto julkaistaan.",
+  "bio": "Profolio Kit tallentaa profiilisi, projektisi ja artikkelisi omaan tietovarastoosi. Muokkaa sisältöä Studiossa omalla koneellasi tai yksityisesti Vercelissä. Vierailijat näkevät vain julkaistun sivuston.",
   "languages": "Työkielet",
   "education": "Koulutus",
   "skills": "Tekninen osaaminen",

@@ -110,3 +110,9 @@ test('the static release contains neither authoring routes nor draft sources or 
       );
   }
 });
+
+test('MDX callouts use note semantics inside the article', async () => {
+  const html = await renderMdx('<Callout>Check your preview.</Callout>');
+  assert.match(html, /role="note"/);
+  assert.doesNotMatch(html, /<aside|role="complementary"/);
+});

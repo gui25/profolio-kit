@@ -52,7 +52,7 @@
       "details": []
     }
   ],
-  "bio": "Profolio Kit 将个人资料、项目和文章保存在你自己的代码仓库中。Studio 在本地运行，只有生成的网站会公开发布。",
+  "bio": "Profolio Kit 将个人资料、项目和文章保存在你自己的代码仓库中。你可以在本地电脑或 Vercel 私有环境中使用 Studio 编辑内容。访客只能看到已发布的网站。",
   "languages": "工作语言",
   "education": "教育背景",
   "skills": "专业技能",

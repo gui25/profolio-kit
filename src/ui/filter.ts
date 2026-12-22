@@ -1,5 +1,7 @@
 import { get } from './dom.ts';
-export function mountFilter(doc: Document) {
+
+// Studio previews use the same filters without writing to the editor's URL.
+export function mountFilter(doc: Document, view?: Window) {
   const controls = get('.list-filter', doc);
   const query = get<HTMLInputElement>('#list-query', doc);
   const filter = doc.querySelector<HTMLSelectElement>('#list-tag');
@@ -29,17 +31,40 @@ export function mountFilter(doc: Document) {
     empty.hidden = shown !== 0;
     count.value = number.format(shown) + ' / ' + number.format(items.length);
   }
-  query.addEventListener('input', sync);
-  filter?.addEventListener('change', sync);
+  function restore() {
+    if (view) {
+      const params = new URLSearchParams(view.location.search);
+      query.value = params.get('q') ?? '';
+      const tag = params.get('tag');
+      if (filter) filter.value = tag && items.some(({ tags }) => tags.includes(tag)) ? tag : '';
+    }
+    sync();
+  }
+  function update() {
+    sync();
+    if (!view) return;
+    const url = new URL(view.location.href);
+    if (query.value) url.searchParams.set('q', query.value);
+    else url.searchParams.delete('q');
+    if (filter?.value) url.searchParams.set('tag', filter.value);
+    else url.searchParams.delete('tag');
+    try {
+      view.history.replaceState(view.history.state, '', url);
+    } catch {
+      // Browsers can throttle rapid history changes. Filtering still works offline.
+    }
+  }
+  query.addEventListener('input', update);
+  filter?.addEventListener('change', update);
   get('button', empty).addEventListener('click', () => {
     query.value = '';
     if (filter) filter.value = '';
-    sync();
+    update();
     query.focus();
   });
 
   controls.hidden = false;
-  sync();
-
-  return sync;
+  restore();
+  view?.addEventListener('pageshow', restore);
+  view?.addEventListener('popstate', restore);
 }

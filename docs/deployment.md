@@ -2,6 +2,20 @@
 
 Edit locally or [set up a private Studio on Vercel](cloud-studio.md). All hosting options below serve the visitor site. Static hosting does not run the local editor.
 
+## Vercel
+
+For a fresh copy, use the [Deploy button in the README](../README.md#deploy-to-vercel). It opens Vercel’s project creation flow. Choose a private repository under your personal GitHub account if you plan to use the online editor.
+
+If you already have a copy, [import your repository](https://vercel.com/new). If Vercel already deployed it, open the existing project. You only need one website project.
+
+1. Keep **Root Directory** at the repository root. Use **Other** for the framework and Node.js 24. Leave command overrides off. The [website configuration](../vercel.json) installs dependencies with `npm ci`, builds with `npm run build` and publishes `dist/`.
+2. Deploy and open the production domain in a signed-out window. Check the homepage, a language switch and an article. The example content is public. The editor API at `/api/studio` should return 404.
+3. [Edit locally](../README.md#run-studio-locally) and push your changes to `main`. Check the new production deployment before sharing the URL. To edit in your browser without a local server, [add a separate Studio project](cloud-studio.md#2-connect-the-website-and-studio) to the same private repository.
+
+### Custom domains
+
+The website uses `VERCEL_PROJECT_PRODUCTION_URL` when Vercel supplies it. For a custom domain, add the domain to your website project, set `SITE_ORIGIN` in **Production** to its HTTPS origin, such as `https://portfolio.example.org`, and redeploy. Omit paths and trailing slashes. Check the canonical link on a localized page and the URLs in `/sitemap.xml`. These should point to the public website, never the Studio domain.
+
 ## GitHub Pages
 
 1. In your new repository, open **Settings → Pages**. Select **GitHub Actions** as the source.
@@ -12,10 +26,6 @@ Edit locally or [set up a private Studio on Vercel](cloud-studio.md). All hostin
 GitHub supplies the site URL. The packaging step adjusts internal links, styles, manifest, canonical URLs and sitemap for both a repository path and a custom domain. Rerun the workflow after changing the Pages domain. The workflow uses the repository's built-in token. No deploy key or personal access token is required.
 
 A new copy runs checks only until you opt in. The separate `showcase` mode publishes the template demonstration and a sample portfolio. Use `portfolio` to publish your own site. Remove the variable to pause automatic deployments. Revert a source commit to roll back.
-
-## Vercel
-
-Import your copy and use the settings in [vercel.json](../vercel.json). The production build uses `VERCEL_PROJECT_PRODUCTION_URL` when available. For a custom domain, set `SITE_ORIGIN` to the final HTTPS origin and rebuild. Deploying from the README button gives you a fresh starter. To publish edits you already made, import your existing repository.
 
 ## Another static host
 
