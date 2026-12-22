@@ -8,3 +8,58 @@
 @import './styles/responsive.css';
 @import './styles/collections.css';
 @import './styles/feature.css';
+
+.studio-gallery {
+  border-block-end: 1px solid var(--line);
+}
+.studio-gallery h2 {
+  margin-block: 0.8rem 2rem;
+}
+.studio-grid {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.8rem);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.studio-grid a {
+  display: grid;
+  gap: 0.7rem;
+  overflow-wrap: anywhere;
+  border-radius: 0.85rem;
+  font:
+    500 0.94rem/1.4 Inter,
+    sans-serif;
+}
+.studio-grid svg {
+  width: 100%;
+  height: auto;
+  border-radius: 0.85rem;
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
+.studio-grid a:hover,
+.studio-grid a:focus-visible {
+  color: var(--hot);
+}
+.studio-grid a:is(:hover, :focus-visible) svg {
+  outline: 2px solid var(--hot);
+}
+.studio-grid span {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+@media (max-width: 900px) {
+  .studio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 360px) {
+  .studio-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  .studio-gallery {
+    display: none;
+  }
+}

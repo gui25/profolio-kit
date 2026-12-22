@@ -72,15 +72,89 @@ function cv({ id, copy: t, site }: PageContext['locale']) {
   return `<a class="button secondary" href="${esc(url)}" download="${esc(site.name.replaceAll(' ', '-'))}-CV-${id}.pdf">${icon('download', site.icons)}${esc(t.cvAction)}</a>`;
 }
 
+// Small vector studies of the eight Studio layouts, with no scripts or remote assets.
+function studioGallery(locale: PageContext['locale']) {
+  if (!isStarter(locale.site)) return '';
+  const repeat = (count: number, draw: (i: number) => string) =>
+    Array.from({ length: count }, (_, i) => draw(i)).join('');
+  const orange = '#ff743d';
+  const previews = {
+    Signature: `<rect width="320" height="180" fill="#101011"/>
+      <g fill="#19131c" stroke="${orange}" transform="translate(228 90) rotate(-32)">
+        ${repeat(15, (i) => `<ellipse rx="29" ry="50" transform="translate(${6 * i - 42} ${Math.round(15 * Math.sin(i / 2))}) rotate(${8 * i})"/>`)}
+      </g>
+      <path d="M22 60h24" stroke="${orange}" stroke-width="4"/>
+      <text x="20" y="97" fill="white" font-size="26" font-weight="700" letter-spacing="-1.5">Profolio Kit<tspan fill="${orange}">.</tspan></text>
+      <path d="M22 115h96m-96 7h75" stroke="#858589" stroke-width="2"/>`,
+    Monograph: `<rect width="320" height="180" fill="#f6f2e7"/>
+      <path d="M20 20h280M20 23h280" stroke="#241c16"/>
+      <clipPath id="studio-arch"><path d="M207 159V87a46 46 0 0 1 92 0v72Z"/></clipPath>
+      <g clip-path="url(#studio-arch)"><rect x="205" y="39" width="95" height="120" fill="#222122"/>
+      <path d="${repeat(17, (i) => `M200 ${76 + 5 * i}Q226 ${12 + 8 * i} 253 ${80 + 4 * i}T306 ${55 + 3 * i}`)}" stroke="${orange}" fill="none"/></g>
+      <path d="M21 85v74" stroke="${orange}" stroke-width="3"/>
+      <text x="31" y="130" font-family="Georgia,serif" font-size="35" font-style="italic" letter-spacing="-2" fill="#241c16">Profolio Kit</text>`,
+    Obsidian: `<rect width="320" height="180" fill="#08080c"/>
+      <radialGradient id="studio-sun"><stop offset=".38" stop-color="#ffdda1"/><stop offset=".56" stop-color="${orange}"/><stop offset="1" stop-color="#08080c"/></radialGradient>
+      <circle cx="160" cy="66" r="78" fill="url(#studio-sun)"/><circle cx="160" cy="66" r="37" fill="#08080c"/>
+      <path d="M0 86h320v94H0z" fill="#08080c"/>
+      <path d="${repeat(9, (i) => `M${110 + 5 * i} ${87 + i * 3}h${100 - 10 * i}`)}" stroke="${orange}"/>
+      <text x="160" y="148" text-anchor="middle" fill="#fff8ec" font-family="Georgia,serif" font-size="21" letter-spacing="2">PROFOLIO KIT</text>`,
+    Canvas: `<rect width="320" height="180" fill="#fff9ef"/>
+      <g transform="translate(82 90) rotate(-5)"><rect x="-57" y="-46" width="124" height="104" rx="24"/>
+      <rect x="-62" y="-52" width="124" height="104" rx="24" fill="#fbe6ac" stroke="black" stroke-width="2"/>
+      <circle cx="31" cy="-20" r="27" fill="#ab9bfd"/>
+      <g fill="${orange}" transform="translate(-7 2)">${repeat(7, (i) => `<ellipse rx="13" ry="48" transform="rotate(${26 * i})"/>`)}<circle r="15" fill="#191716"/></g></g>
+      <rect x="171" y="51" width="48" height="14" rx="7" fill="#e0d6fd" stroke="black"/>
+      <text x="170" y="102" font-size="26" font-weight="900" letter-spacing="-1.7">Profolio Kit</text>
+      <path d="M172 118h100m-100 6h78" stroke="#211c1b" stroke-width="2"/>`,
+    Structure: `<rect width="320" height="180" fill="#f4f5f6"/>
+      <path d="M20 24h280" stroke="black" stroke-width="3"/><path d="M20 47h120" stroke="${orange}" stroke-width="7"/>
+      <text x="18" y="89" font-size="29" font-weight="900" letter-spacing="-2">PROFOLIO<tspan x="18" dy="27">KIT</tspan></text>
+      <rect x="166" y="44" width="134" height="114" fill="#1629cb"/>
+      ${repeat(8, (i) => `<path d="M183 ${119 - i * 8}l44 -17 54 18 -44 18Z" fill="${i === 5 ? orange : '#1629cb'}" stroke="white"/>`)}`,
+    Console: `<rect width="320" height="180" fill="#07100f"/>
+      <path fill="none" stroke="#83fcba" d="M20 52V42h10m84 0h10v10m0 76v10h-10m-84 0H20v-10"/>
+      <path fill="none" stroke="${orange}" d="${repeat(14, (i) => `M20 ${70 + 4 * i}q25 12 40 ${-11 + i}t28 -1t36 1`)}"/>
+      <text x="152" y="98" font-family="monospace" fill="#ccffe6" font-size="18">Profolio Kit<tspan fill="${orange}">_</tspan></text>
+      <path d="M152 112h97m-97 6h63" stroke="#76ae96"/>`,
+    Prism: `<linearGradient id="studio-glass" x2="1" y2=".6"><stop stop-color="#ffdaca"/><stop offset=".6" stop-color="#dad6ff"/><stop offset="1" stop-color="#afa3ff"/></linearGradient>
+      <rect width="320" height="180" fill="url(#studio-glass)"/>
+      <rect x="15" y="20" width="290" height="140" rx="16" fill="white" fill-opacity=".45" stroke="white"/>
+      <text x="30" y="98" font-size="23" font-weight="700" letter-spacing="-1" fill="#231833">Profolio Kit</text>
+      ${repeat(10, (i) => `<rect x="${174 + i * 3}" y="51" width="78" height="78" rx="20" transform="rotate(${6 * i} 227 90)" fill="url(#studio-glass)" fill-opacity=".6" stroke="white"/>`)}`,
+    Essence: `<rect width="320" height="180" fill="white"/><circle cx="160" cy="63" r="44" fill="#edece5"/><circle cx="160" cy="53" r="20" fill="${orange}"/>
+      <path d="${repeat(8, (i) => `M111 ${68 + i * 3}q24 -10 49 0t49 0`)}" stroke="#28382c" fill="none"/>
+      <text x="160" y="144" text-anchor="middle" font-family="Georgia,serif" font-size="26" letter-spacing="-1" fill="#23312b">Profolio Kit</text>`,
+  };
+  const items = Object.entries(previews)
+    .map(
+      ([
+        name,
+        art,
+      ]) => `<a href="/designer/?lang=${encodeURIComponent(locale.id)}&amp;theme=${name.toLowerCase()}" translate="no">
+    <svg viewBox="0 0 320 180" width="320" height="180" aria-hidden="true" direction="ltr">${art}</svg>
+    <span><bdi>${name}</bdi><b aria-hidden="true">↗</b></span>
+  </a>`,
+    )
+    .join('');
+  return `<section class="studio-gallery wrap section" aria-labelledby="studio-heading">
+    <p class="eyebrow">${esc(exampleGuide(locale.id).title)}</p>
+    <h2 id="studio-heading" translate="no">Studio</h2>
+    <div class="studio-grid">${items}</div>
+  </section>`;
+}
+
 function hero(locale: PageContext['locale'], featured?: DocumentEntry) {
   const { copy: t, site } = locale;
   const [first, ...last] = isStarter(site) ? [site.name] : site.name.trim().split(/\s+/u);
   const project = site.hidden.includes('portfolio') ? undefined : featured;
-  const primary = hasContact(site)
-    ? `<a href="${site.hidden.includes('contact') ? (site.email ? 'mailto:' + esc(site.email) : esc(site.linkedin)) : '#contact'}" class="button primary" data-dialog="reach" aria-haspopup="dialog">${icon(site.email ? 'email' : 'linkedin', site.icons)}<span class="regular-cta">${esc(t.contactAction)}</span> <span class="short-cta">${esc(t.contact)}</span></a>`
-    : project
-      ? `<a class="button primary" href="#portfolio">${icon('folder', site.icons)}${esc(t.portfolio)}</a>`
-      : '';
+  const primary = isStarter(site)
+    ? `<a class="button primary" href="/designer/?lang=${encodeURIComponent(locale.id)}" dir="ltr" translate="no">Studio <span aria-hidden="true">↗</span></a>`
+    : hasContact(site)
+      ? `<a href="${site.hidden.includes('contact') ? (site.email ? 'mailto:' + esc(site.email) : esc(site.linkedin)) : '#contact'}" class="button primary" data-dialog="reach" aria-haspopup="dialog">${icon(site.email ? 'email' : 'linkedin', site.icons)}<span class="regular-cta">${esc(t.contactAction)}</span> <span class="short-cta">${esc(t.contact)}</span></a>`
+      : project
+        ? `<a class="button primary" href="#portfolio">${icon('folder', site.icons)}${esc(t.portfolio)}</a>`
+        : '';
   return `<section aria-labelledby="name" class="hero">
     <div class="wrap hero-inner${project ? '' : ' no-player'}">
      <div class="hero-copy">
@@ -292,6 +366,7 @@ export function renderBody(context: PageContext, waveforms: string[] = []) {
     : detail
       ? reading(locale, detail.entry, detail.html, detail.next, detail.workshop)
       : hero(locale, shelf.portfolio[0]) +
+        studioGallery(locale) +
         site.sections
           .filter((k) => !site.hidden.includes(k))
           .map((k) => sections[k]())
