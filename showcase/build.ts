@@ -95,7 +95,7 @@ for (const { id, copy, rtl } of locales) {
  </div>
  <div class="workbench">
  <div class="board">
- <div class="caption"><span>${icon('layers')} ${esc(ui.live)}</span><button id="next-project" type="button" aria-label="${esc(copy.nextProject)}" title="${esc(copy.nextProject)}" dir="ltr"><span id="counter">01 / 03</span> →</button></div>
+ <div class="caption"><span>${icon('layers')} ${esc(ui.live)}</span><button id="next-project" type="button" aria-label="${esc(copy.nextProject)}" title="${esc(copy.nextProject)}" dir="ltr"><span id="counter" aria-live="polite">01 / 03</span> →</button></div>
  <div class="sheet">
  <div class="card" id="card" data-mode="dark">
    <div class="card-head">${logo}<div><span>${esc(copy.experience)}</span><span>${esc(copy.portfolio)}</span><span>${esc(copy.contact)}</span></div></div>

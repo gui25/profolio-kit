@@ -198,3 +198,9 @@ header .logo:not(.personal-logo) {
     content: attr(href);
   }
 }
+
+@media screen and (max-width: 795px) {
+  .hero-project {
+    margin-block-start: 1.8rem;
+  }
+}

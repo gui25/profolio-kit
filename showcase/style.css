@@ -773,6 +773,20 @@ html:is(
     padding: 1.75rem 1.25rem;
   }
 }
+@media (max-width: 460px) {
+  .fields {
+    grid-template-columns: 100%;
+  }
+  .fields input {
+    min-height: 44px;
+  }
+  .tune .swatches button {
+    width: clamp(1.6rem, 7.38vw, 2.1rem);
+  }
+  .tune {
+    justify-content: space-between;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -14,7 +14,9 @@ if (active) {
     const [first, ...last] = active.name.split(/\s+/);
     const dot = document.createElement('span');
     dot.className = 'cursor';
-    name.replaceChildren(first, ' ', document.createElement('br'), last.join(' '), dot);
+    name.replaceChildren(first);
+    if (last.length) name.append(' ', document.createElement('br'), last.join(' '));
+    name.append(dot);
   }
   const role = document.querySelector('.hero-copy .eyebrow span');
   if (role && active.role && root.lang === active.language) role.textContent = active.role;
@@ -38,4 +40,17 @@ back.textContent = '← Profolio Kit';
 back.style.cssText =
   'position:fixed;inset-inline-end:1rem;bottom:1rem;background:var(--text);color:var(--bg);border-radius:8px;box-shadow:0 5px 25px #0002;z-index:12;padding:12px 17px;font-size:14px;font-weight:600';
 back.className = 'preview-return';
-document.body.append(back);
+const mobile = matchMedia('(max-width: 795px)');
+function placeReturnLink() {
+  if (mobile.matches) {
+    back.style.cssText =
+      'display:block;padding:.65rem 5%;font-size:.8rem;font-weight:600;color:var(--text);background:var(--strip);border-bottom:1px solid var(--line)';
+    document.body.prepend(back);
+  } else {
+    back.style.cssText = desktop;
+    document.body.append(back);
+  }
+}
+const desktop = back.style.cssText;
+mobile.addEventListener('change', placeReturnLink);
+placeReturnLink();

@@ -29,7 +29,7 @@ function Settings({ snapshot }: { snapshot: Snapshot }) {
   const t = languages[ui];
   const stored = preferences.read('content-language');
   const [lang, setLang] = useState(
-    stored && Object.hasOwn(snapshot.site.texts, stored) ? stored : initialLanguage,
+    stored && Object.hasOwn(snapshot.site.texts, stored) ? stored : sourceLocale,
   );
   const [history, setHistory] = useState(() => begin(snapshot.site));
   const site = history.current;
