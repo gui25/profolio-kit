@@ -495,6 +495,10 @@ btn('mobile-preview').onclick = () => {
   btn('mobile-preview').setAttribute('aria-pressed', String(active));
 };
 btn('site').onclick = async () => {
+  if (document.documentElement.hasAttribute('data-cloud')) {
+    document.dispatchEvent(new Event('studio:review'));
+    return;
+  }
   const trigger = btn('site');
   trigger.disabled = true;
   message(t.building);

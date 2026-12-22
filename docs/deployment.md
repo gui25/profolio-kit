@@ -1,6 +1,6 @@
 # Deploy a portfolio
 
-Open Studio on your own computer. All hosting options below serve the visitor site. Static hosting does not run the local editor.
+Edit locally or [set up a private Studio on Vercel](cloud-studio.md). All hosting options below serve the visitor site. Static hosting does not run the local editor.
 
 ## GitHub Pages
 

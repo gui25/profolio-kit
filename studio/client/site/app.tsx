@@ -211,6 +211,10 @@ function Settings({ snapshot }: { snapshot: Snapshot }) {
   }
   async function view() {
     if (busy || changed) return;
+    if (document.documentElement.hasAttribute('data-cloud')) {
+      document.dispatchEvent(new CustomEvent('studio:review', { detail: ui }));
+      return;
+    }
     setBusy(true);
     setNotice(t.building);
     try {

@@ -1,0 +1,8 @@
+{
+  "name": "@profolio/studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "cd ../.. && node scripts/cloud.ts"
+  }
+}

@@ -168,10 +168,12 @@ export function Upload({
 }) {
   const { t, alert } = useStudio();
   const picker = useRef<HTMLInputElement>(null);
+  const cloud = document.documentElement.hasAttribute('data-cloud');
+  const pdfHint = cloud ? 'PDF · 4 MB' : 'PDF · 10 MB';
   async function pick(file?: File) {
     if (!file) return;
-    if (file.size > (pdf ? 10 : 8) * 1024 * 1024) {
-      alert(pdf ? 'PDF · 10 MB' : t.uploadHint);
+    if (file.size > (cloud ? 4000000 : (pdf ? 10 : 8) * 1024 * 1024)) {
+      alert(pdf ? pdfHint : t.uploadHint);
       return;
     }
     try {
@@ -189,7 +191,7 @@ export function Upload({
           class={'pick' + (value ? ' filled' : '')}
           onClick={() => picker.current?.click()}
           aria-label={label}
-          title={pdf ? 'PDF · 10 MB' : t.uploadHint}
+          title={pdf ? pdfHint : t.uploadHint}
         >
           {value && !pdf ? (
             <img src={value} alt="" />
@@ -198,7 +200,7 @@ export function Upload({
           )}
           <span>
             {label}
-            <small>{pdf ? 'PDF · 10 MB' : t.upload}</small>
+            <small>{pdf ? pdfHint : t.upload}</small>
           </span>
           <GlyphIcon name="upload" />
         </button>

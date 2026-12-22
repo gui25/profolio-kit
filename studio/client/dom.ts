@@ -78,12 +78,19 @@ export function message(value: unknown) {
 }
 export async function api<T>(name: string, data: unknown = {}, signal?: AbortSignal): Promise<T> {
   const file = data instanceof File;
-  const response = await fetch('/api/' + name, {
+  const cloud = document.documentElement.hasAttribute('data-cloud');
+  if (file && cloud && data.size > 4000000) throw Error('size');
+  const response = await fetch((cloud ? '/api/studio?op=' : '/api/') + name, {
     method: 'POST',
     signal,
-    headers: { 'Content-Type': file ? data.type : 'application/json', 'X-Studio': 'local' },
+    headers: {
+      'Content-Type': file ? data.type : 'application/json',
+      'X-Studio': cloud ? 'cloud' : 'local',
+    },
     body: file ? data : JSON.stringify(data),
   });
+  if (response.status === 413) throw Error('size');
+  if (cloud && response.status === 401) document.dispatchEvent(new Event('studio:expired'));
   const result = await response.json();
   if (!response.ok) throw new Error(result.error);
   return result;

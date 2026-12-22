@@ -63,6 +63,23 @@ export const languages: Record<string, Messages> = {
   'zh-CN': zhCN,
   'zh-TW': zhTW,
 };
+import copy from '../../apps/studio/messages.json' with { type: 'json' };
+export const cloudText = (id: string) => copy[id as keyof typeof copy] ?? copy.en;
+if (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-cloud')) {
+  for (const [id, words] of Object.entries(languages)) {
+    const c = cloudText(id);
+    Object.assign(words, {
+      view: c.publish,
+      local: 'GitHub · profolio-studio',
+      saved: c.saved,
+      nextBuild: words.readyHint,
+      building: words.saving,
+      uploadHint: 'PNG, JPEG, WebP, AVIF · 4 MB',
+      draftHint: words.draft + ' · GitHub',
+      deleteHint: words.trash + ' · ' + words.restore,
+    });
+  }
+}
 const languageKey = 'studio-language';
 const stored = preferences.read(languageKey);
 export const initialLanguage = stored && Object.hasOwn(languages, stored) ? stored : 'en';

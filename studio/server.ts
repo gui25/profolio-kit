@@ -1,3 +1,4 @@
+import { filesystem } from '../packages/storage/index.ts';
 import { sourceLocale } from './translation/source.ts';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -64,7 +65,7 @@ const staticFiles: Record<string, string> = {
   '/translations.css': 'studio/client/translations.css',
 };
 const api = createApi(process.cwd(), generate);
-let queue = Promise.resolve();
+const workspace = filesystem(process.cwd());
 createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -83,11 +84,7 @@ createServer(async (req, res) => {
       res.once?.('close', () => {
         if (!res.writableEnded) controller.abort();
       });
-      const result = queue.then(() => api(path, req, controller.signal));
-      queue = result.then(
-        () => {},
-        () => {},
-      );
+      const result = workspace.run(path, () => api(path, req, controller.signal));
       res.end(JSON.stringify(await result));
       return;
     }

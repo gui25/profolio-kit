@@ -27,7 +27,7 @@
     ]
   },
   "include": [
-    "src",
+    "apps", "packages", "src",
     "scripts",
     "studio",
     "tests",

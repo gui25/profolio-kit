@@ -29,6 +29,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm run build:studio
+      - run: node scripts/verify-cloud.ts
       - name: Read Pages configuration
         id: pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (vars.PAGES_MODE == 'portfolio' || vars.PAGES_MODE == 'showcase')

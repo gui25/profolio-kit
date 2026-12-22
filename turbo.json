@@ -1,0 +1,9 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": {
+      "cache": false,
+      "passThroughEnv": ["SITE_ORIGIN", "VERCEL_PROJECT_PRODUCTION_URL", "STUDIO_SOURCE_LOCALE"]
+    }
+  }
+}

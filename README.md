@@ -5,7 +5,7 @@
 <h1 align="center">Profolio Kit</h1>
 
 <p align="center">
-  A professional portfolio you can edit on your laptop and host as static files.
+  Edit a multilingual portfolio locally or in a private Studio on Vercel. Publish static files anywhere.
 </p>
 
 <p align="center">
@@ -27,6 +27,15 @@ Write a case study, tune the typography or switch languages without opening a co
 [Open the interactive guides](https://gui25.github.io/profolio-kit/en/#examples) to edit the profile, move sections, compare language directions and test search metadata. Try the [theme editor](https://gui25.github.io/profolio-kit/preview/en/portfolio/themes/) and take the result into Studio with **Export JSON**. The blog guides let you resize real cards, navigate a dialog by keyboard and scrub through a 3D interface assembly.
 
 All six guides have localized controls and summaries in 30 languages. The full walkthroughs are in English and Brazilian Portuguese. Playground controls load only on the bundled sample pages.
+
+## Choose where to edit
+
+| Mode                     | Where changes live                         | Setup                                         |
+| ------------------------ | ------------------------------------------ | --------------------------------------------- |
+| Local Studio             | Files on your computer                     | Follow the steps below                        |
+| Private Studio on Vercel | A draft branch of your private GitHub copy | [Set up online editing](docs/cloud-studio.md) |
+
+Both modes share the editor, validation, live previews and public renderer. Online editing requires a personal private GitHub copy, two Vercel projects and your own GitHub App. The deploy button above creates the visitor site only.
 
 ## Start with your own work
 
@@ -69,14 +78,16 @@ Preview the finished portfolio at [localhost](http://127.0.0.1:4174/). Deploy **
 
 ## Explore the code
 
-| Location              | Responsibility                                                              |
-| --------------------- | --------------------------------------------------------------------------- |
-| [content](content/)   | MDX entries, saved profile and uploaded media                               |
-| [src](src/)           | Typed HTML rendering, localized copy, themes and small browser enhancements |
-| [studio](studio/)     | Loopback-only editor, validation, history and translation adapters          |
-| [scripts](scripts/)   | Static build, branding and deployment                                       |
-| [tests](tests/)       | Accessibility, localized metadata, MDX, Studio, media and publishing checks |
-| [showcase](showcase/) | Separate template demonstration, excluded from portfolio builds             |
+| Location                              | Responsibility                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------ |
+| [content](content/)                   | MDX entries, saved profile and uploaded media                                  |
+| [src](src/)                           | Typed HTML rendering, localized copy, themes and small browser enhancements    |
+| [studio](studio/)                     | Shared editor, local HTTP server, validation, history and translation adapters |
+| [apps/studio](apps/studio/)           | Protected Studio, GitHub authorization and draft workspace                     |
+| [packages/storage](packages/storage/) | Workspace and revision contracts                                               |
+| [scripts](scripts/)                   | Static build, branding and deployment                                          |
+| [tests](tests/)                       | Accessibility, localized metadata, MDX, Studio, media and publishing checks    |
+| [showcase](showcase/)                 | Separate template demonstration, excluded from portfolio builds                |
 
 The template uses strict TypeScript, Preact for the editor, esbuild, Zod, Sharp and MDX. It needs no hosted database or editor account. See [Contributing](CONTRIBUTING.md) for development and verification.
 
