@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile, copyFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile, copyFile } from 'node:fs/promises';
 const admin = process.env.VERCEL_ENV === 'preview';
 const folder = new URL('./public/', import.meta.url);
 await mkdir(folder, { recursive: true });
@@ -8,6 +8,7 @@ if (admin) {
   if (!process.env.BLOB_STORE_ID || !process.env.PUBLISHED_STORE_ID)
     throw Error('Connect BLOB and PUBLISHED stores in Preview');
   await mkdir(new URL('designer/', folder), { recursive: true });
+  await copyFile(new URL('./reader.js', import.meta.url), new URL('designer/reader.js', folder));
   for (const path of [
     'app.js',
     'state.js',
@@ -27,6 +28,13 @@ if (admin) {
     '<!doctype html><meta charset=utf-8><meta http-equiv="refresh" content="0; url=/designer/"><a href="/designer/">Studio</a>',
   );
 } else {
+  const allowed = ['state.js', 'render.js', 'index.html', 'page.js'];
+  if (
+    (await readdir(folder, { withFileTypes: true })).some(
+      (file) => !file.isFile() || !allowed.includes(file.name),
+    )
+  )
+    throw Error('Build production in a fresh directory without Studio files');
   const id = process.env.PUBLIC_STORE_NAME?.replace(/^store_/, '').toLowerCase();
   if (!id || !/^[a-z0-9]+$/.test(id))
     throw Error('Set PUBLIC_STORE_NAME to the public Blob store ID');
@@ -38,14 +46,16 @@ if (admin) {
   );
   await write(
     'page.js',
-    `import {normalize,defaults} from './state.js'
+    `import {normalize,defaults,languages} from './state.js'
 import {renderSite} from './render.js'
+${await readFile(new URL('./reader.js', import.meta.url), 'utf8')}
 try{
  const response=await fetch('https://${id}.public.blob.vercel-storage.com/portfolio.json',{cache:'no-store',credentials:'omit'})
  if(!response.ok&&response.status!==404)throw Error()
  const page=response.status===404?defaults():normalize(await response.json())
- const dom=new DOMParser().parseFromString(renderSite(page),'text/html')
+ const dom=renderReader(page,location.search,renderSite,languages)
  document.documentElement.replaceWith(document.importNode(dom.documentElement,true))
+ if(location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
 }catch{document.querySelector('main').textContent='Profolio Kit · '+(navigator.language.startsWith('pt')?'Página indisponível no momento.':'Page currently unavailable.')}`,
   );
 }

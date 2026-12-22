@@ -154,7 +154,7 @@ function checkImage(value) {
 }
 
 // Reconstruct the schema explicitly. Imported text is plain text, never trusted HTML.
-export function normalize(data) {
+function profile(data, budget) {
   record(data, [
     'name',
     'role',
@@ -200,11 +200,11 @@ export function normalize(data) {
   );
   assert(Array.isArray(projects) && projects.length <= 12, 'Use up to 12 projects.');
   assert(Array.isArray(skills) && skills.length <= 32, 'Use up to 32 skills.');
-  let size = 0;
+
   function image(value) {
     const result = checkImage(value);
-    size += result.length;
-    assert(size <= totalLimit, 'Keep encoded images under 12 MiB in total.');
+    budget.size += result.length;
+    assert(budget.size <= totalLimit, 'Keep encoded images under 12 MiB in total.');
     return result;
   }
   return {
@@ -236,6 +236,68 @@ export function normalize(data) {
       skills: text(headings.skills, 80, 'skills label'),
     },
   };
+}
+
+export function normalize(data) {
+  assert(data && typeof data === 'object' && !Array.isArray(data), 'Invalid portfolio format.');
+  const { translations, posts, ...primary } = data;
+  const budget = { size: 0 };
+  const page = profile(primary, budget);
+  if (translations !== undefined) {
+    record(translations, Object.keys(languages));
+    page.translations = {};
+    for (const lang of Object.keys(translations).sort()) {
+      assert(
+        lang !== page.lang && translations[lang]?.lang === lang,
+        'Invalid translation language.',
+      );
+      page.translations[lang] = profile(translations[lang], budget);
+    }
+  }
+  if (posts !== undefined) {
+    assert(Array.isArray(posts) && posts.length <= 100, 'Use up to 100 posts.');
+    const seen = new Set();
+    page.posts = Array.from(posts, (post) => {
+      record(post, ['lang', 'slug', 'title', 'body', 'date', 'draft']);
+      const { lang, slug, date, draft } = post;
+      assert(
+        typeof lang === 'string' &&
+          (lang === page.lang || Object.hasOwn(page.translations ?? {}, lang)),
+        'Add the post language first.',
+      );
+      assert(
+        typeof slug === 'string' && slug.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug),
+        'Invalid post slug.',
+      );
+      const key = lang + '/' + slug;
+      assert(!seen.has(key), 'Duplicate post slug in this language.');
+      seen.add(key);
+      assert(
+        typeof date === 'string' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+          Number.isFinite(Date.parse(date)) &&
+          new Date(date).toISOString().slice(0, 10) === date,
+        'Invalid post date.',
+      );
+      assert(typeof draft === 'boolean', 'Set an explicit post status.');
+      const title = text(post.title, 120, 'post title');
+      const body = text(post.body, 30000, 'post body');
+      assert(draft || (title.trim() && body.trim()), 'Published posts require a title and body.');
+      return { lang, slug, title, body, date, draft };
+    });
+  }
+  return page;
+}
+
+// The private workspace and public snapshot are different objects. Filter every locale.
+export function publicContent(data) {
+  const page = normalize(data);
+  for (const view of [page, ...Object.values(page.translations ?? {})]) {
+    if (view.hero === 'text') view.image = '';
+    if (view.grid === 'compact') for (const project of view.projects) project.image = '';
+  }
+  if (page.posts) page.posts = page.posts.filter((post) => post.draft === false);
+  return page;
 }
 
 // Keep the revision outside exported content. IndexedDB serializes write transactions

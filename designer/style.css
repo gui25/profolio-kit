@@ -468,3 +468,41 @@ dialog p {
   background: #fff1d6;
   color: #774312;
 }
+.edition,
+.blog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.edition {
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 14px;
+}
+.edition select {
+  margin: 0;
+  padding: 7px 6px;
+}
+.edition button,
+.blog-heading button {
+  flex: none;
+}
+.blog-heading h2 {
+  margin: 0;
+}
+#post-body {
+  line-height: 1.55;
+}
+#post-slug:invalid {
+  border-color: #a12609;
+}
+@media (max-width: 350px) {
+  #tabs button {
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+  #syncButton {
+    font-size: 11px;
+  }
+}

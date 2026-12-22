@@ -1,15 +1,10 @@
-import { normalize } from './designer/state.js';
+import { normalize, publicContent } from './designer/state.js';
 const reply = (value, status = 200) =>
   Response.json(value, {
     status,
     headers: { 'Cache-Control': 'private,no-store', 'X-Content-Type-Options': 'nosniff' },
   });
-export function visible(data) {
-  const page = normalize(data);
-  if (page.hero === 'text') page.image = '';
-  if (page.grid === 'compact') for (const p of page.projects) p.image = '';
-  return page;
-}
+export const visible = publicContent;
 // Authentication is enforced by Vercel Deployment Protection on this dedicated preview.
 // Never expose this endpoint in production or connect untrusted preview branches.
 export async function handle(req, storage, env) {

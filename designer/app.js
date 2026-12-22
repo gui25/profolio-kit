@@ -22,7 +22,7 @@ const panel = $('panel'),
   frame = $('preview'),
   dialog = $('dialog'),
   sheet = $('sheet');
-const tools = [t('Design', 'Design'), t('Profile', 'Perfil'), t('Projects', 'Projetos')];
+const tools = [t('Design', 'Design'), t('Profile', 'Perfil'), t('Projects', 'Projetos'), 'Blog'];
 const palette = [
   'ff743d',
   'e14933',
@@ -128,12 +128,37 @@ const cloud = document.documentElement.dataset.cloud === 'true';
 let remoteTag = null,
   cloudReady = false,
   sending = false,
+  transfer = Promise.resolve(),
+  finishTransfer,
   cloudTimer,
   needsUpload = false;
 let published = null,
   base = null,
   hasDraft = false,
   conflict = false;
+const reader = cloud ? await import('./reader.js') : null;
+let edition = null,
+  postIndex = 0;
+function currentPage(doc = data) {
+  return doc.translations?.[edition] ?? doc;
+}
+function profileOnly(doc) {
+  const { translations, posts, ...page } = currentPage(doc);
+  return page;
+}
+function postsHere() {
+  return (data.posts || []).filter((post) => post.lang === currentPage().lang);
+}
+function startTransfer() {
+  sending = true;
+  transfer = new Promise((resolve) => {
+    finishTransfer = resolve;
+  });
+}
+function endTransfer() {
+  sending = false;
+  finishTransfer();
+}
 const isPublished = document.documentElement.dataset.published === 'true';
 const publishedURL = new URL('./published.json', import.meta.url);
 function syncMessage(text, warning = false) {
@@ -209,7 +234,7 @@ if (cloud) {
 const requestedTheme = cloud ? null : new URLSearchParams(location.search).get('theme');
 if (themes.includes(requestedTheme)) {
   if (data.theme !== requestedTheme) {
-    past.push(snapshot(data));
+    past.push(historyEntry());
     data.theme = requestedTheme;
     status(t('Trying a theme · Edit to save', 'Testando tema · Edite para salvar'));
   }
@@ -218,16 +243,14 @@ if (themes.includes(requestedTheme)) {
   history.replaceState(null, '', url);
 }
 function snapshot(d) {
-  return {
-    ...d,
-    projects: d.projects.map((p) => ({ ...p })),
-    skills: [...d.skills],
-    labels: { ...d.labels },
-  };
+  return structuredClone(d);
+}
+function historyEntry() {
+  return { data: snapshot(data), edition, postIndex };
 }
 function remember(key) {
   if (!key || key !== group) {
-    past.push(snapshot(data));
+    past.push(historyEntry());
     if (past.length > 35) past.shift();
   }
   group = key;
@@ -293,8 +316,8 @@ function change(fn, rebuild = true) {
 function timeTravel(from, to) {
   if (!from.length) return;
   group = null;
-  to.push(snapshot(data));
-  data = from.pop();
+  to.push(historyEntry());
+  ({ data, edition, postIndex } = from.pop());
   update();
 }
 for (const [id, text, from, to] of [
@@ -305,11 +328,26 @@ for (const [id, text, from, to] of [
   $(id).setAttribute('aria-label', text);
   $(id).onclick = () => timeTravel(from, to);
 }
-function paint(reset = false) {
+function paint(reset = false, showIndex = false) {
   clearTimeout(timer);
   if (!reset) scroll = frame.contentWindow?.scrollY || 0;
   else scroll = 0;
-  frame.srcdoc = renderSite(data);
+  if (reader && (tab === 3 || data.posts?.length || data.translations)) {
+    const post = tab === 3 && !showIndex ? postsHere()[postIndex] : null;
+    const query = {
+      lang: currentPage().lang,
+      ...(post ? { post: post.slug } : tab === 3 ? { blog: '' } : {}),
+    };
+    // A private preview of a draft never changes its publication status.
+    const model = {
+      ...data,
+      posts: (data.posts || []).map((item) => (item === post ? { ...item, draft: false } : item)),
+    };
+    // A temporarily empty date while typing must not interrupt the rest of the editor.
+    if (model.posts.some((item) => !Number.isFinite(Date.parse(item.date + 'T00:00:00Z')))) return;
+    const doc = reader.renderReader(model, new URLSearchParams(query), renderSite, languages);
+    frame.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
+  } else frame.srcdoc = renderSite(currentPage());
 }
 frame.onload = () => {
   const doc = frame.contentDocument;
@@ -320,11 +358,27 @@ frame.onload = () => {
     e.preventDefault();
     const href = a.getAttribute('href');
     if (href.startsWith('#')) doc.getElementById(href.slice(1))?.scrollIntoView();
+    if (reader && href.startsWith('?lang=')) {
+      const target = new URL(href, location.href);
+      const params = target.searchParams;
+      const lang = params.get('lang');
+      edition = data.translations?.[lang] ? lang : null;
+      postIndex = Math.max(
+        0,
+        postsHere().findIndex((item) => item.slug === params.get('post')),
+      );
+      tab = params.has('post') || params.has('blog') ? 3 : target.hash === '#projects' ? 2 : 1;
+      anchor = target.hash.slice(1);
+      draw();
+      panel.scrollTop = 0;
+      paint(true, params.has('blog'));
+    }
   });
   if (anchor) {
     doc.getElementById(anchor)?.scrollIntoView({ block: 'start' });
     anchor = null;
   } else frame.contentWindow.scrollTo(0, scroll);
+  if (tab === 3) return;
   for (const e of doc.querySelectorAll('[data-edit]')) {
     const k = e.dataset.edit;
     if (!['name', 'role', 'bio'].includes(k)) continue;
@@ -332,11 +386,11 @@ frame.onload = () => {
     e.setAttribute('aria-label', fieldNames[k]);
     e.oninput = () => {
       remember(e);
-      data[k] = e.innerText.slice(0, max[k]);
-      if (e.innerText.length > max[k]) e.textContent = data[k];
-      if (k === 'name') doc.querySelector('.brand').textContent = data.name;
+      currentPage()[k] = e.innerText.slice(0, max[k]);
+      if (e.innerText.length > max[k]) e.textContent = currentPage()[k];
+      if (k === 'name') doc.querySelector('.brand').textContent = currentPage().name;
       const field = $('input-' + k);
-      if (field) field.value = data[k];
+      if (field) field.value = currentPage()[k];
       update(false, false);
     };
     e.onblur = () => {
@@ -348,7 +402,7 @@ function input(parent, model, key) {
   const wrap = el('label', parent, fieldNames[key]);
   const e = el(['bio', 'description'].includes(key) ? 'textarea' : 'input', wrap);
   e.maxLength = max[key];
-  if (model === data) e.id = 'input-' + key;
+  if (model === currentPage()) e.id = 'input-' + key;
   if (key === 'email' || key === 'url') e.type = key;
   e.value = key === 'skills' ? model.skills.join(', ') : model[key];
   e.oninput = () => {
@@ -377,7 +431,7 @@ function upload(parent, model) {
     if (!file.files.length) return;
     try {
       const image = await readImage(file.files[0]);
-      if (model !== data && !data.projects.includes(model)) return;
+      if (model !== currentPage() && !currentPage().projects.includes(model)) return;
       change(() => {
         model.image = image;
       });
@@ -429,10 +483,10 @@ function composition() {
     const select = el('select', el('label', panel, label));
     select.id = key;
     values.forEach((v, i) => select.add(new Option(names[i], v)));
-    select.value = data[key];
+    select.value = currentPage()[key];
     select.onchange = () => {
       change(() => {
-        data[key] = select.value;
+        currentPage()[key] = select.value;
       }, false);
       scrollToSection(key === 'hero' ? 'home' : 'projects');
     };
@@ -444,13 +498,15 @@ function composition() {
     const label = el('label', panel, name);
     const input = el('input', label);
     input.type = 'checkbox';
-    input.checked = data[key];
+    input.checked = currentPage()[key];
     label.className = 'toggle';
     input.onchange = () => {
       change(() => {
-        data[key] = input.checked;
+        currentPage()[key] = input.checked;
       }, false);
-      scrollToSection(key === 'motion' ? 'home' : data.skillsFirst ? 'skills' : 'projects');
+      scrollToSection(
+        key === 'motion' ? 'home' : currentPage().skillsFirst ? 'skills' : 'projects',
+      );
     };
   }
 }
@@ -474,14 +530,14 @@ function designs() {
       '',
       () => {
         change(() => {
-          data.theme = id;
+          currentPage().theme = id;
         }, false);
         for (const b of grid.children) b.setAttribute('aria-pressed', String(b === tile));
         paint(true);
       },
       'tile',
     );
-    tile.setAttribute('aria-pressed', String(id === data.theme));
+    tile.setAttribute('aria-pressed', String(id === currentPage().theme));
     const thumb = el('div', tile);
     thumb.className = 'thumb';
     thumb.setAttribute('aria-hidden', 'true');
@@ -490,7 +546,12 @@ function designs() {
     f.tabIndex = -1;
     f.title = id;
     f.inert = true;
-    f.srcdoc = renderSite({ ...defaults(), theme: id, accent: data.accent, motion: false });
+    f.srcdoc = renderSite({
+      ...defaults(),
+      theme: id,
+      accent: currentPage().accent,
+      motion: false,
+    });
     el('span', tile, id[0].toUpperCase() + id.slice(1));
   }
   composition();
@@ -499,20 +560,20 @@ function designs() {
   row.className = 'row';
   const picker = el('input', row);
   picker.type = 'color';
-  picker.value = data.accent;
+  picker.value = currentPage().accent;
   picker.setAttribute('aria-label', t('Custom color', 'Cor personalizada'));
-  const hex = el('output', row, data.accent.toUpperCase());
+  const hex = el('output', row, currentPage().accent.toUpperCase());
   const colors = el('div', panel);
   colors.className = 'row';
   function mark() {
-    picker.value = data.accent;
-    hex.value = data.accent.toUpperCase();
+    picker.value = currentPage().accent;
+    hex.value = currentPage().accent.toUpperCase();
     for (const b of colors.children)
-      b.setAttribute('aria-pressed', String(b.title === data.accent));
+      b.setAttribute('aria-pressed', String(b.title === currentPage().accent));
   }
   picker.oninput = () => {
     remember(picker);
-    data.accent = picker.value;
+    currentPage().accent = picker.value;
     mark();
     update(false);
   };
@@ -525,7 +586,7 @@ function designs() {
       '',
       () => {
         change(() => {
-          data.accent = b.title;
+          currentPage().accent = b.title;
         }, false);
         mark();
       },
@@ -547,16 +608,42 @@ function designs() {
 }
 function profile() {
   el('h2', panel, t('Your profile', 'Seu perfil'));
-  const chooser = el('select', el('label', panel, t('Page labels', 'Idioma dos títulos de seção')));
-  for (const [id, lang] of Object.entries(languages)) chooser.add(new Option(lang, id));
-  chooser.value = data.lang;
-  chooser.onchange = () =>
-    change(() => {
-      data.lang = chooser.value;
-      data.labels = labels(data.lang);
-    }, false);
-  for (const k of ['name', 'role', 'bio', 'email', 'skills']) input(panel, data, k);
-  upload(panel, data);
+  if (!edition) {
+    const chooser = el(
+      'select',
+      el('label', panel, t('Page labels', 'Idioma dos títulos de seção')),
+    );
+    for (const [id, lang] of Object.entries(languages))
+      if (!data.translations?.[id]) chooser.add(new Option(lang, id));
+    chooser.value = currentPage().lang;
+    chooser.onchange = () =>
+      change(() => {
+        for (const post of data.posts || []) if (post.lang === data.lang) post.lang = chooser.value;
+        currentPage().lang = chooser.value;
+        currentPage().labels = labels(currentPage().lang);
+      }, cloud || !!data.translations);
+  }
+  for (const k of ['name', 'role', 'bio', 'email', 'skills']) input(panel, currentPage(), k);
+  upload(panel, currentPage());
+  if (edition) {
+    const remove = act(
+      panel,
+      t('Remove translation', 'Remover tradução'),
+      () =>
+        change(() => {
+          delete data.translations[edition];
+          edition = null;
+        }),
+      'outline',
+    );
+    remove.disabled = postsHere().length > 0;
+    if (remove.disabled)
+      el(
+        'p',
+        panel,
+        t('Remove posts in this language first.', 'Remova os artigos neste idioma primeiro.'),
+      );
+  }
 }
 function projects() {
   el('h2', panel, tools[2]);
@@ -565,13 +652,13 @@ function projects() {
     t('+ Add project', '+ Adicionar projeto'),
     () =>
       change(() => {
-        data.projects.unshift({ title: '', description: '', url: '', image: '' });
+        currentPage().projects.unshift({ title: '', description: '', url: '', image: '' });
       }),
     'outline',
   );
-  add.disabled = data.projects.length >= 12;
+  add.disabled = currentPage().projects.length >= 12;
   let source;
-  data.projects.forEach((p, i) => {
+  currentPage().projects.forEach((p, i) => {
     const box = el('fieldset', panel);
     const row = el('div', box);
     row.className = 'row';
@@ -595,34 +682,248 @@ function projects() {
     };
     function move(a, b) {
       change(() => {
-        data.projects.splice(b, 0, data.projects.splice(a, 1)[0]);
+        currentPage().projects.splice(b, 0, currentPage().projects.splice(a, 1)[0]);
       });
     }
     for (const delta of [-1, 1]) {
       const b = act(row, delta < 0 ? '↑' : '↓', () => move(i, i + delta), 'outline');
-      b.disabled = !data.projects[i + delta];
+      b.disabled = !currentPage().projects[i + delta];
       b.setAttribute(
         'aria-label',
         delta < 0 ? t('Move up', 'Mover para cima') : t('Move down', 'Mover para baixo'),
       );
     }
-    act(row, t('Remove', 'Remover'), () => change(() => data.projects.splice(i, 1)));
+    act(row, t('Remove', 'Remover'), () => change(() => currentPage().projects.splice(i, 1)));
     for (const k of ['title', 'description', 'url']) input(box, p, k);
     upload(box, p);
   });
 }
+function editions() {
+  const row = el('div', panel);
+  row.className = 'edition';
+  const picker = el('select', row);
+  picker.id = 'edition';
+  picker.setAttribute('aria-label', t('Editing language', 'Idioma em edição'));
+  for (const id of [data.lang, ...Object.keys(data.translations || {})])
+    picker.add(
+      new Option(languages[id] + (id === data.lang ? t(' · Main', ' · Principal') : ''), id),
+    );
+  picker.value = currentPage().lang;
+  picker.onchange = () => {
+    edition = picker.value === data.lang ? null : picker.value;
+    postIndex = 0;
+    group = null;
+    draw();
+    paint(true);
+    $('edition').focus();
+  };
+  const add = act(
+    row,
+    t('+ Language', '+ Idioma'),
+    () => {
+      open(t('Add language', 'Adicionar idioma'));
+      el(
+        'p',
+        sheet,
+        t(
+          'Copy the current profile and projects. Section labels are translated automatically. Edit your texts in each language before publishing.',
+          'Copie o perfil e os projetos atuais. Os títulos de seção são traduzidos automaticamente. Edite seus textos em cada idioma antes de publicar.',
+        ),
+      );
+      const select = el('select', el('label', sheet, t('New language', 'Novo idioma')));
+      for (const [id, lang] of Object.entries(languages))
+        if (id !== data.lang && !data.translations?.[id]) select.add(new Option(lang, id));
+      act(
+        sheet,
+        t('Create translation', 'Criar tradução'),
+        () => {
+          const lang = select.value;
+          dialog.close();
+          change(() => {
+            data.translations ??= {};
+            data.translations[lang] = {
+              ...snapshot(profileOnly(data)),
+              lang,
+              labels: labels(lang),
+            };
+            edition = lang;
+            postIndex = 0;
+            tab = 1;
+          });
+          panel.scrollTop = 0;
+          $('input-name').focus();
+        },
+        'main',
+      );
+      select.focus();
+    },
+    'outline',
+  );
+  add.disabled = picker.length >= Object.keys(languages).length;
+}
+function blog() {
+  const entries = postsHere();
+  if (!entries[postIndex]) postIndex = 0;
+  const post = entries[postIndex];
+  const row = el('div', panel);
+  row.className = 'blog-heading';
+  el('h2', row, 'Blog');
+  const add = act(
+    row,
+    t('+ New post', '+ Novo artigo'),
+    () => {
+      change(() => {
+        const now = new Date();
+        const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 10);
+        let n = entries.length + 1;
+        while (entries.some((p) => p.slug === 'post-' + n)) n++;
+        data.posts ??= [];
+        data.posts.unshift({
+          lang: currentPage().lang,
+          slug: 'post-' + n,
+          title: '',
+          date,
+          body: '',
+          draft: true,
+        });
+        postIndex = 0;
+      });
+      $('post-title').focus();
+    },
+    'outline',
+  );
+  add.disabled = (data.posts?.length || 0) >= 100;
+  if (!post) {
+    el(
+      'p',
+      panel,
+      t(
+        'Create your first article in this language. New posts start as private drafts.',
+        'Crie seu primeiro artigo neste idioma. Novos artigos começam como rascunhos privados.',
+      ),
+    );
+    return;
+  }
+  if (reader && entries.some((item) => !item.draft)) {
+    act(panel, t('Preview blog index', 'Ver lista de artigos'), () => paint(true, true), 'outline');
+  }
+  const picker = el('select', el('label', panel, t('Article', 'Artigo')));
+  picker.id = 'post-picker';
+  function caption(item) {
+    return (item.draft ? t('Draft · ', 'Rascunho · ') : '') + (item.title || item.slug);
+  }
+  entries.forEach((item, i) => picker.add(new Option(caption(item), String(i))));
+  picker.selectedIndex = postIndex;
+  picker.onchange = () => {
+    postIndex = picker.selectedIndex;
+    group = null;
+    draw();
+    paint(true);
+    $('post-picker').focus();
+  };
+  const wrap = el(
+    'label',
+    panel,
+    t('Include on next publication', 'Incluir na próxima publicação'),
+  );
+  wrap.className = 'toggle';
+  const ready = el('input', wrap);
+  ready.type = 'checkbox';
+  ready.checked = !post.draft;
+  const note = el('p', panel);
+  function availability() {
+    const complete = !!(post.title.trim() && post.body.trim());
+    ready.disabled = !complete && post.draft;
+    note.textContent = !complete
+      ? t(
+          'Fill in the title and text to enable publication.',
+          'Preencha o título e o texto para liberar a publicação.',
+        )
+      : post.draft
+        ? t(
+            'Private draft. Publishing the site will hide this article.',
+            'Rascunho privado. Publicar o site ocultará este artigo.',
+          )
+        : t(
+            'This article will appear when you publish the site.',
+            'Este artigo aparecerá ao publicar o site.',
+          );
+    picker.options[postIndex].text = caption(post);
+  }
+  ready.onchange = () => {
+    change(() => {
+      post.draft = !ready.checked;
+    }, false);
+    availability();
+  };
+  availability();
+  for (const [key, label, limit] of [
+    ['title', t('Title', 'Título'), 120],
+    ['slug', t('Link slug · a-z, 0-9, -', 'Endereço · a-z, 0-9, -'), 80],
+    ['date', t('Date', 'Data'), 10],
+    ['body', t('Article text', 'Texto do artigo'), 30000],
+  ]) {
+    const field = el(key === 'body' ? 'textarea' : 'input', el('label', panel, label));
+    if (key === 'date') field.type = 'date';
+    if (key === 'slug') {
+      field.pattern = '[a-z0-9]+(-[a-z0-9]+)*';
+      field.required = true;
+      field.spellcheck = false;
+      field.autocapitalize = 'none';
+    }
+    if (key === 'body') field.rows = 10;
+    if (key === 'title' || key === 'body') field.dir = 'auto';
+    field.id = 'post-' + key;
+    field.maxLength = limit;
+    field.value = post[key];
+    field.oninput = () => {
+      remember(field);
+      post[key] = field.value;
+      if (!(post.title.trim() && post.body.trim())) {
+        post.draft = true;
+        ready.checked = false;
+      }
+      availability();
+      update(false, false);
+      clearTimeout(timer);
+      timer = setTimeout(() => paint(), 150);
+    };
+    field.onblur = () => {
+      group = null;
+    };
+  }
+  act(
+    panel,
+    t('Remove article', 'Remover artigo'),
+    () =>
+      change(() => {
+        data.posts.splice(data.posts.indexOf(post), 1);
+        postIndex = 0;
+      }),
+    'outline',
+  );
+}
 function draw() {
   const y = panel.scrollTop;
   panel.replaceChildren();
+  if (!data.translations?.[edition]) edition = null;
+  const multilingual = cloud || !!data.translations || !!data.posts;
+  $('tabs').children[3].hidden = !multilingual;
+  if (!multilingual && tab === 3) tab = 1;
+  if (multilingual) editions();
   for (const [i, b] of [...$('tabs').children].entries())
     b.setAttribute('aria-pressed', String(i === tab));
-  [designs, profile, projects][tab]();
+  [designs, profile, projects, blog][tab]();
   panel.scrollTop = y;
 }
 tools.forEach((name, i) =>
   act($('tabs'), name, () => {
+    const repaint = tab === 3 || i === 3;
     tab = i;
     draw();
+    if (repaint) paint(true);
     panel.scrollTop = 0;
     frame.contentDocument?.getElementById(i === 2 ? 'projects' : 'home')?.scrollIntoView();
   }),
@@ -763,15 +1064,16 @@ $('restore').onchange = async (e) => {
 const publish = $('publish');
 publish.textContent = t('Publish ↗', 'Publicar ↗');
 publish.onclick = () =>
-  validated((d) => {
-    open(t('Publish a page', 'Publicar uma página'));
+  validated((documentData) => {
+    const d = profileOnly(documentData);
+    open(cloud ? t('Publish site', 'Publicar site') : t('Publish a page', 'Publicar uma página'));
     if (cloud) {
       el(
         'p',
         sheet,
         t(
-          'This makes the visible profile, email, images and projects public. Draft changes stay private until you publish again.',
-          'Seu perfil, e-mail, imagens e projetos visíveis ficarão públicos. As próximas edições continuam privadas até você publicar de novo.',
+          'All languages, email addresses, visible images, projects and posts marked for publication will be public. Draft posts stay private.',
+          'Todos os idiomas, e-mails, imagens visíveis, projetos e artigos marcados para publicação ficarão públicos. Artigos em rascunho continuam privados.',
         ),
       );
       const send = act(
@@ -782,6 +1084,7 @@ publish.onclick = () =>
           try {
             clearTimeout(cloudTimer);
             await queue;
+            await transfer;
             if (sending || !cloudReady || conflict || dirty) throw Error('busy');
             if (needsUpload || !remoteTag) await pushDraft(true);
             if (needsUpload || !remoteTag || conflict || dirty || !cloudReady) throw Error('busy');
@@ -803,14 +1106,14 @@ publish.onclick = () =>
         },
         'main',
       );
-      send.disabled = conflict || !cloudReady || sending;
+      send.disabled = conflict || !cloudReady;
     }
     el(
       'p',
       sheet,
       t(
-        'Review your public email and images. The basic ZIP contains only the visible page.',
-        'Confira seu e-mail público e as imagens. O ZIP básico inclui só a página visível.',
+        'Check your email and images. ZIP files include only the selected profile, without blog posts.',
+        'Confira o e-mail e as imagens. Os ZIPs incluem apenas o perfil selecionado, sem artigos do blog.',
       ),
     );
     const wrap = el(
@@ -893,7 +1196,10 @@ if (isPublished)
     async (remote) => {
       const incoming = normalize(remote);
       const revision = rev;
-      const [hash, local] = await Promise.all([fingerprint(incoming), fingerprint(data)]);
+      const [hash, local] = await Promise.all([
+        fingerprint(incoming),
+        fingerprint(normalize(data)),
+      ]);
       if (revision !== rev || dirty || dialog.open) return false;
       const action = reconcile(base, local, hash);
       published = incoming;
@@ -910,8 +1216,7 @@ if (isPublished)
       conflict = false;
       if (action === 'pull') {
         data = snapshot(incoming);
-        past = [];
-        future = [];
+        past.length = future.length = 0;
         group = null;
         buttons();
         draw();
@@ -955,7 +1260,7 @@ function scheduleCloud() {
 }
 async function pullDraft(initial = false) {
   if (sending || dirty || dialog.open || document.hidden || conflict) return;
-  sending = true;
+  startTransfer();
   const id = rev;
   try {
     const remote = await studioRequest('read', cloudReady ? remoteTag : null);
@@ -965,7 +1270,7 @@ async function pullDraft(initial = false) {
       return;
     }
     const fresh = remote.data ? normalize(remote.data) : null;
-    const [hash, local] = await Promise.all([fingerprint(fresh), fingerprint(data)]);
+    const [hash, local] = await Promise.all([fingerprint(fresh), fingerprint(normalize(data))]);
     if (id !== rev || dirty || dialog.open) return;
     remoteTag = remote.revision;
     cloudReady = true;
@@ -993,8 +1298,7 @@ async function pullDraft(initial = false) {
     needsUpload = false;
     if (action === 'pull') {
       data = snapshot(fresh);
-      past = [];
-      future = [];
+      past.length = future.length = 0;
       group = null;
       if (!initial) {
         buttons();
@@ -1007,7 +1311,7 @@ async function pullDraft(initial = false) {
   } catch (e) {
     cloudError(e);
   } finally {
-    sending = false;
+    endTransfer();
     if (needsUpload && id !== rev) scheduleCloud();
   }
 }
@@ -1017,7 +1321,7 @@ async function pushDraft(force = false) {
     await pullDraft();
     return;
   }
-  sending = true;
+  startTransfer();
   const id = rev;
   try {
     const current = normalize(data);
@@ -1037,13 +1341,17 @@ async function pushDraft(force = false) {
   } catch (e) {
     cloudError(e);
   } finally {
-    sending = false;
+    endTransfer();
     if (id !== rev) scheduleCloud();
   }
 }
 if (cloud) {
   const refresh = () => {
-    if (!document.hidden && navigator.onLine && !dialog.open && !needsUpload) pullDraft();
+    if (document.hidden || !navigator.onLine || dialog.open || dirty || conflict || sending) return;
+    if (needsUpload && cloudReady) {
+      clearTimeout(cloudTimer);
+      pushDraft();
+    } else pullDraft();
   };
   window.addEventListener('focus', refresh);
   window.addEventListener('online', refresh);

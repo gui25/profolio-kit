@@ -22,3 +22,4 @@ _site/
 .vercel/
 
 .turbo/
+/profolio-backup.json

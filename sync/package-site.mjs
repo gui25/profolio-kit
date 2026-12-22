@@ -3,7 +3,14 @@ import { mkdir, copyFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 const out = resolve(process.argv[2] || 'dist-sync');
 for (const path of ['api', 'designer']) await mkdir(resolve(out, path), { recursive: true });
-for (const file of ['server.js', 'api/studio.js', 'package.json', 'vercel.json', 'build.js'])
+for (const file of [
+  'reader.js',
+  'server.js',
+  'api/studio.js',
+  'package.json',
+  'vercel.json',
+  'build.js',
+])
   await copyFile(new URL('./' + file, import.meta.url), resolve(out, file));
 for (const file of [
   'app.js',

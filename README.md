@@ -31,9 +31,15 @@ The example introduces Profolio Kit itself. Its **Studio ↗** button opens a st
 | How you want to edit                     | Where your changes go                        | Get started                                      |
 | ---------------------------------------- | -------------------------------------------- | ------------------------------------------------ |
 | Build a standalone page in your browser  | Local browser storage and downloadable files | [Use browser Studio](#use-browser-studio)        |
-| Sync and publish a single page on Vercel | Protected Preview and two Vercel Blob stores | [Configure synced Studio](sync/README.md)        |
+| Sync multilingual profiles and a blog    | Protected Preview and two Vercel Blob stores | [Configure synced Studio](sync/README.md)        |
 | Edit the full portfolio on your computer | JSON, MDX and media files in your copy       | [Run Studio locally](#run-studio-locally)        |
 | Edit the full portfolio through GitHub   | A draft branch in a private repository       | [Configure private Studio](docs/cloud-studio.md) |
+
+## Sync with Vercel
+
+For private autosave across devices, use [synced Studio setup](sync/SETUP.md). Sign in with the Vercel CLI, then run `npm run studio:setup -- my-portfolio team_REPLACE_ME --apply` in your copy. Omit `--apply` for an offline check. This creates a dedicated Hobby project, two Blob stores, a protected editor and a static public site. No GitHub App is needed.
+
+Edit profiles and projects in up to 30 languages. Each blog article starts as a private draft. Mark it for publication and choose **Save and publish on Vercel**. The [migration and deployment guide](sync/README.md) covers existing copies and how to point an existing static deployment at the published site.
 
 ## Use browser Studio
 
