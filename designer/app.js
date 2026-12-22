@@ -1,4 +1,15 @@
-import { defaults, normalize, labels, themes, languages, readImage, load, save } from './state.js';
+import { fingerprint, reconcile, watchPublished } from './sync.js';
+import {
+  defaults,
+  normalize,
+  labels,
+  themes,
+  languages,
+  readImage,
+  load,
+  save,
+  lastBase,
+} from './state.js';
 import { renderSite } from './render.js';
 import { backup, download, zipSite, zipEditable } from './publish.js';
 
@@ -113,15 +124,38 @@ let data = sample(),
   queue = Promise.resolve(),
   timer,
   scroll = 0;
-let published = null;
-if (document.documentElement.dataset.published === 'true') {
+let published = null,
+  base = null,
+  hasDraft = false,
+  conflict = false;
+const isPublished = document.documentElement.dataset.published === 'true';
+const publishedURL = new URL('./published.json', import.meta.url);
+function syncMessage(text, warning = false) {
+  const line = $('syncMessage');
+  line.textContent = text;
+  line.hidden = !text;
+  line.toggleAttribute('data-error', warning);
+}
+function warnConflict() {
+  conflict = true;
+  syncMessage(
+    t(
+      'The site has changed. Your draft is safe. Compare versions in Files.',
+      'O site mudou. Rascunho preservado. Compare em Arquivos.',
+    ),
+    true,
+  );
+}
+if (isPublished) {
   try {
-    const response = await fetch(new URL('./published.json', import.meta.url), {
+    const response = await fetch(publishedURL, {
+      signal: AbortSignal.timeout(12000),
       cache: 'no-store',
     });
     if (!response.ok) throw Error();
     published = normalize(await response.json());
     data = snapshot(published);
+    base = await fingerprint(published);
   } catch {
     status(
       t(
@@ -134,7 +168,20 @@ if (document.documentElement.dataset.published === 'true') {
 }
 try {
   const last = await load();
-  if (last) data = last;
+  if (last) {
+    hasDraft = true;
+    data = last;
+    if (isPublished) {
+      const action = published ? reconcile(lastBase(), await fingerprint(last), base) : 'local';
+      if (action === 'pull' || action === 'equal') {
+        data = snapshot(published);
+        if (lastBase() !== base) await save(data, base);
+      } else {
+        base = lastBase();
+        if (action === 'conflict') warnConflict();
+      }
+    }
+  }
   if (last) status(t('Local draft restored', 'Rascunho local recuperado'));
   else if (published) status(t('Published version', 'Versão publicada'));
   else if (!document.documentElement.dataset.published) status(t('Local draft', 'Rascunho local'));
@@ -177,6 +224,7 @@ function update(rebuild = true, preview = true) {
   if (rebuild) draw();
   if (preview) paint();
   dirty = true;
+  if (!conflict) syncMessage('');
   const id = ++rev;
   let current;
   try {
@@ -186,10 +234,12 @@ function update(rebuild = true, preview = true) {
     return;
   }
   status(t('Saving…', 'Salvando…'));
+  const atBase = base;
   queue = queue.then(async () => {
     if (id !== rev) return;
     try {
-      await save(current);
+      await save(current, atBase);
+      hasDraft = true;
       if (id === rev) {
         dirty = false;
         status(t('Saved on this device', 'Salvo neste dispositivo'));
@@ -610,8 +660,33 @@ files.onclick = () => {
     'main',
   );
   act(sheet, t('Restore backup', 'Restaurar backup'), () => $('restore').click());
+  if (conflict && published) {
+    el(
+      'p',
+      sheet,
+      t(
+        'Compare with the live version. Loading it replaces the draft and can be undone.',
+        'Compare com o site. Carregar a versão publicada substitui o rascunho e pode ser desfeito.',
+      ),
+    );
+    const preview = el('iframe', sheet);
+    preview.setAttribute('sandbox', '');
+    preview.title = t('Published version', 'Versão publicada');
+    preview.style.width = '100%';
+    preview.srcdoc = renderSite(published);
+    act(sheet, t('Keep this draft', 'Manter este rascunho'), async () => {
+      base = await fingerprint(published);
+      conflict = false;
+      syncMessage('');
+      dialog.close();
+      update(false, false);
+    });
+  }
   if (published)
-    act(sheet, t('Load published version', 'Carregar versão publicada'), () => {
+    act(sheet, t('Load published version', 'Carregar versão publicada'), async () => {
+      base = await fingerprint(published);
+      conflict = false;
+      syncMessage('');
       dialog.close();
       change(() => {
         data = snapshot(published);
@@ -725,3 +800,49 @@ publish.onclick = () =>
 buttons();
 draw();
 paint();
+
+if (isPublished)
+  watchPublished(
+    publishedURL,
+    async (remote) => {
+      const incoming = normalize(remote);
+      const revision = rev;
+      const [hash, local] = await Promise.all([fingerprint(incoming), fingerprint(data)]);
+      if (revision !== rev || dirty || dialog.open) return false;
+      const action = reconcile(base, local, hash);
+      published = incoming;
+      if (action === 'conflict') {
+        warnConflict();
+        return true;
+      }
+      if (action === 'local') {
+        syncMessage('');
+        return true;
+      }
+      const changed = base !== hash;
+      base = hash;
+      conflict = false;
+      if (action === 'pull') {
+        data = snapshot(incoming);
+        past = [];
+        future = [];
+        group = null;
+        buttons();
+        draw();
+        paint();
+      }
+      if (changed && hasDraft) update(false, false);
+      syncMessage(t('Up to date with the published site', 'Em dia com o site publicado'));
+      return true;
+    },
+    () => {
+      if (!conflict)
+        syncMessage(
+          t(
+            'Offline or unable to check the site. Retrying.',
+            'Site indisponível. Nova tentativa em breve.',
+          ),
+          true,
+        );
+    },
+  );

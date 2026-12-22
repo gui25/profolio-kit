@@ -459,3 +459,12 @@ dialog p {
   overflow: hidden;
   clip-path: inset(50%);
 }
+#syncMessage {
+  padding: 8px 14px;
+  background: #e6f6ed;
+  color: #126239;
+}
+#syncMessage[data-error] {
+  background: #fff1d6;
+  color: #774312;
+}

@@ -8,7 +8,15 @@ import { readLocales } from '../src/locales.ts';
 import { readEntries, selectEntries } from '../src/publishing/content.ts';
 import { loadSite, siteFiles } from '../src/site/storage.ts';
 
-const designerFiles = ['index.html', 'app.js', 'state.js', 'publish.js', 'render.js', 'style.css'];
+const designerFiles = [
+  'index.html',
+  'app.js',
+  'state.js',
+  'publish.js',
+  'render.js',
+  'sync.js',
+  'style.css',
+];
 const publicRoot = new Set([
   ...designerFiles.map((name) => 'designer/' + name),
   'index.html',

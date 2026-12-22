@@ -42,7 +42,15 @@ await rm('dist', { recursive: true, force: true });
 await cp('static', 'dist', { recursive: true });
 // The browser-only designer has no server routes. Keep tests and private data out of dist.
 await mkdir('dist/designer', { recursive: true });
-for (const file of ['index.html', 'app.js', 'state.js', 'publish.js', 'render.js', 'style.css']) {
+for (const file of [
+  'index.html',
+  'app.js',
+  'state.js',
+  'publish.js',
+  'render.js',
+  'sync.js',
+  'style.css',
+]) {
   await copyFile('designer/' + file, 'dist/designer/' + file);
 }
 await buildBrand(site);

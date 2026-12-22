@@ -65,7 +65,15 @@ function extract(bytes) {
 }
 
 test('editable ZIP uses only bundled same-origin assets and the supplied public snapshot', async (t) => {
-  const paths = ['index.html', 'app.js', 'state.js', 'publish.js', 'render.js', 'style.css'];
+  const paths = [
+    'index.html',
+    'app.js',
+    'state.js',
+    'publish.js',
+    'render.js',
+    'sync.js',
+    'style.css',
+  ];
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(options.mode, 'same-origin');

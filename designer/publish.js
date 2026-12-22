@@ -65,7 +65,15 @@ export function zipSite(html) {
   return zip([pageEntry(html)]);
 }
 
-const assets = ['index.html', 'app.js', 'state.js', 'publish.js', 'render.js', 'style.css'];
+const assets = [
+  'index.html',
+  'app.js',
+  'state.js',
+  'publish.js',
+  'render.js',
+  'sync.js',
+  'style.css',
+];
 
 // The caller must supply only public content. Never read the local draft for this archive.
 export async function zipEditable(html, publicModel) {

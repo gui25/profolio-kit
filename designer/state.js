@@ -241,7 +241,11 @@ export function normalize(data) {
 // Keep the revision outside exported content. IndexedDB serializes write transactions
 // on the same store, so checking and replacing the revision cannot race another tab.
 let seenRevision;
-function draft(value) {
+let savedBase = null;
+export function lastBase() {
+  return savedBase;
+}
+function draft(value, base) {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('profolio-kit-designer', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('drafts');
@@ -252,6 +256,7 @@ function draft(value) {
         const transaction = db.transaction('drafts', value ? 'readwrite' : 'readonly');
         const store = transaction.objectStore('drafts');
         const revision = store.get('revision');
+        const previousBase = value ? null : store.get('publishedBase');
         const current = value ? null : store.get('current');
         let nextRevision;
         let conflict;
@@ -267,10 +272,12 @@ function draft(value) {
               return;
             }
             store.put(value, 'current');
+            store.put(base, 'publishedBase');
             store.put(nextRevision, 'revision');
           };
         }
         transaction.oncomplete = () => {
+          savedBase = value ? base : (previousBase.result ?? null);
           seenRevision = value ? nextRevision : revision.result;
           resolve(current?.result);
         };
@@ -285,8 +292,8 @@ function draft(value) {
   });
 }
 
-export async function save(data) {
-  await draft(normalize(data));
+export async function save(data, base = null) {
+  await draft(normalize(data), base);
 }
 
 export async function load() {
