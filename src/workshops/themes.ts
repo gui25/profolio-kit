@@ -41,6 +41,8 @@ export function mountThemes() {
   const value = () => theme[mode()][key()];
   const sizeKeys = Object.keys(sizes) as Size[];
   function paint() {
+    if (workshop.hasAttribute('data-embedded'))
+      workshop.dataset.currentTheme = JSON.stringify(theme);
     if (current) {
       current.style.textContent = themeCss(theme);
       current.doc.documentElement.dataset.theme = mode();
@@ -133,6 +135,7 @@ export function mountThemes() {
   });
   function activeTheme() {
     const initial = initialTheme();
+    if (workshop.hasAttribute('data-embedded')) return initial;
     const styles = getComputedStyle(document.documentElement);
     const palette = palettes.find(
       (p) =>
@@ -205,6 +208,8 @@ export function mountThemes() {
       base = structuredClone(theme);
       error.hidden = true;
       sync();
+      if (workshop.hasAttribute('data-embedded'))
+        picker.dispatchEvent(new Event('input', { bubbles: true }));
     } catch {
       error.hidden = false;
     } finally {

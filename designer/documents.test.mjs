@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readEntries } from '../src/publishing/content.ts';
 import { renderMdx } from '../src/publishing/mdx.ts';
-import { parse, joinBlocks, paragraph, safeTarget } from '../sync/rich.js';
+import {
+  parse,
+  joinBlocks,
+  paragraph,
+  safeTarget,
+  readPreview,
+  previewNode,
+  withPreview,
+  previewTypes,
+} from '../sync/rich.js';
 import { symbols, symbolFor, projectLink, articleLink } from '../sync/native.js';
 import { normalize, publicContent, defaults } from './state.js';
 import { normalize as oneClick } from '../one-click/designer/state.js';
@@ -102,4 +111,72 @@ test('Named skills retain custom icons in synced and published data, including o
   }
   for (const { id } of symbols)
     assert.doesNotThrow(() => normalize({ ...data, skillIcons: [id, ''] }));
+});
+
+test('Live preview blocks round-trip literal settings and reject executable or unknown components', () => {
+  const title = 'Exemplo "A" <B> & C 😄';
+  const state = { cta: 'Olá! {nome} / 漢字', pin: false, radius: '10' };
+  const body = joinBlocks([{ node: previewNode('button', title, state) }]);
+  assert.deepEqual(readPreview(parse(body)[0].node), { type: 'button', title, state });
+  const legacy = parse(withPreview('This { is <text>', 'button', true));
+  assert.equal(readPreview(legacy[0].node).type, 'button');
+  assert.equal(legacy[1].node.children[0].value, 'This { is <text>');
+  for (const type of Object.keys(previewTypes)) {
+    const blocks = parse(withPreview('## Title', type));
+    assert.equal(readPreview(blocks[0].node).type, type);
+    assert.equal(joinBlocks(blocks.slice(1)), '## Title');
+  }
+  for (const invalid of [
+    '<LivePreview type="constructor" />',
+    '<LivePreview type="motion" onClick="alert(1)" />',
+    '<LivePreview type={foo} />',
+    '<LivePreview type="studio" settings="%" />',
+    '<LivePreview type="studio" settings="%5B%5D" />',
+    '<LivePreview type="motion" type="button" />',
+  ])
+    assert.equal(readPreview(parse(invalid)[0].node), null);
+  assert.equal(readPreview(previewNode('themes', '', { theme: { initial: 'dark' } })), null);
+});
+
+test('Removing an inherited preview survives sync and publication without changing older entries', () => {
+  const data = defaults();
+  const project = data.projects[0];
+  Object.assign(project, { page: 'studio', mdx: true, body: '## Text' });
+  assert.equal('blockPreviews' in publicContent(data).projects[0], false);
+  project.blockPreviews = true;
+  const live = publicContent(data).projects[0];
+  assert.equal(live.body, '## Text');
+  assert.equal(live.blockPreviews, true);
+  assert.deepEqual(oneClick(data), normalize(data));
+  for (const change of [{ page: undefined }, { mdx: undefined }, { blockPreviews: 'true' }]) {
+    assert.throws(() => normalize({ ...data, projects: [{ ...project, ...change }] }));
+  }
+});
+
+test('Local experience and skill icons use the image validator in both editions', () => {
+  const icon = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB';
+  const job = { company: 'Studio', title: 'Engineer', description: 'Team', icon };
+  const data = {
+    ...defaults(),
+    about: '',
+    contactTitle: '',
+    contactText: '',
+    jobs: [job],
+    skills: ['Automation'],
+    skillIcons: [icon],
+  };
+  const live = publicContent(data);
+  assert.equal(live.jobs[0].icon, icon);
+  assert.equal(live.skillIcons[0], icon);
+  assert.deepEqual(oneClick(data), normalize(data));
+  for (const bad of [
+    'https://example.com/logo.png',
+    'data:image/svg+xml;base64,PD4=',
+    'data:image/png;base64,bm90YW5pbWFnZQ==',
+  ]) {
+    for (const read of [normalize, oneClick]) {
+      assert.throws(() => read({ ...data, jobs: [{ ...job, icon: bad }] }));
+      assert.throws(() => read({ ...data, skillIcons: [bad] }));
+    }
+  }
 });

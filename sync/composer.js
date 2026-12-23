@@ -1,5 +1,10 @@
 import {
   parse,
+  previewNode,
+  readPreview,
+  mountPreview,
+  previewTypes,
+  previewTemplates,
   paragraph,
   renderNode,
   renderBody,
@@ -107,8 +112,7 @@ function caret(field, end = false) {
 // The editor owns the controls. The original document supplies the entire page,
 // including its responsive layout, typography, theme and optional workshop.
 export async function compose(options) {
-  const { t, loadPage, loadHome, onClose, origin, lang, entry, kind, theme, setPreviewTheme } =
-    options;
+  const { t, loadPage, onClose, origin, lang, kind, theme, setPreviewTheme } = options;
   if (document.getElementById('composer')) return;
   const modal = el(document.body, 'dialog', 'composer');
   modal.id = 'composer';
@@ -175,8 +179,6 @@ export async function compose(options) {
     toggle?.addEventListener('click', () => {
       modal.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
       setPreviewTheme(doc, modal.dataset.theme);
-      const nested = doc.querySelector('.ws-screen iframe')?.contentDocument;
-      if (nested) nested.documentElement.dataset.theme = root.dataset.theme;
     });
     for (const button of doc.querySelectorAll('[data-dialog]'))
       button.addEventListener('click', () =>
@@ -218,28 +220,6 @@ export async function compose(options) {
       win.addEventListener('scroll', progress, { passive: true });
     }
     editPage(modal, doc, options);
-    if (doc.querySelector('.workshop')) {
-      import('./guide.js')
-        .then(({ mountGuide }) => {
-          if (!modal.open) return;
-          mountGuide(win, async (target, language) => {
-            target.dataset.language = language;
-            try {
-              const home = await loadHome(language);
-              if (target.isConnected && target.dataset.language === language) {
-                const preview = home.cloneNode(true);
-                preview.documentElement.dataset.theme = root.dataset.theme;
-                target.srcdoc = '<!doctype html>' + preview.documentElement.outerHTML;
-              }
-            } catch {
-              target.closest('.ws-screen')?.setAttribute('aria-busy', 'false');
-            }
-          });
-        })
-        .catch(() => {
-          doc.querySelector('.workshop').hidden = true;
-        });
-    }
   };
   iframe.srcdoc = '<!doctype html>' + source.documentElement.outerHTML;
 }
@@ -337,7 +317,7 @@ function editPage(
     () => {
       const first = paper.querySelector('[contenteditable], textarea');
       first?.focus({ preventScroll: true });
-      paper.scrollIntoView({ block: 'start', behavior: 'instant' });
+      (first || paper).scrollIntoView({ block: 'start', behavior: 'instant' });
     },
     'doc-jump',
     t('Edit text ↓', 'Editar texto ↓'),
@@ -365,7 +345,8 @@ function editPage(
   const paper = doc.querySelector('.prose');
   paper.classList.add('blocks');
   function locateText() {
-    const below = paper.getBoundingClientRect().top > win.innerHeight - 100;
+    const first = paper.querySelector('[contenteditable],textarea');
+    const below = !!first && first.getBoundingClientRect().top > win.innerHeight - 100;
     jump.hidden = !below;
     tools.classList.toggle('before-content', below);
   }
@@ -402,6 +383,12 @@ function editPage(
     ['text', 'T', t('Text', 'Texto'), 'paragraph parágrafo'],
     ['h2', 'H2', t('Heading', 'Título'), 'section seção'],
     ['h3', 'H3', t('Subheading', 'Subtítulo'), 'heading'],
+    [
+      'LivePreview',
+      '◫',
+      t('Live preview', 'Prévia ao vivo'),
+      'demo exemplo interativo workshop live preview',
+    ],
     ['MotionLab', '◉', t('Interactive motion', 'Animação interativa'), 'motion lab'],
     ['ButtonLab', 'Aa', t('Interactive button', 'Botão interativo'), 'button lab'],
     ['GridLab', '⊞', t('Interactive grid', 'Grade interativa'), 'grid lab'],
@@ -563,6 +550,8 @@ function editPage(
         });
       }
     } else if (actions) {
+      if (readPreview(block.node))
+        option(t('Edit preview', 'Editar prévia'), '◫', () => configure(block));
       if (
         ['paragraph', 'heading'].includes(block.node.type) &&
         !block.node.children.some((c) => c.type === 'image')
@@ -594,7 +583,8 @@ function editPage(
       for (const [key, icon, label, terms] of [...choices].sort((a, b) => rank(a) - rank(b))) {
         if (!fold(label + ' ' + key + ' ' + terms).includes(query)) continue;
         const button = option(label, icon, () => insert(block, key));
-        if (key.endsWith('Lab')) button.firstChild.className = 'doc-interactive';
+        if (key.endsWith('Lab') || key === 'LivePreview')
+          button.firstChild.className = 'doc-interactive';
       }
       if (!pop.childElementCount) {
         option(t('Keep as text', 'Manter como texto'), 'T', () => {
@@ -608,8 +598,89 @@ function editPage(
     place(trigger);
     pop.scrollTop = 0;
   }
-  function insert(after, kind) {
-    const block = { node: make(kind) };
+  function configure(existing, after) {
+    const current = existing && readPreview(existing.node);
+    const sheet = el(doc.body, 'dialog', 'preview-settings');
+    const heading = el(
+      sheet,
+      'h2',
+      '',
+      current ? t('Edit preview', 'Editar prévia') : t('Live preview', 'Prévia ao vivo'),
+    );
+    heading.id = 'preview-heading';
+    sheet.setAttribute('aria-labelledby', heading.id);
+    const name = el(el(sheet, 'label', '', t('Title', 'Título')), 'input');
+    name.value = current?.title || '';
+    name.maxLength = 100;
+    name.placeholder = t('Live preview', 'Prévia ao vivo');
+    const select = el(
+      el(sheet, 'label', '', t('Interactive example', 'Exemplo interativo')),
+      'select',
+    );
+    for (const [key, pair] of Object.entries(previewTypes)) {
+      const option = el(select, 'option', '', t(...pair));
+      option.value = key;
+    }
+    select.value = current?.type || 'button';
+    const info = el(
+      sheet,
+      'p',
+      '',
+      t(
+        'Change the controls on the page to set the initial values.',
+        'Ajuste os controles na página para definir os valores iniciais.',
+      ),
+    );
+    select.onchange = () => {
+      info.textContent =
+        current && current.type !== select.value
+          ? t(
+              'Switching examples resets the controls.',
+              'Trocar o exemplo redefine os ajustes da prévia.',
+            )
+          : t(
+              'Adjust controls directly on the page.',
+              'Ajuste os controles diretamente na página.',
+            );
+    };
+    const footer = el(sheet, 'div', 'preview-footer');
+    btn(footer, t('Cancel', 'Cancelar'), () => sheet.close());
+    const confirm = btn(
+      footer,
+      current ? t('Save', 'Salvar') : t('Insert', 'Inserir'),
+      () => {
+        const node = previewNode(
+          select.value,
+          name.value.trim(),
+          current?.type === select.value ? current.state : {},
+        );
+        sheet.close();
+        if (existing) {
+          existing.node = node;
+          delete existing.raw;
+          redraw(existing);
+        } else insert(after, 'LivePreview', node);
+      },
+      'confirm-preview',
+    );
+    previewTemplates(origin, doc.documentElement.lang)
+      .then((available) => {
+        for (const opt of select.options) opt.disabled = !Object.hasOwn(available, opt.value);
+        if (select.selectedOptions[0]?.disabled && !current) select.value = 'button';
+      })
+      .catch(() => {
+        info.textContent = t(
+          'Could not load examples. Try again.',
+          'Não foi possível carregar os exemplos. Tente novamente.',
+        );
+        confirm.disabled = true;
+      });
+    sheet.onclose = () => sheet.remove();
+    sheet.showModal();
+  }
+  function insert(after, kind, node) {
+    if (kind === 'LivePreview' && !node) return configure(null, after);
+    const block = { node: node || make(kind) };
     const empty = after?.node.type === 'paragraph' && !after.node.children.length;
     const at = blocks.indexOf(after);
     blocks.splice(empty ? at : at + 1, empty ? 1 : 0, block);
@@ -634,6 +705,11 @@ function editPage(
   function focusBlock(block, end = false) {
     active = block;
     const target = rowFor(block);
+    if (target?.classList.contains('preview-row')) {
+      target.scrollIntoView({ block: 'start' });
+      target.querySelector('.preview-edit')?.focus({ preventScroll: true });
+      return;
+    }
     caret(
       target?.querySelector('textarea') ||
         target?.querySelector('[contenteditable], input:not([type=file])') ||
@@ -837,6 +913,34 @@ function editPage(
     function changed(key) {
       delete block.raw;
       emit(key);
+    }
+    const config = readPreview(node);
+    if (config) {
+      line.classList.add('preview-row');
+      const bar = el(wrap, 'div', 'preview-actions');
+      bar.append(grip);
+      btn(
+        bar,
+        t('Edit preview', 'Editar prévia'),
+        () => configure(block),
+        'preview-edit',
+        t('Edit', 'Editar'),
+      );
+      btn(
+        bar,
+        t('Remove preview', 'Remover prévia'),
+        () => remove(block),
+        'preview-remove',
+        t('Remove', 'Remover'),
+      );
+      const slot = el(wrap, 'div');
+      mountPreview(slot, config, origin, (settings, key, reset) => {
+        if (!line.isConnected || !blocks.includes(block)) return;
+        block.node = previewNode(config.type, config.title, settings);
+        changed(key);
+        if (reset) draw();
+      });
+      return;
     }
     if (node.type === 'code') {
       wrap.classList.add('doc-code');

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { isGuide } from '../src/workshops/catalog.ts';
-import { renderWorkshop } from '../src/workshops/render.ts';
+import { previewPanel, renderWorkshop } from '../src/workshops/render.ts';
 import { availableCollections } from '../src/publishing/listing.ts';
 import { loadSite } from '../src/site/storage.ts';
 import { resolveLocale } from '../src/site/content.ts';
@@ -48,7 +48,11 @@ const visible = documents.filter(
     (doc.status === 'published' ||
       !documents.some((other) => other.kind === doc.kind && other.status === 'published')),
 );
-const hasGuides = visible.some(isGuide);
+const synced = !!(
+  process.env.PROFOLIO_LIVE_STORE ||
+  (process.env.STUDIO_PASSWORD && process.env.VERCEL_ENV === 'production')
+);
+const hasGuides = synced || visible.some(isGuide);
 const rendered = new Map<string, string>();
 for (const entry of visible) {
   if (!locales.some((locale) => locale.id === entry.locale))
@@ -121,10 +125,18 @@ await Promise.all(
       blog: selectEntries(documents, locale.id, 'blog'),
       portfolio: selectEntries(documents, locale.id, 'portfolio'),
     };
-    if (
-      process.env.PROFOLIO_LIVE_STORE ||
-      (process.env.STUDIO_PASSWORD && process.env.VERCEL_ENV === 'production')
-    ) {
+    const context = { locale, locales, boot, shelf };
+    const labels = hasGuides
+      ? JSON.parse(await readFile('studio/i18n/' + locale.id + '.json', 'utf8'))
+      : undefined;
+    if (synced) {
+      const kinds = ['button', 'themes', 'i18n', 'studio'];
+      if (shelf.blog.length && !site.hidden.includes('blog')) kinds.push('fluid-grid');
+      if (!site.hidden.includes('player')) kinds.push('motion');
+      const panels = Object.fromEntries(
+        kinds.map((kind) => [kind, previewPanel(context, kind, labels, waveforms)]),
+      );
+      await writeFile(dir + '/previews.json', JSON.stringify(panels));
       // Use only the same visible, localized entries as the public reader.
       const catalog = Object.fromEntries(
         availableCollections(site, shelf)
@@ -140,12 +152,14 @@ await Promise.all(
             })),
           ]),
       );
-      await writeFile(dir + '/entries.json', JSON.stringify(catalog));
+      const guides = [...shelf.blog, ...shelf.portfolio]
+        .filter(
+          (entry) =>
+            isGuide(entry) && kinds.includes(entry.slug) && !site.hidden.includes(entry.kind),
+        )
+        .map((entry) => entry.kind + '/' + entry.slug);
+      await writeFile(dir + '/entries.json', JSON.stringify({ ...catalog, guides }));
     }
-    const context = { locale, locales, boot, shelf };
-    const labels = hasGuides
-      ? JSON.parse(await readFile('studio/i18n/' + locale.id + '.json', 'utf8'))
-      : undefined;
     const html = page(context, waveforms);
     for (const collection of availableCollections(site, shelf)) {
       const folder = dir + '/' + collection;

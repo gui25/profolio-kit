@@ -30,7 +30,9 @@
 
 In the synced portfolio, tap a card or search **Projects** or **Blog** and choose a title. Use the settings button beside the title to change the card or publication details. Type `/` on an empty line or tap **+** to add a heading, list, checklist, quote, image, code block, table, callout, divider or interactive lab. Choose a lab to try grid columns, corner radius or motion duration. Drag a handle or tap it to move, duplicate or delete a block. Preview the document, then select **Done**. Mark new articles for publication when ready.
 
-Use **Profile** for the introduction, featured image, experience and contact details. In **Skills**, select a skill to rename it or pick an icon. Use the arrows to reorder skills, or drag them on desktop.
+Select **Live preview** from the slash menu to insert a profile, theme, language, layout, button or animation example. Edit its title or switch examples with **Edit**. Set starting values with the controls on the page. Visitors can experiment without changing those values. Use **Remove** to delete the example and **Undo** to restore it.
+
+Use **Profile** for the introduction, featured image, experience and contact details. Under **Experience**, open a company and choose **Upload icon**. You can also upload icons for individual skills. The editor resizes PNG, JPEG and WebP files up to 12 MB to fit within 192 × 192 pixels. In **Skills**, select a skill to rename it or pick an icon. Use the arrows to reorder skills, or drag them on desktop.
 
 The editor starts with the visible MDX entries in the selected language. Changes sync to the private workspace. Publishing updates the public reader at the existing addresses and leaves the source files in Git untouched. The original static pages remain available as a fallback. Keep confidential material out of the public sources. The complete sync request, including attachments, must fit in 4 MB.
 

@@ -161,6 +161,13 @@ function documentFields(item, budget) {
     assert(item.mdx === true && typeof result.body === 'string', 'Invalid document.');
     result.mdx = true;
   }
+  if (item.blockPreviews !== undefined) {
+    assert(
+      item.blockPreviews === true && item.mdx === true && !!item.page,
+      'Invalid preview version.',
+    );
+    result.blockPreviews = true;
+  }
   if (item.page !== undefined) {
     assert(
       typeof item.page === 'string' &&
@@ -245,7 +252,9 @@ function profile(data, budget) {
     assert(
       Array.isArray(data.skillIcons) &&
         data.skillIcons.length === skills.length &&
-        data.skillIcons.every((id) => typeof id === 'string' && /^[a-z0-9-]{0,60}$/.test(id)),
+        data.skillIcons.every(
+          (id) => typeof id === 'string' && (/^[a-z0-9-]{0,60}$/.test(id) || !!image(id)),
+        ),
       'Invalid skill icons.',
     );
   }
@@ -272,8 +281,9 @@ function profile(data, budget) {
       contactTitle: text(data.contactTitle, 180, 'contact title'),
       contactText: text(data.contactText, 800, 'contact text'),
       jobs: data.jobs.map((job) => {
-        record(job, ['title', 'company', 'description']);
+        record(job, ['title', 'company', 'description', 'icon']);
         return {
+          ...(job.icon !== undefined ? { icon: image(job.icon) } : {}),
           company: text(job.company, 120, 'company'),
           title: text(job.title, 120, 'title'),
           description: text(job.description, 1200, 'description'),
@@ -303,6 +313,7 @@ function profile(data, budget) {
         'image',
         'body',
         'mdx',
+        'blockPreviews',
         'media',
         'page',
         'id',
@@ -354,6 +365,7 @@ export function normalize(data) {
         'date',
         'draft',
         'mdx',
+        'blockPreviews',
         'media',
         'page',
         'description',
@@ -468,7 +480,7 @@ export async function load() {
   return data === undefined ? null : normalize(data);
 }
 
-export async function readImage(file) {
+export async function readImage(file, maxSide = 1600) {
   const message = 'Choose a JPEG, PNG or WebP file up to 12 MiB.';
   assert(file instanceof Blob && file.size > 0 && file.size <= totalLimit, message);
   const header = new Uint8Array(await file.slice(0, 24).arrayBuffer());
@@ -477,14 +489,18 @@ export async function readImage(file) {
   try {
     assert(bitmap.width * bitmap.height <= 40000000, 'Choose an image up to 40 megapixels.');
     const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
     const ctx = canvas.getContext('2d');
     assert(ctx, 'Image processing is unavailable in this browser.');
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const result = canvas.toDataURL('image/webp', 0.84);
-    assert(result.startsWith('data:image/webp;'), 'This browser cannot export WebP images.');
+    // Icons are embedded data URLs and can use the canvas PNG fallback.
+    assert(
+      maxSide === 192 || result.startsWith('data:image/webp;'),
+      'This browser cannot export WebP images.',
+    );
     return checkImage(result);
   } finally {
     bitmap.close();

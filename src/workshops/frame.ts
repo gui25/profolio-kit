@@ -1,7 +1,7 @@
 import { get } from '../ui/dom.ts';
 import { choose, input, setValue, slider, toggle, workshop } from './controls.ts';
 
-// Only the protected editor bundle provides a same-origin preview for this frame.
+// Embedded preview blocks supply an isolated, localized page for this frame.
 declare const openStudioFrame: undefined | ((frame: HTMLIFrameElement, language: string) => void);
 
 export interface Preview {

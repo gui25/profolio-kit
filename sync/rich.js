@@ -1,3 +1,23 @@
+import { mountPreview, previewNode, readPreview } from './previews.js';
+export {
+  mountPreview,
+  previewNode,
+  readPreview,
+  previewTypes,
+  previewTemplates,
+} from './previews.js';
+
+export function withPreview(body, type, plain = false) {
+  if (plain) body = joinBlocks(parse(body, true));
+  return [serialize(previewNode(type)), body].filter(Boolean).join('\n\n');
+}
+export function mountPreviews(doc, origin) {
+  for (const host of doc.querySelectorAll('[data-pending-preview]')) {
+    const config = JSON.parse(host.dataset.pendingPreview);
+    delete host.dataset.pendingPreview;
+    mountPreview(host, config, origin);
+  }
+}
 // Browser-only MDX reader. Parse syntax, never compile or execute document source.
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { toMarkdown } from 'mdast-util-to-markdown';
@@ -106,6 +126,13 @@ export function renderNode(parent, node, env = {}) {
   if (node.type === 'heading') tag = 'h' + Math.max(2, Math.min(6, node.depth));
   if (node.type === 'list') tag = node.ordered ? 'ol' : 'ul';
   if (node.type === 'tableCell' && env.heading) tag = 'th';
+  const config = readPreview(node);
+  if (config) {
+    const host = add('div');
+    if (doc.defaultView) mountPreview(host, config, env.origin);
+    else host.dataset.pendingPreview = JSON.stringify(config);
+    return host;
+  }
   if (node.type === 'mdxJsxFlowElement' && !node.attributes?.length) {
     if (Object.hasOwn(labs, node.name)) {
       // Only constant, application-owned lab markup reaches this template.
