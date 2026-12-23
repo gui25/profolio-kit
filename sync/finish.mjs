@@ -52,7 +52,7 @@ if (clone) {
   await mkdir(fn, { recursive: true });
   await cp('dist', output + '/static', { recursive: true });
   await build({
-    entryPoints: ['one-click/api/studio.js'],
+    entryPoints: ['one-click/node.js'],
     outfile: fn + '/index.mjs',
     format: 'esm',
     bundle: true,
