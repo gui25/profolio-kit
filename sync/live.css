@@ -184,3 +184,72 @@
     margin-top: 1.4rem;
   }
 }
+
+.sample-demo > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sample-demo .eyebrow:empty,
+.sample-demo h2:empty {
+  display: none;
+}
+.sample-demo [contenteditable]:is(.eyebrow, h2):empty {
+  display: block;
+}
+.sample-demo [contenteditable]:empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+}
+.sample-demo [contenteditable]:focus {
+  outline: 1px dashed var(--hot);
+  outline-offset: 5px;
+}
+.sample-demo .titles {
+  max-width: 72cqi;
+}
+.sample-demo .track-name,
+.sample-demo .artist,
+.sample-demo .address {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.sample-demo .address {
+  max-width: 54cqi;
+}
+.demo-edit-tools {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin-bottom: 1.3rem;
+}
+.demo-edit-tools button {
+  color: var(--muted);
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  border-radius: 9px;
+  min-height: 42px;
+  min-width: 42px;
+  font:
+    500 14px/1.25 Inter,
+    sans-serif;
+}
+.demo-edit-tools button[aria-label] {
+  font-size: 20px;
+}
+.demo-edit-tools .edit-audio {
+  color: var(--hot);
+}
+.demo-edit-tools button:disabled {
+  opacity: 0.35;
+}
+.demo-edit-tools button:not(:disabled):hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.demo-edit-tools .remove-audio:hover {
+  color: #e96351;
+}
+.sample-demo:has(.demo-edit-tools) {
+  scroll-margin-block: var(--header) 6rem;
+}

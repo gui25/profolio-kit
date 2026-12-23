@@ -340,6 +340,11 @@ function dialogs(context: PageContext) {
   );
 }
 
+export function audioSection(locale: PageContext['locale'], waveforms: string[]) {
+  const { site } = locale;
+  return `<section class="sample-demo wrap" aria-label="${esc(locale.copy.demo.label)}"><div><p class="eyebrow">${esc(locale.copy.sample)} / Web Audio</p><h2>${esc(locale.copy.demo.label)}</h2></div>${demo(locale.copy, waveforms, site)}</section>`;
+}
+
 export function renderBody(context: PageContext, waveforms: string[] = []) {
   const { locale, detail, shelf, collection } = context;
   const { site } = locale;
@@ -349,7 +354,7 @@ export function renderBody(context: PageContext, waveforms: string[] = []) {
       showcase(locale, { portfolio: shelf.portfolio, blog: [] }) +
       (site.hidden.includes('player') || !shelf.portfolio.some((p) => p.status === 'sample')
         ? ''
-        : `<section class="sample-demo wrap" aria-label="${esc(locale.copy.demo.label)}"><div><p class="eyebrow">${esc(locale.copy.sample)} / Web Audio</p><h2>${esc(locale.copy.demo.label)}</h2></div>${demo(locale.copy, waveforms, site)}</section>`),
+        : audioSection(locale, waveforms)),
     blog: () => showcase(locale, { blog: shelf.blog, portfolio: [] }),
     about: () => about(locale),
     contact: () => contact(locale),

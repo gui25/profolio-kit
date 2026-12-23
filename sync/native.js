@@ -53,6 +53,48 @@ export function articleLink(post) {
   );
 }
 
+export function audioDefaults(section) {
+  const tracks = JSON.parse(section.querySelector('.track-name').dataset.tracks);
+  return {
+    caption: section.querySelector('.eyebrow').textContent,
+    title: section.querySelector('h2').textContent,
+    address: section.querySelector('.address').textContent,
+    artist: section.querySelector('.artist').textContent,
+    track1: tracks[0],
+    track2: tracks[1],
+    track3: tracks[2],
+  };
+}
+export function applyAudio(section, options) {
+  const q = (sel) => section.querySelector(sel);
+  const set = (sel, value) => {
+    const node = q(sel);
+    if (value === undefined || node.textContent === value) return;
+    const icon = node.querySelector('svg');
+    node.replaceChildren(...(icon ? [icon] : []), value);
+  };
+  set('.eyebrow', options.caption);
+  set('h2', options.title);
+  if (options.title) {
+    section.setAttribute('aria-label', options.title);
+    q('.demo').setAttribute('aria-label', options.title);
+    q('.demo-tools').setAttribute('aria-label', options.title);
+  }
+  set('.address', options.address);
+  set('.artist', options.artist);
+  const name = q('.track-name');
+  const tracks = JSON.parse(name.dataset.tracks).map(
+    (value, i) => options['track' + (i + 1)] ?? value,
+  );
+  name.dataset.tracks = JSON.stringify(tracks);
+  set('.track-name', tracks[Number(q('.demo').dataset.track || 0)]);
+}
+export function audioSlots(doc) {
+  return [
+    ...doc.querySelectorAll('main > :is(.hero,#experience,#portfolio,#blog,#about,#contact)'),
+  ];
+}
+
 export function applyPage(
   doc,
   page,
@@ -65,6 +107,17 @@ export function applyPage(
 ) {
   const q = (s) => doc.querySelector(s);
   const lang = page.lang;
+  const audio = q('main > .sample-demo');
+  if (audio && page.webAudio) {
+    if (page.webAudio.hidden) {
+      audio.remove();
+      q('body > #source')?.remove();
+    } else {
+      applyAudio(audio, page.webAudio);
+      const slot = audioSlots(doc).find((node) => (node.id || 'home') === page.webAudio.after);
+      if (slot && slot.nextElementSibling !== audio) slot.after(audio);
+    }
+  }
   const root = '/' + lang + '/';
   doc.documentElement.style.setProperty('--accent', page.accent);
   if (doc.documentElement.dataset.theme !== 'light')

@@ -180,3 +180,58 @@ test('Local experience and skill icons use the image validator in both editions'
     }
   }
 });
+
+test('Web Audio is optional per profile and keeps its position and labels through removal and restore', () => {
+  const original = defaults();
+  assert.equal('webAudio' in normalize(original), false);
+  const webAudio = {
+    caption: 'Exemplo',
+    title: 'Ouça',
+    address: 'Demo',
+    artist: 'Artista',
+    track1: 'A',
+    track2: 'B',
+    track3: 'C',
+    after: 'experience',
+    hidden: true,
+  };
+  const profile = { ...original, webAudio };
+  assert.deepEqual(oneClick(profile), normalize(profile));
+  assert.deepEqual(publicContent(profile).webAudio, { hidden: true });
+  assert.deepEqual(normalize(profile).webAudio, webAudio);
+  webAudio.hidden = false;
+  assert.deepEqual(publicContent(profile).webAudio, webAudio);
+  for (const bad of [
+    null,
+    { after: '#main' },
+    { hidden: 'yes' },
+    { address: 123 },
+    { title: 'a'.repeat(101) },
+    { track1: [] },
+    { src: 'https://example.com' },
+    { html: '<script>' },
+  ])
+    for (const parse of [normalize, oneClick])
+      assert.throws(() => parse({ ...profile, webAudio: bad }));
+});
+
+test('Standalone Web Audio blocks preserve quoted labels independently of the homepage', () => {
+  const first = { caption: 'Music', track2: 'Dois <2> & "mais"', artist: 'Nome' };
+  const second = { track2: 'Outro' };
+  const body = joinBlocks(
+    [first, second].map((state) => ({ node: previewNode('web-audio', 'Player', state) })),
+  );
+  const blocks = parse(body);
+  assert.deepEqual(
+    blocks.map(({ node }) => readPreview(node).state),
+    [first, second],
+  );
+  assert.equal(readPreview(parse(joinBlocks(blocks.slice(1)))[0].node).title, 'Player');
+  for (const state of [
+    { hidden: true },
+    { after: 'blog' },
+    { onClick: 'alert(1)' },
+    { track3: 100 },
+  ])
+    assert.equal(readPreview(previewNode('web-audio', '', state)), null);
+});

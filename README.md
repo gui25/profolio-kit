@@ -32,6 +32,8 @@ In the synced portfolio, tap a card or search **Projects** or **Blog** and choos
 
 Select **Live preview** from the slash menu to insert a profile, theme, language, layout, button or animation example. Edit its title or switch examples with **Edit**. Set starting values with the controls on the page. Visitors can experiment without changing those values. Use **Remove** to delete the example and **Undo** to restore it.
 
+In the starter, edit the Web Audio heading and label on the homepage. Use **Edit** to customize the artist, player header and the names of the three built-in tracks. Use the arrows to move the demo or **Remove** to hide it. Restore it under **Profile → Web Audio demo**. Type `/audio` on a new line in a project or blog post to insert an independent player.
+
 Use **Profile** for the introduction, featured image, experience and contact details. Under **Experience**, open a company and choose **Upload icon**. You can also upload icons for individual skills. The editor resizes PNG, JPEG and WebP files up to 12 MB to fit within 192 × 192 pixels. In **Skills**, select a skill to rename it or pick an icon. Use the arrows to reorder skills, or drag them on desktop.
 
 The editor starts with the visible MDX entries in the selected language. Changes sync to the private workspace. Publishing updates the public reader at the existing addresses and leaves the source files in Git untouched. The original static pages remain available as a fallback. Keep confidential material out of the public sources. The complete sync request, including attachments, must fit in 4 MB.
