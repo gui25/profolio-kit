@@ -175,14 +175,31 @@ export function renderWorkshop(
   waves: string[],
 ) {
   const { locale } = context;
-  const { copy, site } = locale;
+  const { site } = locale;
   if (
     !isGuide(entry) ||
     site.hidden.includes(entry.kind) ||
     (entry.slug === 'motion' && site.hidden.includes('player'))
   )
     return;
-  const kind = entry.slug;
+  const panel = previewPanel(context, entry.slug, t, waves);
+  const source = context.locales.find((l) => l.id === entry.locale);
+  const byline =
+    entry.headingLocale && source
+      ? '<p class="ws-language measure">' +
+        esc(t.article) +
+        ' · <bdi lang="' +
+        source.id +
+        '">' +
+        esc(source.copy.language) +
+        '</bdi></p>'
+      : '';
+  return { panel: panel + byline, links: related(context, entry, t) };
+}
+
+export function previewPanel(context: PageContext, kind: string, t: Messages, waves: string[]) {
+  const { locale } = context;
+  const { copy, site } = locale;
   const isFrame = kind !== 'button' && kind !== 'motion';
   const modes = kind === 'themes' || kind === 'button';
   const panels: Record<string, () => string> = {
@@ -215,10 +232,5 @@ export function renderWorkshop(
  </div>
  <div class="ws-controls ws-stack" ${kind === 'themes' || kind === 'button' ? `data-theme-values="${esc(JSON.stringify(site.theme))}"` : ''}>${controls}</div>
  </div></section>${kind === 'motion' ? codeDialog(copy, site) : ''}`;
-  const source = context.locales.find((l) => l.id === entry.locale);
-  const byline =
-    entry.headingLocale && source
-      ? `<p class="ws-language measure">${esc(t.article)} · <bdi lang="${source.id}">${esc(source.copy.language)}</bdi></p>`
-      : '';
-  return { panel: panel + byline, links: related(context, entry, t) };
+  return panel;
 }

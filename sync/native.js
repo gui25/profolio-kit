@@ -114,6 +114,9 @@ export function applyPage(
   all(doc, '.position').forEach((item, i) => {
     const job = page.jobs?.[i];
     if (!job) return;
+    const company = item.querySelector('.company');
+    company?.querySelector('.custom-icon')?.remove();
+    if (job.icon) company?.prepend(skillIcon(doc, job.company, job.icon));
     write(item.querySelector('.company bdi'), job.company);
     write(item.querySelector('.description :is(h3,h4)'), job.title);
     write(item.querySelector('.description > p'), job.description);
@@ -229,6 +232,10 @@ export function applyPage(
     if (article) {
       write(q('.entry-top time'), article.date);
       if (q('.entry-top time')) q('.entry-top time').dateTime = article.date;
+    }
+    if (detail.blockPreviews) {
+      for (const el of all(doc, '.reading > .workshop, .reading > #source, .reading > .ws-links'))
+        el.remove();
     }
     if (detail.body !== undefined) paintBody(q('.prose'), detail);
     doc.title = detail.title + ' — ' + page.name;

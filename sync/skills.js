@@ -16,6 +16,13 @@ export function symbolFor(name, id) {
 }
 
 export function skillIcon(doc, name, id) {
+  if (id?.startsWith('data:image/')) {
+    const img = doc.createElement('img');
+    img.className = 'custom-icon';
+    img.src = id;
+    img.alt = '';
+    return img;
+  }
   const icon = symbolFor(name, id);
   const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');

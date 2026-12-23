@@ -783,3 +783,144 @@ html[data-editing] {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+#panel .custom-icon,
+#skill-picker .custom-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex: none;
+  vertical-align: middle;
+  border-radius: 5px;
+}
+#panel summary .custom-icon {
+  margin-inline-end: 10px;
+}
+.icon-upload {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#panel .job-item .icon-upload {
+  margin-block: 12px 16px;
+}
+#panel .icon-upload .custom-icon {
+  width: 36px;
+  height: 36px;
+  margin-inline-end: 4px;
+}
+.icon-upload small {
+  display: block;
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 12px;
+}
+.icon-upload [hidden] {
+  display: none !important;
+}
+:is(#skill-picker, #edit-drawer, #panel) .icon-upload button.outline {
+  width: auto;
+  min-height: 40px;
+  margin: 0;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+#skill-picker[open] {
+  overflow: auto;
+}
+.preview-row {
+  scroll-margin-top: calc(var(--header) + 1rem);
+}
+.preview-row .doc-gutter {
+  display: none;
+}
+.preview-actions,
+.preview-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.preview-actions {
+  margin: 1.5rem auto 0.5rem;
+  font:
+    500 14px/1.25 Inter,
+    sans-serif;
+}
+.preview-actions + .live-preview {
+  margin-top: 0;
+}
+.preview-actions button,
+.preview-settings button {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  border-radius: 9px;
+  min-height: 40px;
+}
+.preview-actions [draggable] {
+  cursor: grab;
+  min-width: 42px;
+  font-size: 21px;
+  padding: 3px;
+}
+.preview-actions button:hover,
+.preview-settings button:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.preview-actions .preview-edit {
+  color: var(--hot);
+}
+.preview-actions .preview-remove:hover {
+  color: #e96351;
+}
+dialog.preview-settings {
+  margin: auto;
+  width: min(92vw, 390px);
+  background: var(--panel);
+  color: var(--text);
+  border-radius: 18px;
+  padding: 22px;
+  border: 1px solid var(--outline);
+  font:
+    500 15px/1.5 Inter,
+    sans-serif;
+  max-height: 88dvh;
+  overflow: auto;
+}
+.preview-settings::backdrop {
+  background: #0009;
+  backdrop-filter: blur(6px);
+}
+.preview-settings h2 {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+.preview-settings label {
+  display: grid;
+  gap: 5px;
+  margin-top: 18px;
+}
+.preview-settings input,
+.preview-settings select {
+  height: 46px;
+  width: 100%;
+  padding: 7px 11px;
+  font:
+    400 16px Inter,
+    sans-serif;
+  color: var(--text);
+  border: 1px solid var(--outline);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.preview-settings p {
+  margin: 14px 0 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.preview-settings .confirm-preview {
+  background: var(--text);
+  color: var(--bg);
+}

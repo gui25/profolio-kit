@@ -46,9 +46,9 @@ async function catalog(lang) {
         signal: AbortSignal.timeout(6000),
       });
       if (!res.ok) continue;
-      const { portfolio = [], blog = [] } = await res.json();
-      if (!Array.isArray(portfolio) || !Array.isArray(blog)) continue;
-      const value = { portfolio, blog };
+      const { portfolio = [], blog = [], guides = [] } = await res.json();
+      if (!Array.isArray(portfolio) || !Array.isArray(blog) || !Array.isArray(guides)) continue;
+      const value = { portfolio, blog, guides };
       catalogs.set(lang, value);
       return value;
     } catch {
@@ -303,6 +303,9 @@ async function documentPage(entry, isPost, original) {
   if (!paper) throw Error('Page unavailable');
   // Recreate editable blocks from the draft after mounting the page.
   paper.replaceChildren();
+  doc
+    .querySelectorAll('.reading > .workshop, .reading > #source, .reading > .ws-links')
+    .forEach((node) => node.remove());
   doc.documentElement.dataset.root = siteOrigin + '/';
   return doc;
 }
@@ -324,7 +327,15 @@ function editDocument(item, isPost = false, previewOnly = false) {
   const key = {};
   const returnTab = tab;
   const entryTitle = entry.title;
-  const entryBody = entry.body || '';
+  // Legacy examples placed the workshop outside the document. Import it once.
+  // The version bit distinguishes deliberate removal from a pre-block draft.
+  const guide = isPost ? item.page : original?.slug;
+  const inherited =
+    guide && catalogs.get(lang)?.guides?.includes((isPost ? 'blog/' : 'portfolio/') + guide);
+  const entryBody =
+    inherited && !item.blockPreviews
+      ? rich.withPreview(entry.body, guide, !entry.mdx)
+      : entry.body || '';
   const initialDescription = entry.description || '';
   const initialDraft = item.draft;
   const initialBody = item.body;
@@ -333,10 +344,9 @@ function editDocument(item, isPost = false, previewOnly = false) {
   const wasStored = !isPost || data.posts?.includes(item);
   const originalItem = snapshot(item);
   compose({
-    entry,
+    entry: { ...entry, body: entryBody, mdx: inherited || entry.mdx },
     previewOnly,
     loadPage: () => documentPage(entry, isPost, original),
-    loadHome: (lang) => template(lang),
     theme: previewTheme || templates.get(lang)?.documentElement.dataset.theme || 'dark',
     setPreviewTheme,
     lang,
@@ -369,6 +379,7 @@ function editDocument(item, isPost = false, previewOnly = false) {
         item.description = doc.description;
       else delete item.description;
       item.body = doc.body;
+      if (inherited && doc.mdx) item.blockPreviews = true;
       if (doc.mdx) item.mdx = true;
       else delete item.mdx;
       if (doc.mdx && Object.keys(doc.media).length) item.media = doc.media;
@@ -736,6 +747,7 @@ frame.onload = () => {
   } else frame.contentWindow.scrollTo(0, scroll);
   if (native) {
     rich.mountLabs(doc);
+    rich.mountPreviews(doc, siteOrigin);
     doc.querySelector('.theme-button')?.addEventListener('click', () => {
       setPreviewTheme(doc, doc.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
     });
@@ -957,6 +969,71 @@ function collectionTitle(head, title, count) {
   );
   caption.className = 'collection-caption';
 }
+function iconUpload(parent, current, commit) {
+  const row = el('div', parent);
+  row.className = 'icon-upload';
+  const thumbnail = parent.classList.contains('job-item') ? el('span', row) : null;
+  const pick = act(row, '', () => file.click(), 'outline');
+  const remove = act(
+    row,
+    t('Remove', 'Remover'),
+    () => {
+      commit('');
+      refresh();
+    },
+    'outline',
+  );
+  const file = el('input', row);
+  file.type = 'file';
+  file.hidden = true;
+  file.accept = 'image/png,image/jpeg,image/webp';
+  const note = el('small', row);
+  note.setAttribute('role', 'status');
+  function refresh() {
+    const custom = current()?.startsWith('data:image/');
+    if (thumbnail) {
+      thumbnail.hidden = !custom;
+      thumbnail.replaceChildren();
+      if (custom) thumbnail.append(native.skillIcon(document, '', current()));
+    }
+    pick.textContent = custom
+      ? t('Replace icon', 'Trocar ícone')
+      : t('Upload icon', 'Enviar ícone');
+    remove.hidden = !custom;
+    note.textContent = t('PNG, JPG or WebP · up to 12 MB', 'PNG, JPG ou WebP · até 12 MB');
+  }
+  file.onchange = async () => {
+    const selected = file.files?.[0];
+    if (!selected) return;
+    file.value = '';
+    pick.disabled = remove.disabled = true;
+    try {
+      const image = await readImage(selected, 192);
+      if (!row.isConnected) return;
+      if (
+        new Blob([JSON.stringify(data)]).size - (current()?.length || 0) + image.length >
+        3950000
+      ) {
+        note.textContent = t(
+          'The draft is too large. Free up space before uploading.',
+          'O rascunho está cheio. Libere espaço antes de enviar.',
+        );
+        return;
+      }
+      commit(image);
+      refresh();
+    } catch {
+      note.textContent = t(
+        'Choose a valid PNG, JPEG or WebP up to 12 MB.',
+        'Escolha uma imagem PNG, JPG ou WebP válida de até 12 MB.',
+      );
+    } finally {
+      pick.disabled = remove.disabled = false;
+    }
+  };
+  refresh();
+  return refresh;
+}
 function identity() {
   const page = currentPage();
   const head = el('div', panel);
@@ -990,9 +1067,23 @@ function identity() {
       const label = el('summary', group, job.company || job.title);
       group.dataset.job = String(i);
       for (const k of ['company', 'title', 'description']) input(group, job, k);
-      group.oninput = () => {
+      const showName = () => {
         label.textContent = job.company || job.title;
+        if (job.icon) label.prepend(native.skillIcon(document, job.company, job.icon));
       };
+      group.oninput = showName;
+      showName();
+      iconUpload(
+        group,
+        () => job.icon,
+        (value) => {
+          change(() => {
+            if (value) job.icon = value;
+            else delete job.icon;
+          }, false);
+          showName();
+        },
+      );
     }
     const contact = panelGroup(t('Contact', 'Contato'), 'contact', 'M3 5h18v14H3zM3 6l9 7 9-7');
     for (const k of ['email', 'contactTitle', 'contactText']) input(contact, page, k);
@@ -1113,6 +1204,14 @@ function skillPanel() {
     name.maxLength = 60;
     name.value = original?.name || '';
     let selected = original?.symbol || '';
+    const refreshUpload = iconUpload(
+      modal,
+      () => selected,
+      (value) => {
+        selected = value;
+        mark();
+      },
+    );
     const filter = el('input', modal);
     filter.type = 'search';
     filter.placeholder = t('Find an icon', 'Buscar ícone');
@@ -1156,7 +1255,9 @@ function skillPanel() {
     };
     const title = (x) => t(x.title, localNames[x.id] || x.title);
     function mark() {
-      const icon = native.symbolFor(name.value, selected);
+      const icon = selected.startsWith('data:image/')
+        ? { id: selected, title: t('My image', 'Minha imagem') }
+        : native.symbolFor(name.value, selected);
       badge.replaceChildren(native.skillIcon(document, name.value, icon.id));
       for (const b of grid.children)
         b.setAttribute('aria-pressed', String(b.dataset.id === icon.id));
@@ -1177,6 +1278,7 @@ function skillPanel() {
           if (!name.value.trim() || name.value === name.dataset.suggestion)
             name.value = name.dataset.suggestion = title(x);
           selected = x.id;
+          refreshUpload();
           mark();
         });
         b.dataset.id = x.id;
