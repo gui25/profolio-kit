@@ -14,6 +14,13 @@ if (admin) {
   if (!process.env.BLOB_STORE_ID || !process.env.PUBLISHED_STORE_ID)
     throw Error('Connect BLOB and PUBLISHED stores in Preview');
   await mkdir(new URL('designer/', folder), { recursive: true });
+  if (portal) {
+    for (const file of ['portfolio.html', 'blog.html']) {
+      const html = await readFile(new URL('./' + file, import.meta.url), 'utf8').catch(() => null);
+      if (html)
+        await write('designer/' + file, html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ''));
+    }
+  }
   if (portal)
     await copyFile(new URL('./native.js', import.meta.url), new URL('designer/native.js', folder));
   await copyFile(new URL('./reader.js', import.meta.url), new URL('designer/reader.js', folder));

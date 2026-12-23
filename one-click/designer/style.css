@@ -810,3 +810,203 @@ dialog .link {
     display: none;
   }
 }
+/* Editing uses the page order. Keep the preview toolbar out of the page. */
+[data-portfolio] #tabs button:nth-child(1) {
+  order: 3;
+}
+[data-portfolio] #tabs button:nth-child(2) {
+  order: 1;
+}
+[data-portfolio] #tabs button:nth-child(3) {
+  order: 2;
+}
+[data-portfolio] #tabs button:nth-child(4) {
+  order: 4;
+}
+[data-portfolio] #panel {
+  position: relative;
+}
+[data-portfolio] #panel:has(.language-choice) > h2:first-child {
+  padding-right: 110px;
+  line-height: 40px;
+  margin-bottom: 18px;
+}
+.language-choice {
+  position: absolute;
+  right: 14px;
+  top: 20px;
+  color: #45454d;
+  max-width: 115px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+[data-portfolio] #files {
+  border: 0;
+  min-width: 44px;
+  letter-spacing: 2px;
+}
+[data-portfolio] #status[role='button'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 12px;
+}
+[data-portfolio] #status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: #288457;
+  border-radius: 50%;
+  flex: none;
+}
+[data-portfolio] #status[data-error]::before {
+  background: #bf4c1c;
+}
+#syncMessage:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+}
+#syncMessage button {
+  min-height: 44px;
+  flex: none;
+  border-color: currentColor;
+}
+#sheet .edition {
+  align-items: start;
+}
+#sheet .edition button {
+  width: auto;
+  margin: 0;
+}
+#sheet .edition select {
+  min-height: 48px;
+  min-width: 0;
+}
+#sheet .link {
+  box-sizing: border-box;
+}
+[data-portfolio] #input-bio {
+  min-height: 138px;
+  field-sizing: content;
+}
+[data-portfolio] #panel label {
+  font-weight: 550;
+  color: #343439;
+}
+[data-portfolio] #panel :is(input, textarea, select) {
+  color: #131316;
+}
+[data-portfolio] .project-edit > summary {
+  font-size: 15px;
+  font-weight: 550;
+}
+[data-portfolio] #panel details:first-of-type {
+  border-top: 1px solid var(--edge);
+  margin-top: 24px;
+}
+[data-portfolio] .project-edit[open] summary {
+  margin-bottom: 8px;
+}
+[data-portfolio] .project-edit[open] {
+  padding-bottom: 10px;
+}
+@media (max-width: 780px) {
+  [data-portfolio] .studio-header {
+    padding: calc(6px + env(safe-area-inset-top)) 14px 0;
+    grid-template-columns: minmax(0, 1fr) 44px 44px auto auto;
+    grid-template-rows: 46px 44px;
+    border: 0;
+  }
+  [data-portfolio] .brand {
+    grid-area: 1/1/2/4;
+  }
+  [data-portfolio] #status[role='button'] {
+    grid-area: 2/1/3/4;
+    min-height: 44px;
+    padding-inline: 2px;
+  }
+  [data-portfolio] #undo {
+    grid-area: 2/4;
+    justify-self: end;
+    width: 44px;
+  }
+  [data-portfolio] #redo {
+    grid-area: 2/5;
+    justify-self: start;
+    width: 44px;
+  }
+  [data-portfolio] #files {
+    grid-area: 2/5;
+    justify-self: end;
+    width: 44px;
+  }
+  [data-portfolio] #publish {
+    min-width: 90px;
+  }
+  [data-portfolio] #tabs {
+    border-top: 1px solid var(--edge);
+    padding-inline: 12px;
+  }
+  [data-portfolio] #panel {
+    padding-top: 18px;
+  }
+  [data-portfolio] .language-choice {
+    top: 16px;
+    padding: 6px 8px;
+  }
+  [data-portfolio] #panel input:not([type='file'], [type='checkbox']),
+  [data-portfolio] textarea {
+    border-radius: 9px;
+    padding: 12px;
+  }
+  [data-portfolio] body.wide :is(.bar, #undo, #redo, #status, #files, #syncButton) {
+    display: none !important;
+  }
+  [data-portfolio] body.wide .studio-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: calc(6px + env(safe-area-inset-top)) 14px 6px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--edge);
+  }
+  [data-portfolio] body.wide .brand {
+    display: none;
+  }
+  [data-portfolio] body.wide #view-mode {
+    padding-left: 0;
+    font-size: 15px;
+  }
+  [data-portfolio] body.wide #view-mode:hover {
+    background: transparent;
+  }
+  [data-portfolio] body.wide #stage {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  [data-portfolio] body:not(.wide) #stage {
+    left: 0;
+    top: 0;
+    pointer-events: none;
+  }
+  [data-portfolio] #panel label {
+    margin-bottom: 20px;
+  }
+  [data-portfolio] .panel-top {
+    display: flex;
+  }
+}
+@media (max-width: 360px) {
+  [data-portfolio] .studio-header {
+    padding-inline: 8px;
+  }
+  [data-portfolio] #panel:has(.language-choice) > h2:first-child {
+    font-size: 19px;
+  }
+}

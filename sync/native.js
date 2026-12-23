@@ -32,7 +32,7 @@ export function fromExample(doc, page) {
   };
   return view;
 }
-export function applyPage(doc, page, posts, path, preview = false) {
+export function applyPage(doc, page, posts, path, preview = false, previewPost = null) {
   const q = (s) => doc.querySelector(s);
   const lang = page.lang;
   const root = '/' + lang + '/';
@@ -133,7 +133,10 @@ export function applyPage(doc, page, posts, path, preview = false) {
       );
   }
   const matched = page.projects.find(
-    (p) => p.url && new URL(p.url, location.origin).pathname === path,
+    (p) =>
+      p.url &&
+      URL.canParse(p.url, location.origin) &&
+      new URL(p.url, location.origin).pathname === path,
   );
   if (matched && path.startsWith(root + 'portfolio/')) {
     write(q('#entry-title'), matched.title);
@@ -161,10 +164,10 @@ export function applyPage(doc, page, posts, path, preview = false) {
       }
       blog.prepend(a);
     }
-  if (!preview && path === root + 'blog/') {
-    const selected = entries.find(
-      (p) => p.slug === new URLSearchParams(location.search).get('post'),
-    );
+  if (path === root + 'blog/') {
+    const selected = preview
+      ? previewPost
+      : entries.find((p) => p.slug === new URLSearchParams(location.search).get('post'));
     if (selected) {
       const pane = q('.listing');
       const back = doc.createElement('a');

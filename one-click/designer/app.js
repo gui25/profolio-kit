@@ -25,24 +25,58 @@ const panel = $('panel'),
 const source = document.documentElement.dataset.portfolio;
 const native = source ? await import('./native.js') : null;
 const templates = new Map();
-async function template(lang) {
-  if (!templates.has(lang)) {
-    const res = await fetch(
-      new URL('/' + lang + '/', source === 'self' ? location.origin : source),
-      { credentials: 'omit' },
+const siteOrigin = source === 'self' || !source ? location.origin : source;
+const publicURL = () => new URL('/' + currentPage().lang + '/', siteOrigin).href;
+let seeded = false;
+async function preparePage(view) {
+  if (!native || view.jobs) return view;
+  const doc = await template(view.lang);
+  const seed = native.fromExample(doc, view);
+  const demo =
+    view.name === 'Profolio Kit' &&
+    ['Um estúdio para portfólios multilíngues', 'A multilingual portfolio studio'].includes(
+      view.role,
     );
-    if (!res.ok) throw Error('Portfolio unavailable');
+  if (!demo) Object.assign(seed, view);
+  return Object.assign(view, seed);
+}
+async function prepareSite(model) {
+  if (!native || !model) return model;
+  for (const view of [model, ...Object.values(model.translations || {})])
+    if (!view.jobs) await preparePage(view);
+  return normalize(model);
+}
+
+async function template(lang, blog = false) {
+  const key = lang + (blog ? '/blog' : '');
+  if (!templates.has(key)) {
+    if (!Object.hasOwn(languages, lang)) throw Error('Language unavailable');
+    const canonical = new URL('/' + key + '/', siteOrigin);
+    let res;
+    try {
+      res = await fetch(canonical, {
+        credentials: 'omit',
+        cache: 'no-cache',
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!res.ok) throw Error();
+    } catch {
+      if (source === 'self' || lang !== 'pt-BR') throw Error('Portfolio unavailable');
+      res = await fetch(blog ? './blog.html' : './portfolio.html');
+      if (!res.ok) throw Error('Portfolio unavailable');
+    }
     const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
     doc
       .querySelectorAll('script,link:not([rel=stylesheet]),noscript,.studio-gallery')
       .forEach((el) => el.remove());
     for (const node of doc.querySelectorAll('[src],link[href]')) {
       const key = node.hasAttribute('src') ? 'src' : 'href';
-      node.setAttribute(key, new URL(node.getAttribute(key), res.url).href);
+      node.setAttribute(key, new URL(node.getAttribute(key), canonical).href);
     }
-    templates.set(lang, doc);
+    if (!doc.querySelector(blog ? '.listing' : '.hero-copy')) throw Error('Unexpected page');
+    templates.set(key, doc);
   }
-  return templates.get(lang);
+  return templates.get(key);
 }
 const tools = [t('Design', 'Design'), t('Profile', 'Perfil'), t('Projects', 'Projetos'), 'Blog'];
 const palette = [
@@ -130,6 +164,7 @@ function act(parent, text, fn, css = '') {
 }
 function status(text, error = false) {
   $('status').textContent = text;
+  $('status').title = text;
   $('status').toggleAttribute('data-error', error);
 }
 function error(e) {
@@ -166,7 +201,7 @@ let published = null,
   base = null,
   hasDraft = false,
   conflict = false;
-const reader = cloud ? await import('./reader.js') : null;
+const reader = cloud && !native ? await import('./reader.js') : null;
 let edition = null,
   postIndex = 0;
 function currentPage(doc = data) {
@@ -199,6 +234,12 @@ function syncMessage(text, warning = false) {
 }
 function warnConflict() {
   conflict = true;
+  status(t('Review changes', 'Revisar alterações'), true);
+  if (native) {
+    syncMessage(t('Another device saved changes.', 'Outro dispositivo salvou alterações.'), true);
+    act($('syncMessage'), t('Compare', 'Comparar'), () => files.click(), 'outline');
+    return;
+  }
   if (cloud)
     return syncMessage(
       t(
@@ -261,26 +302,20 @@ if (cloud) {
   base = lastBase();
   await pullDraft(true);
 }
-let seeded = false;
 if (native) {
   if (data.translations?.[requested]) edition = requested;
-  const lang = currentPage().lang;
   try {
-    const doc = await template(lang);
-    if (!currentPage().jobs) {
-      const prev = currentPage();
-      const seed = native.fromExample(doc, prev);
-      const demo =
-        prev.name === 'Profolio Kit' &&
-        ['Um estúdio para portfólios multilíngues', 'A multilingual portfolio studio'].includes(
-          prev.role,
-        );
-      if (!demo) Object.assign(seed, prev);
-      Object.assign(prev, seed);
-      if (cloud) seeded = true;
-    }
+    if (!data.jobs) seeded = true;
+    data = await prepareSite(data);
+    await template(currentPage().lang);
   } catch {
-    syncMessage(t('Cannot load the portfolio.', 'Falha ao abrir o portfólio.'), true);
+    syncMessage(
+      t(
+        'Portfolio unavailable. Reload to retry.',
+        'Portfólio indisponível. Atualize para tentar de novo.',
+      ),
+      true,
+    );
   }
 }
 const requestedTheme = cloud ? null : new URLSearchParams(location.search).get('theme');
@@ -343,9 +378,9 @@ function update(rebuild = true, preview = true, remote = false) {
         if (id === rev) {
           dirty = false;
           if (!cloud) status(t('Saved on this device', 'Salvo neste dispositivo'));
-          else if (!needsUpload) status(t('Synced · Vercel', 'Sincronizado · Vercel'));
+          else if (!needsUpload) status(t('Saved', 'Salvo'));
           else if (!conflict) {
-            status(t('Local · Sync pending', 'Local · Sincronização pendente'));
+            status(t('Saving…', 'Salvando…'));
             scheduleCloud();
           }
         }
@@ -384,18 +419,33 @@ function paint(reset = false, showIndex = false) {
   clearTimeout(timer);
   if (!reset) scroll = frame.contentWindow?.scrollY || 0;
   else scroll = 0;
-  if (native && tab !== 3 && currentPage().jobs) {
-    const lang = currentPage().lang;
-    if (!templates.has(lang)) {
-      template(lang)
+  if (native) {
+    const view = currentPage();
+    const lang = view.lang;
+    const blog = tab === 3;
+    const post = blog && !showIndex ? postsHere()[postIndex] : null;
+    const key = lang + (blog ? '/blog' : '');
+    if (!templates.has(key) || !view.jobs) {
+      frame.srcdoc =
+        '<body style="background:#101010;color:white;font:16px system-ui;padding:24px">' +
+        t('Loading preview…', 'Carregando prévia…');
+      Promise.all([template(lang, blog), preparePage(view)])
         .then(() => {
-          if (currentPage().lang === lang) paint(true);
+          if (currentPage() === view && (tab === 3) === blog) paint(true, showIndex);
         })
-        .catch(() => status('Portfolio offline', true));
+        .catch(() => {
+          if (currentPage() === view && (tab === 3) === blog)
+            frame.srcdoc =
+              '<body style="background:#101010;color:white;font:16px system-ui;padding:24px">' +
+              t(
+                'Preview unavailable. Reopen to retry.',
+                'Prévia indisponível. Feche e abra a prévia para tentar novamente.',
+              );
+        });
       return;
     }
-    const doc = templates.get(lang).cloneNode(true);
-    native.applyPage(doc, currentPage(), data.posts, '/' + lang + '/', true);
+    const doc = templates.get(key).cloneNode(true);
+    native.applyPage(doc, view, data.posts, '/' + key + '/', true, post);
     frame.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
     return;
   }
@@ -424,6 +474,22 @@ frame.onload = () => {
     if (!a) return;
     e.preventDefault();
     const href = a.getAttribute('href');
+    if (!href) return;
+    if (native && href.includes('/blog/?post=')) {
+      const slug = new URL(href, siteOrigin).searchParams.get('post');
+      const idx = postsHere().findIndex((item) => item.slug === slug);
+      if (idx >= 0) {
+        postIndex = idx;
+        tab = 3;
+        draw();
+        paint(true);
+      }
+      return;
+    }
+    if (native && href.endsWith('/blog/')) {
+      paint(true, true);
+      return;
+    }
     if (href.startsWith('#')) doc.getElementById(href.slice(1))?.scrollIntoView();
     if (reader && href.startsWith('?lang=')) {
       const target = new URL(href, location.href);
@@ -445,6 +511,19 @@ frame.onload = () => {
     doc.getElementById(anchor)?.scrollIntoView({ block: 'start' });
     anchor = null;
   } else frame.contentWindow.scrollTo(0, scroll);
+  if (native) {
+    doc.querySelector('.theme-button')?.addEventListener('click', () => {
+      doc.documentElement.dataset.theme =
+        doc.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    });
+    for (const el of doc.querySelectorAll('button[data-dialog]'))
+      el.onclick = () => doc.getElementById(el.dataset.dialog)?.showModal?.();
+    for (const close of doc.querySelectorAll('dialog button'))
+      close.onclick = () => close.closest('dialog').close();
+    doc
+      .querySelector('[data-print]')
+      ?.addEventListener('click', () => window.open(publicURL(), '_blank', 'noopener'));
+  }
   if (tab === 3) return;
   for (const e of doc.querySelectorAll('[data-edit]')) {
     const k = e.dataset.edit;
@@ -466,7 +545,17 @@ frame.onload = () => {
   }
 };
 function input(parent, model, key) {
-  const wrap = el('label', parent, fieldNames[key]);
+  const wrap = el(
+    'label',
+    parent,
+    native && model === currentPage()
+      ? {
+          role: t('Text above the name', 'Texto acima do nome'),
+          bio: t('Short description', 'Descrição curta'),
+          name: t('Name', 'Nome'),
+        }[key] || fieldNames[key]
+      : fieldNames[key],
+  );
   const e = el(
     ['bio', 'about', 'contactText', 'description'].includes(key) ? 'textarea' : 'input',
     wrap,
@@ -690,7 +779,19 @@ function designs() {
   );
 }
 function profile() {
-  el('h2', panel, t('Your profile', 'Seu perfil'));
+  el('h2', panel, native ? t('Introduction', 'Apresentação') : t('Your profile', 'Seu perfil'));
+  if (native) {
+    const lang = act(
+      panel,
+      languages[currentPage().lang] + ' ⌄',
+      () => files.click(),
+      'language-choice',
+    );
+    lang.setAttribute(
+      'aria-label',
+      t('Change language', 'Mudar idioma') + ' · ' + languages[currentPage().lang],
+    );
+  }
   if (!edition && !native) {
     const chooser = el(
       'select',
@@ -706,8 +807,23 @@ function profile() {
         currentPage().labels = labels(currentPage().lang);
       }, cloud || !!data.translations);
   }
-  for (const k of ['name', 'role', 'bio', 'email', 'skills']) input(panel, currentPage(), k);
-  upload(panel, currentPage());
+  if (native) {
+    for (const k of ['role', 'name', 'bio']) input(panel, currentPage(), k);
+    for (const [title, fields] of [
+      [t('Featured image', 'Imagem de destaque'), []],
+      [t('Skills', 'Habilidades'), ['skills']],
+      [t('Email', 'E-mail de contato'), ['email']],
+    ]) {
+      const group = el('details', panel);
+      group.className = 'project-edit';
+      el('summary', group, title);
+      if (!fields.length) upload(group, currentPage());
+      for (const k of fields) input(group, currentPage(), k);
+    }
+  } else {
+    for (const k of ['name', 'role', 'bio', 'email', 'skills']) input(panel, currentPage(), k);
+    upload(panel, currentPage());
+  }
   if (edition) {
     const remove = act(
       panel,
@@ -792,8 +908,8 @@ function projects() {
     upload(box, p);
   });
 }
-function editions() {
-  const row = el('div', panel);
+function editions(parent = panel) {
+  const row = el('div', parent);
   row.className = 'edition';
   const picker = el('select', row);
   picker.id = 'edition';
@@ -809,7 +925,10 @@ function editions() {
     group = null;
     draw();
     paint(true);
-    $('edition').focus();
+    if (native) {
+      dialog.close();
+      $('files').focus();
+    } else $('edition').focus();
   };
   const add = act(
     row,
@@ -1006,13 +1125,19 @@ function draw() {
   const multilingual = cloud || !!data.translations || !!data.posts;
   $('tabs').children[3].hidden = !multilingual;
   if (!multilingual && tab === 3) tab = 1;
-  if (multilingual) editions();
+  if (multilingual && !native) editions();
   for (const [i, b] of [...$('tabs').children].entries())
     b.setAttribute('aria-pressed', String(i === tab));
   [designs, profile, projects, blog][tab]();
   panel.scrollTop = y;
 }
-if (native) tools[0] = t('Sections', 'Seções');
+if (native) {
+  tools[0] = t('About', 'Sobre');
+  tools[1] = t('Home', 'Início');
+  document.querySelector('.brand').href = siteOrigin + '/' + currentPage().lang + '/';
+  document.querySelector('.brand').target = '_blank';
+  document.querySelector('.brand').rel = 'noopener noreferrer';
+}
 tools.forEach((name, i) =>
   act($('tabs'), name, () => {
     const repaint = tab === 3 || i === 3;
@@ -1037,7 +1162,9 @@ function resizePreview() {
     device === '100%'
       ? Math.max(1000, available)
       : device === '390px'
-        ? Math.min(390, available)
+        ? narrow.matches
+          ? available
+          : Math.min(390, available)
         : parseInt(device);
   const ratio = Math.min(1, Math.max(1, available) / width);
   frame.style.width = width + 'px';
@@ -1067,6 +1194,13 @@ const eye =
 $('publish').before(switchView);
 function mode(wide) {
   document.body.classList.toggle('wide', wide);
+  if (native && wide && narrow.matches) {
+    device = '390px';
+    anchor = tab === 2 ? 'portfolio' : tab === 0 ? 'experience' : 'home';
+    paint(true);
+  }
+  $('stage').inert = narrow.matches && !wide;
+  document.querySelector('aside').inert = wide;
   full.textContent = wide ? t('← Edit', '← Editar') : t('Expand', 'Ampliar');
   switchView.innerHTML = wide ? t('← Edit', '← Editar') : eye + t('Preview', 'Prévia');
   switchView.setAttribute('aria-expanded', String(wide));
@@ -1096,9 +1230,28 @@ function validated(fn) {
   }
 }
 const files = $('files');
-files.textContent = t('Files', 'Arquivos');
+files.textContent = native ? '•••' : t('Files', 'Arquivos');
+if (native) files.setAttribute('aria-label', t('More options', 'Mais opções'));
 files.onclick = () => {
-  open(t('Local draft', 'Rascunho local'));
+  open(native ? t('Options', 'Opções') : t('Local draft', 'Rascunho local'));
+  if (native) {
+    if (!conflict) editions(sheet);
+    const visit = el('a', sheet, t('Open live website ↗', 'Abrir site publicado ↗'));
+    visit.className = 'link';
+    visit.href = publicURL();
+    visit.target = '_blank';
+    visit.rel = 'noopener noreferrer';
+    if (!conflict)
+      act(
+        sheet,
+        t('Sync now', 'Sincronizar agora'),
+        () => {
+          dialog.close();
+          $('syncButton')?.click();
+        },
+        'outline',
+      );
+  }
   el(
     'p',
     sheet,
@@ -1123,15 +1276,28 @@ files.onclick = () => {
       'p',
       sheet,
       t(
-        'Compare with the live version. Loading it replaces the draft and can be undone.',
-        'Compare com o site. Carregar a versão publicada substitui o rascunho e pode ser desfeito.',
+        cloud
+          ? 'Compare the other draft before choosing which to keep.'
+          : 'Compare with the live version. Loading it replaces the draft and can be undone.',
+        cloud
+          ? 'Compare com o outro rascunho e escolha qual manter.'
+          : 'Compare com o site. Carregar a versão publicada substitui o rascunho e pode ser desfeito.',
       ),
     );
     const preview = el('iframe', sheet);
     preview.setAttribute('sandbox', '');
     preview.title = t('Published version', 'Versão publicada');
     preview.style.width = '100%';
-    preview.srcdoc = renderSite(published);
+    if (native) {
+      const view = currentPage(published);
+      template(view.lang)
+        .then((page) => {
+          const doc = page.cloneNode(true);
+          native.applyPage(doc, view, published.posts, '/' + view.lang + '/', true);
+          preview.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
+        })
+        .catch(() => preview.remove());
+    } else preview.srcdoc = renderSite(published);
     act(
       sheet,
       cloud
@@ -1146,7 +1312,7 @@ files.onclick = () => {
       },
     );
   }
-  if (published)
+  if (published && (!native || conflict))
     act(
       sheet,
       cloud
@@ -1176,7 +1342,7 @@ $('restore').onchange = async (e) => {
   if (!file) return;
   try {
     if (file.size > 16 * 1024 * 1024) throw Error(t('File too large', 'Arquivo muito grande'));
-    const next = normalize(JSON.parse(await file.text()));
+    const next = await prepareSite(normalize(JSON.parse(await file.text())));
     dialog.close();
     change(() => {
       data = next;
@@ -1211,7 +1377,10 @@ publish.onclick = () =>
             await transfer;
             if (sending || !cloudReady || conflict || dirty) throw Error('busy');
             if (needsUpload || !remoteTag || seeded) await pushDraft(true);
-            if (needsUpload || !remoteTag || conflict || dirty || !cloudReady) throw Error('busy');
+            if (needsUpload || !remoteTag || conflict || dirty || !cloudReady || seeded) {
+              dialog.close();
+              return;
+            }
             const result = await studioRequest('publish', remoteTag);
             if (!result.published) throw Error('failed');
             dialog.close();
@@ -1376,7 +1545,11 @@ function cloudError(e) {
   status(message, true);
   if (e.message === '409') {
     cloudReady = false;
-    setTimeout(() => pullDraft(), 200);
+    status(t('Checking changes…', 'Conferindo alterações…'));
+    setTimeout(async () => {
+      if (!dialog.open && !document.hidden) await pullDraft();
+      if (!cloudReady) status(t('Retry sync', 'Tentar sincronizar'), true);
+    }, 400);
   }
 }
 function scheduleCloud() {
@@ -1388,13 +1561,17 @@ async function pullDraft(initial = false) {
   startTransfer();
   const id = rev;
   try {
+    const retrying = !cloudReady && !!remoteTag;
     const remote = await studioRequest('read', cloudReady ? remoteTag : null);
     if (id !== rev || dirty || dialog.open) return;
     if (remote.unchanged) {
+      if (!needsUpload) status(t('Saved', 'Salvo'));
       if (needsUpload) scheduleCloud();
       return;
     }
-    const fresh = remote.data ? normalize(remote.data) : null;
+    const legacy = remote.data && native && !remote.data.jobs;
+    const fresh = remote.data ? await prepareSite(normalize(remote.data)) : null;
+    if (legacy) seeded = true;
     const [hash, local] = await Promise.all([fingerprint(fresh), fingerprint(normalize(data))]);
     if (id !== rev || dirty || dialog.open) return;
     remoteTag = remote.revision;
@@ -1415,6 +1592,10 @@ async function pullDraft(initial = false) {
       return;
     }
     if (action === 'local') {
+      if (!cloudReady || (needsUpload && retrying)) {
+        warnConflict();
+        return;
+      }
       needsUpload = true;
       scheduleCloud();
       return;
@@ -1432,7 +1613,7 @@ async function pullDraft(initial = false) {
       }
     }
     if (hasDraft && lastBase() !== base) await save(data, base);
-    status(t('Synced · Vercel', 'Sincronizado · Vercel'));
+    status(t('Saved', 'Salvo'));
   } catch (e) {
     cloudError(e);
   } finally {
@@ -1442,6 +1623,10 @@ async function pullDraft(initial = false) {
 }
 async function pushDraft(force = false) {
   if (sending || conflict || dirty || (!force && !needsUpload)) return;
+  if (native && !currentPage().jobs) {
+    status(t('Reload the portfolio', 'Recarregue o portfólio'), true);
+    return;
+  }
   if (!cloudReady) {
     await pullDraft();
     return;
@@ -1449,7 +1634,7 @@ async function pushDraft(force = false) {
   startTransfer();
   const id = rev;
   try {
-    const current = normalize(data);
+    const current = await prepareSite(normalize(data));
     status(t('Syncing…', 'Sincronizando…'));
     const result = await studioRequest('save', remoteTag, current);
     if (!result.revision) throw Error('missing revision');
@@ -1462,7 +1647,7 @@ async function pushDraft(force = false) {
       queue = queue.catch(() => {}).then(() => save(current, base));
       await queue;
       hasDraft = true;
-      if (id === rev) status(t('Synced · Vercel', 'Sincronizado · Vercel'));
+      if (id === rev) status(t('Saved', 'Salvo'));
     }
   } catch (e) {
     cloudError(e);
