@@ -112,6 +112,10 @@ function text(value, max, field) {
   return value;
 }
 
+export function validEmail(email) {
+  return !email || /^[^\s@<>?&#%:"/\\]+@[^\s@<>?&#%:"/\\]+\.[^\s@<>?&#%:"/\\]+$/.test(email);
+}
+
 function projectURL(value) {
   if (value === '') return '';
   const url = text(value, 2048, 'project link');
@@ -270,10 +274,7 @@ function profile(data, budget) {
   );
   record(headings, ['projects', 'contact', 'skills']);
   const email = text(data.email === undefined ? '' : data.email, 254, 'email');
-  assert(
-    !email || /^[^\s@<>?&#%:"/\\]+@[^\s@<>?&#%:"/\\]+\.[^\s@<>?&#%:"/\\]+$/.test(email),
-    'Check the email address.',
-  );
+  assert(validEmail(email), 'Check the email address.');
   assert(Array.isArray(projects) && projects.length <= 12, 'Use up to 12 projects.');
   assert(Array.isArray(skills) && skills.length <= 32, 'Use up to 32 skills.');
 
@@ -412,7 +413,7 @@ export function normalize(data) {
           /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug),
         'Invalid post slug.',
       );
-      const key = lang + '/' + slug;
+      const key = lang + (post.page ? '/page/' : '/post/') + slug;
       assert(!seen.has(key), 'Duplicate post slug in this language.');
       seen.add(key);
       assert(

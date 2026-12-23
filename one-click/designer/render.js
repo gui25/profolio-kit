@@ -206,6 +206,7 @@ ul{display:flex;flex-wrap:wrap;gap:.6rem;padding:0;list-style:none}
 .skill{border:1px solid var(--line);border-radius:2em;padding:.5em 1em}
 footer a{font-size:clamp(1.2rem,3vw,3rem);letter-spacing:-.03em}
 footer h2{margin:0}
+footer p{margin-top:.6rem;max-width:47ch;white-space:pre-line}
 :lang(ar),:lang(fa),:lang(he),:lang(hi),:lang(th),:lang(bn){letter-spacing:normal!important;line-height:1.5!important;text-transform:none}
 `;
 
@@ -422,6 +423,6 @@ ${data.motion === false ? '' : movement}
 </section>
 ${sections.map((id) => contents[id]).join('')}
 </main>
-${email ? `<footer id="contact"><h2>${esc(labels.contact || 'Contact')}</h2><a href="mailto:${email}">${email} ↗</a></footer>` : ''}
+${email ? `<footer id="contact"><div><h2>${esc(data.contactTitle ?? (labels.contact || 'Contact'))}</h2>${data.contactText ? '<p>' + esc(data.contactText) + '</p>' : ''}</div><a href="mailto:${email}">${email} ↗</a></footer>` : ''}
 </body></html>`;
 }

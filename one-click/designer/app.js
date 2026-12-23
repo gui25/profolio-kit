@@ -565,7 +565,18 @@ function input(parent, model, key) {
     wrap,
   );
   e.maxLength = max[key];
-  if (model === currentPage()) e.id = 'input-' + key;
+  const page = currentPage();
+  const job = page.jobs?.indexOf(model) ?? -1;
+  if (model === page) e.id = 'input-' + key;
+  e.name =
+    (model === page
+      ? 'profile'
+      : job >= 0
+        ? 'job-' + job
+        : 'project-' + page.projects.indexOf(model)) +
+    '-' +
+    key;
+  e.autocomplete = key === 'email' ? 'section-portfolio-contact email' : 'off';
   if (key === 'email' || key === 'url') e.type = key;
   e.value = key === 'skills' ? model.skills.join(', ') : model[key];
   e.oninput = () => {

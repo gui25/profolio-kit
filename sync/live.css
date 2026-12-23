@@ -253,3 +253,22 @@
 .sample-demo:has(.demo-edit-tools) {
   scroll-margin-block: var(--header) 6rem;
 }
+
+.hero h1 {
+  white-space: normal;
+}
+.hero-copy .eyebrow > span,
+.technologies li bdi,
+.footer-inner > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hero-project[hidden],
+.hero-project > [hidden],
+.contact-actions [hidden] {
+  display: none !important;
+}
+.contact-actions a[data-contact-email] {
+  white-space: normal;
+  text-align: center;
+}

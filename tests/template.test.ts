@@ -171,3 +171,32 @@ test('Pages changes the stylesheet URL on edits while retaining stable links for
   assert.notEqual(first.style, second.style);
   assert.equal(first.script, second.script);
 });
+
+test('contact actions never replace the authored heading or invitation in any locale', () => {
+  const site = defaults(locales);
+  for (const { id } of locales) {
+    site.texts[id].conversation = 'Custom heading ' + id;
+    site.texts[id].invitation = 'Custom invitation ' + id;
+    for (const [email, linkedin] of [
+      ['', ''],
+      ['hello@example.org', ''],
+      ['second@example.org', 'https://social.example.org/'],
+      ['', 'https://social.example.org/'],
+      ['', ''],
+    ]) {
+      Object.assign(site, { email, linkedin });
+      const html = page({
+        locale: resolveLocale(site, id),
+        locales,
+        shelf: { portfolio: [], blog: [] },
+        boot: '',
+      });
+      const section = html.split('id="contact"')[1].split('</section>')[0];
+      assert.ok(section.includes('<h2 id="contact-heading">Custom heading ' + id + '</h2>'), id);
+      assert.ok(section.includes('<p>Custom invitation ' + id + '</p>'), id);
+      assert.equal(section.includes('mailto:'), !!email);
+      if (email) assert.ok(section.includes('data-copy="' + email + '"'));
+      assert.equal(section.includes('https://social.example.org/'), !!linkedin);
+    }
+  }
+});

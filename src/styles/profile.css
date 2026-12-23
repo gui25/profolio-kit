@@ -57,6 +57,19 @@
 .contact-actions {
   margin-top: 2rem;
 }
+#contact-heading,
+#reach-title,
+.contact-actions :is(a, bdi) {
+  overflow-wrap: anywhere;
+}
+#contact .wrap > p,
+#reach .modal > p {
+  white-space: pre-line;
+}
+.contact-actions :is(.mail-pair, a, bdi) {
+  min-width: 0;
+  max-width: 100%;
+}
 .mail-pair {
   display: inline-flex;
   align-items: stretch;
