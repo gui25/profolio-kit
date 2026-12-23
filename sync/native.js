@@ -1,3 +1,5 @@
+import { skillIcon } from './skills.js';
+export { skillIcon, symbolFor, symbols } from './skills.js';
 // Shared DOM bindings for the generated portfolio and its sandboxed editor preview.
 const all = (d, s) => Array.from(d.querySelectorAll(s));
 function write(el, value) {
@@ -32,7 +34,35 @@ export function fromExample(doc, page) {
   };
   return view;
 }
-export function applyPage(doc, page, posts, path, preview = false, previewPost = null) {
+export function pageSlug(project) {
+  return (
+    project.page || project.url.match(/\/[a-z]{2}(?:-[A-Z]{2})?\/portfolio\/([a-z0-9-]+)\/?$/)?.[1]
+  );
+}
+export function projectLink(project, lang) {
+  if (project.page) return '/' + lang + '/portfolio/' + project.page + '/';
+  if (project.id && project.body?.trim()) return '/' + lang + '/portfolio/?project=' + project.id;
+  return project.url;
+}
+export function articleLink(post) {
+  return (
+    '/' +
+    post.lang +
+    '/blog/' +
+    (post.page ? post.page + '/' : '?post=' + encodeURIComponent(post.slug))
+  );
+}
+
+export function applyPage(
+  doc,
+  page,
+  posts,
+  path,
+  preview = false,
+  previewPost = null,
+  rich,
+  origin = '',
+) {
   const q = (s) => doc.querySelector(s);
   const lang = page.lang;
   const root = '/' + lang + '/';
@@ -68,11 +98,14 @@ export function applyPage(doc, page, posts, path, preview = false, previewPost =
   if (stack) {
     const items = all(stack, 'li');
     stack.replaceChildren(
-      ...page.skills.map((skill) => {
+      ...page.skills.map((skill, index) => {
         const item = items.find((n) => n.textContent.trim() === skill);
-        if (item) return item.cloneNode(true);
+        const symbol = page.skillIcons?.[index];
+        if (item && !symbol) return item.cloneNode(true);
         const li = doc.createElement('li');
-        li.textContent = skill;
+        const label = doc.createElement('bdi');
+        label.textContent = skill;
+        li.append(skillIcon(doc, skill, symbol), label);
         return li;
       }),
     );
@@ -105,7 +138,7 @@ export function applyPage(doc, page, posts, path, preview = false, previewPost =
     feature.hidden = !first && !page.image;
     if (first) {
       write(feature.querySelector('bdi'), first.title);
-      if (first.url) feature.href = first.url;
+      if (projectLink(first, lang)) feature.href = projectLink(first, lang);
       else feature.removeAttribute('href');
     }
     art(feature.querySelector('.art'), { ...first, image: page.image || first?.image });
@@ -116,70 +149,133 @@ export function applyPage(doc, page, posts, path, preview = false, previewPost =
     if (cards.length)
       list.replaceChildren(
         ...page.projects.map((p, i) => {
-          const old = cards.find((c) => p.url.endsWith(c.getAttribute('href')));
+          const target = projectLink(p, lang);
+          const old = cards.find((c) => target.endsWith(c.getAttribute('href')));
           const node = (old || cards[i % cards.length]).cloneNode(true);
           if (!old) {
             node.querySelector('.byline')?.remove();
             node.querySelector('.story-tags')?.remove();
             node.dataset.tags = '[]';
           }
-          if (p.url) node.href = p.url;
+          if (target) node.href = target;
           else node.removeAttribute('href');
           write(node.querySelector('h2,h3'), p.title);
           write(node.querySelector('p'), p.description);
           art(node.querySelector('.art'), p);
+          if (preview) node.dataset.project = String(i);
           return node;
         }),
       );
   }
-  const matched = page.projects.find(
-    (p) =>
-      p.url &&
-      URL.canParse(p.url, location.origin) &&
-      new URL(p.url, location.origin).pathname === path,
-  );
-  if (matched && path.startsWith(root + 'portfolio/')) {
-    write(q('#entry-title'), matched.title);
-    write(q('.deck'), matched.description);
-    art(q('.reading > .art'), matched);
-  }
-  const blog = q('#blog .story-list') || (path === root + 'blog/' ? q('#results') : null);
   const entries = (posts || [])
     .filter((p) => p.lang === lang && !p.draft)
     .sort((a, b) => b.date.localeCompare(a.date));
+  const blog = q('#blog .story-list') || (path === root + 'blog/' ? q('#results') : null);
   if (blog)
-    for (const entry of entries.reverse()) {
-      const a = doc.createElement('a');
-      a.className = 'story';
-      a.dataset.tags = '[]';
-      a.href = root + 'blog/?post=' + encodeURIComponent(entry.slug);
-      for (const [tag, value] of [
-        ['time', entry.date],
-        [q('#results') ? 'h2' : 'h3', entry.title],
-        ['p', entry.body.slice(0, 140)],
-      ]) {
-        const el = doc.createElement(tag);
-        el.textContent = value;
-        a.append(el);
+    for (const entry of [...entries].reverse()) {
+      const link = articleLink(entry);
+      const old = all(blog, '.story').find((c) => c.getAttribute('href') === link);
+      const card = old || doc.createElement('a');
+      if (!old) {
+        card.className = 'story';
+        card.dataset.tags = '[]';
+        card.href = link;
+        for (const tag of ['time', q('#results') ? 'h2' : 'h3', 'p'])
+          card.append(doc.createElement(tag));
+        blog.prepend(card);
       }
-      blog.prepend(a);
+      write(card.querySelector('time'), entry.date);
+      if (card.querySelector('time')) card.querySelector('time').dateTime = entry.date;
+      write(card.querySelector('h2,h3'), entry.title);
+      write(
+        card.querySelector('p'),
+        entry.description ?? entry.body.replace(/<[^>]*>|[#*`]/g, '').slice(0, 140),
+      );
     }
-  if (path === root + 'blog/') {
-    const selected = preview
-      ? previewPost
-      : entries.find((p) => p.slug === new URLSearchParams(location.search).get('post'));
-    if (selected) {
-      const pane = q('.listing');
-      const back = doc.createElement('a');
-      back.href = root + 'blog/';
-      back.textContent = '← Blog';
-      const title = doc.createElement('h1');
-      title.textContent = selected.title;
-      const body = doc.createElement('p');
-      body.textContent = selected.body;
-      pane.replaceChildren(back, title, body);
-      pane.classList.add('live-article');
-      doc.title = selected.title + ' — ' + page.name;
+  const params = new URLSearchParams(location.search);
+  const project =
+    path.startsWith(root + 'portfolio/') &&
+    page.projects.find((p) =>
+      p.page
+        ? path === root + 'portfolio/' + p.page + '/'
+        : p.url &&
+          URL.canParse(p.url, location.origin) &&
+          new URL(p.url, location.origin).pathname === path &&
+          !!q('#entry-title'),
+    );
+  const article = entries.find((p) => p.page && path === articleLink(p));
+  const detail = project || article;
+  const paintBody = (body, item) => {
+    if (!body) return;
+    body.lang = lang;
+    body.dir = doc.documentElement.dir || 'auto';
+    if (rich && item.mdx) rich.renderBody(body, item, origin);
+    else write(body, item.body);
+  };
+  if (detail && q('#entry-title')) {
+    write(q('#entry-title'), detail.title);
+    write(q('.deck'), detail.description);
+    if (project) {
+      art(q('.reading > .art'), project);
+      if (project.page && project.url && new URL(project.url).pathname !== path) {
+        const link = doc.createElement('a');
+        link.className = 'button secondary';
+        link.href = project.url;
+        link.rel = 'noopener noreferrer';
+        link.textContent = new URL(project.url).hostname + ' ↗';
+        q('.deck')?.after(link);
+      }
     }
+    if (article) {
+      write(q('.entry-top time'), article.date);
+      if (q('.entry-top time')) q('.entry-top time').dateTime = article.date;
+    }
+    if (detail.body !== undefined) paintBody(q('.prose'), detail);
+    doc.title = detail.title + ' — ' + page.name;
+    const meta = q('meta[name="description"]');
+    if (meta && detail.description) meta.content = detail.description;
+  }
+  const next = q('.sibling');
+  if (next) {
+    const href = next.getAttribute('href');
+    const sibling =
+      entries.find((p) => articleLink(p) === href) ||
+      page.projects.find((p) => projectLink(p, lang).endsWith(href));
+    if (sibling) write(next.querySelector('bdi'), sibling.title);
+  }
+  const portfolio = path === root + 'portfolio/';
+  const selected = preview
+    ? previewPost
+    : portfolio
+      ? page.projects.find((p) => p.id && p.id === params.get('project'))
+      : entries.find((p) => p.slug === params.get('post'));
+  if (selected && (portfolio || path === root + 'blog/') && q('.listing')) {
+    const pane = q('.listing');
+    const back = doc.createElement('a');
+    back.href = root + (portfolio ? 'portfolio/' : 'blog/');
+    back.textContent = '← ' + (portfolio ? page.labels.projects : 'Blog');
+    const title = doc.createElement('h1');
+    title.id = 'list-title';
+    title.textContent = selected.title;
+    const body = doc.createElement('div');
+    body.className = 'prose';
+    paintBody(body, selected);
+    pane.replaceChildren(back, title);
+    if (selected.description) {
+      const deck = doc.createElement('p');
+      deck.className = 'deck';
+      deck.textContent = selected.description;
+      pane.append(deck);
+    }
+    if (portfolio && selected.url) {
+      const link = doc.createElement('a');
+      link.href = selected.url;
+      link.rel = 'noopener noreferrer';
+      link.textContent = new URL(selected.url).hostname + ' ↗';
+      pane.append(link);
+    }
+    pane.append(body);
+    pane.classList.add('live-article');
+    doc.title = selected.title + ' — ' + page.name;
   }
 }

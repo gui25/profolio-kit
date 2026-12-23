@@ -26,11 +26,44 @@ const source = document.documentElement.dataset.portfolio;
 const native = source ? await import('./native.js') : null;
 const templates = new Map();
 const siteOrigin = source === 'self' || !source ? location.origin : source;
+const catalogs = new Map();
+const rich = native ? await import('./rich.js') : null;
+const compose = native ? (await import('./composer.js')).compose : null;
+if (native) {
+  for (const href of [new URL('/reader.css', siteOrigin).href, './composer.css']) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    document.head.append(link);
+  }
+}
+async function catalog(lang) {
+  if (catalogs.has(lang)) return catalogs.get(lang);
+  const base = new URL('/' + lang + '/entries.json', siteOrigin);
+  for (const url of [base, ...(source !== 'self' && lang === 'pt-BR' ? ['./entries.json'] : [])]) {
+    try {
+      const res = await fetch(url, {
+        credentials: 'omit',
+        cache: 'no-cache',
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!res.ok) continue;
+      const { portfolio = [], blog = [] } = await res.json();
+      if (!Array.isArray(portfolio) || !Array.isArray(blog)) continue;
+      const value = { portfolio, blog };
+      catalogs.set(lang, value);
+      return value;
+    } catch {
+      /* A packaged copy may still be available. */
+    }
+  }
+  return null;
+}
 const publicURL = () => new URL('/' + currentPage().lang + '/', siteOrigin).href;
 let seeded = false;
 async function preparePage(view) {
   if (!native || view.jobs) return view;
-  const doc = await template(view.lang);
+  const [doc, library] = await Promise.all([template(view.lang), catalog(view.lang)]);
   const seed = native.fromExample(doc, view);
   const demo =
     view.name === 'Profolio Kit' &&
@@ -38,6 +71,14 @@ async function preparePage(view) {
       view.role,
     );
   if (!demo) Object.assign(seed, view);
+  else if (library?.portfolio.length) {
+    seed.projects = library.portfolio.slice(0, 12).map(({ slug, title, description }) => ({
+      title,
+      description,
+      image: '',
+      url: new URL('/' + view.lang + '/portfolio/' + slug + '/', siteOrigin).href,
+    }));
+  }
   return Object.assign(view, seed);
 }
 async function prepareSite(model) {
@@ -109,7 +150,7 @@ const fieldNames = {
   title: t('Title', 'Título'),
   description: t('Description', 'Descrição'),
   url: 'Link (https://)',
-  skills: t('Skills, separated by commas', 'Habilidades separadas por vírgula'),
+  skills: t('Skills', 'Habilidades'),
 };
 const max = {
   about: 2500,
@@ -120,10 +161,9 @@ const max = {
   role: 160,
   bio: 1200,
   email: 254,
-  title: 120,
+  title: 140,
   description: 600,
   url: 2048,
-  skills: 1952,
 };
 function sample() {
   const d = defaults();
@@ -180,7 +220,7 @@ function error(e) {
   status(t('Not saved · ', 'Não salvo · ') + e.message, true);
 }
 let data = sample(),
-  tab = native ? 1 : 0,
+  tab = 0,
   past = [],
   future = [],
   rev = 0,
@@ -211,8 +251,102 @@ function profileOnly(doc) {
   const { translations, posts, ...page } = currentPage(doc);
   return page;
 }
-function postsHere() {
+function customPosts() {
   return (data.posts || []).filter((post) => post.lang === currentPage().lang);
+}
+function postsHere() {
+  const lang = currentPage().lang;
+  const saved = customPosts();
+  const originals = catalogs.get(lang)?.blog || [];
+  // Opening a source page must not create a new revision or overwrite a private edit.
+  const result = saved.filter((p) => !p.page || !originals.some((item) => item.slug === p.page));
+  for (const item of originals) {
+    const override = saved.find((p) => p.slug === item.slug);
+    if (override && !override.page) continue;
+    result.push(override || { ...item, lang, page: item.slug, mdx: true, draft: false });
+  }
+  return result;
+}
+function adopt(post) {
+  data.posts ??= [];
+  if (!data.posts.includes(post)) data.posts.push(post);
+}
+function editDocument(item, isPost = false, previewOnly = false) {
+  const lang = currentPage().lang;
+  const slug = !isPost && native.pageSlug(item);
+  const original = slug && catalogs.get(lang)?.portfolio.find((x) => x.slug === slug);
+  const entry =
+    !isPost && item.body === undefined && original
+      ? { ...item, body: original.body, mdx: true }
+      : item;
+  if (slug && item.body === undefined && !original && !catalogs.has(lang)) {
+    syncMessage(
+      t('Reload to fetch the original page.', 'Recarregue para obter a página original.'),
+      true,
+    );
+    return;
+  }
+  const key = {};
+  const returnTab = tab;
+  const entryTitle = entry.title;
+  const entryBody = entry.body || '';
+  const initialDraft = item.draft;
+  const initialBody = item.body;
+  const id = item.id || crypto.randomUUID();
+  const openedInDrawer = editorDrawer.open;
+  const wasStored = !isPost || data.posts?.includes(item);
+  const originalItem = snapshot(item);
+  compose({
+    entry,
+    previewOnly,
+    lang,
+    t,
+    origin: siteOrigin,
+    kind: isPost ? 'Blog' : tools[2],
+    canAttach(media) {
+      const existing = JSON.stringify(item.media || {}).length;
+      const used = new Blob([JSON.stringify(data)]).size;
+      return used - existing + JSON.stringify(media).length < 3950000;
+    },
+    onEdit(doc) {
+      remember(key);
+      // Undoing the entire edit should also remove a newly created override.
+      if (doc.title === entryTitle && doc.body === entryBody) {
+        if (!wasStored && data.posts?.includes(item))
+          data.posts.splice(data.posts.indexOf(item), 1);
+        for (const k of Object.keys(item)) delete item[k];
+        Object.assign(item, originalItem);
+        update(false, false);
+        return;
+      }
+      if (isPost) adopt(item);
+      item.title = doc.title;
+      item.body = doc.body;
+      if (doc.mdx) item.mdx = true;
+      else delete item.mdx;
+      if (doc.mdx && Object.keys(doc.media).length) item.media = doc.media;
+      else delete item.media;
+      if (isPost) {
+        item.draft = initialDraft || !item.title.trim() || !item.body.trim();
+      } else {
+        if (original) item.page = original.slug;
+        else if (item.body.trim()) item.id = id;
+        if (initialBody === undefined && !original && !item.body.trim()) {
+          delete item.id;
+          delete item.body;
+          delete item.mdx;
+        }
+      }
+      update(false, false);
+    },
+    onClose() {
+      group = null;
+      tab = returnTab;
+      if (openedInDrawer && touchMode() && !editorDrawer.open) editorDrawer.showModal();
+      draw();
+      paint(false, touchMode() && !editorDrawer.open);
+    },
+  });
 }
 function startTransfer() {
   sending = true;
@@ -307,7 +441,7 @@ if (native) {
   try {
     if (!data.jobs) seeded = true;
     data = await prepareSite(data);
-    await template(currentPage().lang);
+    await Promise.all([template(currentPage().lang), catalog(currentPage().lang)]);
   } catch {
     syncMessage(
       t(
@@ -423,7 +557,7 @@ function paint(reset = false, showIndex = false) {
     const view = currentPage();
     const lang = view.lang;
     const blog = tab === 3;
-    const post = blog && !showIndex ? postsHere()[postIndex] : null;
+    const post = blog && inspected !== null && !showIndex ? postsHere()[postIndex] : null;
     const key = lang + (blog ? '/blog' : '');
     if (!templates.has(key) || !view.jobs) {
       frame.srcdoc =
@@ -445,7 +579,7 @@ function paint(reset = false, showIndex = false) {
       return;
     }
     const doc = templates.get(key).cloneNode(true);
-    native.applyPage(doc, view, data.posts, '/' + key + '/', true, post);
+    native.applyPage(doc, view, data.posts, '/' + key + '/', true, post, rich, siteOrigin);
     frame.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
     return;
   }
@@ -474,7 +608,48 @@ frame.onload = () => {
     if (!a) return;
     e.preventDefault();
     const href = a.getAttribute('href');
+    if (
+      native &&
+      href &&
+      /^\/[\w-]+\/(portfolio|blog|experience)\/$/.test(href) &&
+      !document.body.classList.contains('wide')
+    ) {
+      const index = href.endsWith('/blog/') ? 3 : href.endsWith('/portfolio/') ? 2 : 0;
+      if (touchMode()) showFields(index, index === 0 ? 'work' : '');
+      else {
+        inspected = null;
+        tab = index;
+        profileSection = index === 0 ? 'work' : '';
+        draw();
+        paint(true, true);
+        panel.scrollTop = 0;
+      }
+      return;
+    }
+    if (native && !document.body.classList.contains('wide')) {
+      if (a.dataset.project !== undefined || a.classList.contains('hero-project')) {
+        const p = currentPage().projects[Number(a.dataset.project || 0)];
+        if (p) editDocument(p);
+        return;
+      }
+      const idx = postsHere().findIndex((item) => native.articleLink(item) === href);
+      if (idx !== -1) {
+        postIndex = idx;
+        editDocument(postsHere()[idx], true);
+        return;
+      }
+    }
     if (!href) return;
+    if (native && document.body.classList.contains('wide')) {
+      const project = currentPage().projects.find(
+        (p) => native.projectLink(p, currentPage().lang) === href,
+      );
+      const article = postsHere().find((p) => native.articleLink(p) === href);
+      if (project || article) {
+        editDocument(project || article, !!article, true);
+        return;
+      }
+    }
     if (native && href.includes('/blog/?post=')) {
       const slug = new URL(href, siteOrigin).searchParams.get('post');
       const idx = postsHere().findIndex((item) => item.slug === slug);
@@ -512,6 +687,7 @@ frame.onload = () => {
     anchor = null;
   } else frame.contentWindow.scrollTo(0, scroll);
   if (native) {
+    rich.mountLabs(doc);
     doc.querySelector('.theme-button')?.addEventListener('click', () => {
       doc.documentElement.dataset.theme =
         doc.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
@@ -564,19 +740,16 @@ function input(parent, model, key) {
     ['bio', 'about', 'contactText', 'description'].includes(key) ? 'textarea' : 'input',
     wrap,
   );
-  e.maxLength = max[key];
+  if (native && currentPage().jobs?.includes(model)) {
+    if (key === 'title') wrap.firstChild.textContent = t('Position', 'Cargo');
+    e.maxLength = key === 'description' ? 1200 : 120;
+  } else e.maxLength = max[key];
   if (model === currentPage()) e.id = 'input-' + key;
   if (key === 'email' || key === 'url') e.type = key;
-  e.value = key === 'skills' ? model.skills.join(', ') : model[key];
+  e.value = model[key];
   e.oninput = () => {
     remember(e);
-    model[key] =
-      key === 'skills'
-        ? e.value
-            .split(',')
-            .map((x) => x.trim())
-            .filter(Boolean)
-        : e.value;
+    model[key] = e.value;
     update(false, false);
     clearTimeout(timer);
     timer = setTimeout(() => paint(), 130);
@@ -592,7 +765,9 @@ function upload(parent, model) {
       (model === currentPage()
         ? currentPage().projects[0]?.image ||
           templates.get(model.lang)?.querySelector('.hero-project img')?.src
-        : '');
+        : Array.from(templates.get(currentPage().lang)?.querySelectorAll('#portfolio .story') || [])
+            .find((card) => card.getAttribute('href').endsWith('/' + native.pageSlug(model) + '/'))
+            ?.querySelector('img')?.src);
     if (current) {
       const thumb = el('img', parent);
       thumb.src = current;
@@ -692,59 +867,519 @@ function scrollToSection(id) {
   anchor = id;
 }
 
-function designs() {
-  if (native) {
-    el('h2', panel, t('Experience', 'Experiência'));
-    for (const job of currentPage().jobs || []) {
-      const group = el('details', panel);
-      group.className = 'project-edit';
-      el('summary', group, job.company);
-      for (const k of ['company', 'title', 'description']) input(group, job, k);
-    }
-    el('h2', panel, t('About', 'Sobre')).style.marginTop = '24px';
-    if (currentPage().jobs)
-      for (const k of ['about', 'contactTitle', 'contactText']) input(panel, currentPage(), k);
-  } else {
-    el('h2', panel, t('Visual identity', 'Identidade visual'));
-    el(
-      'p',
-      panel,
-      t('Switch layouts without losing your work.', 'Troque o layout sem perder seu conteúdo.'),
+// In the synced Studio the same four sections are available in the sidebar and on mobile.
+let inspected = null;
+let profileSection = '';
+const searchText = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+function iconAction(parent, label, path, fn) {
+  const button = act(parent, '', fn, 'icon-action');
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.innerHTML = lineIcon(path);
+  return button;
+}
+function panelGroup(label, id, icon) {
+  const group = el('details', panel);
+  group.className = 'project-edit profile-part';
+  group.dataset.part = id;
+  const summary = el('summary', group);
+  const sign = el('span', summary);
+  sign.innerHTML = lineIcon(icon);
+  el('b', summary, label);
+  group.open = profileSection === id;
+  group.ontoggle = () => {
+    if (!group.isConnected) return;
+    if (group.open) {
+      profileSection = id;
+      for (const other of panel.querySelectorAll('.profile-part'))
+        if (other !== group) other.open = false;
+      group.scrollIntoView({ block: 'nearest' });
+    } else if (profileSection === id) profileSection = '';
+  };
+  return group;
+}
+function collectionTitle(head, title, count) {
+  const name = el('h2', head, title + (count === undefined ? '' : ' · ' + count));
+  name.className = 'collection-name';
+  const caption = el(
+    'span',
+    head,
+    count === undefined
+      ? t('Language', 'Idioma')
+      : count + (count === 1 ? t(' item', ' item') : t(' items', ' itens')),
+  );
+  caption.className = 'collection-caption';
+}
+function identity() {
+  const page = currentPage();
+  const head = el('div', panel);
+  head.className = 'collection-head';
+  collectionTitle(head, tools[0]);
+  act(head, languages[page.lang] + ' ⌄', () => files.click(), 'outline');
+  const intro = panelGroup(t('Introduction', 'Apresentação'), 'profile', navIcons[0]);
+  for (const k of ['name', 'role', 'bio']) input(intro, page, k);
+  upload(
+    panelGroup(
+      t('Featured image', 'Imagem de destaque'),
+      'cover',
+      'M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M15 8h1',
+    ),
+    page,
+  );
+  if (page.jobs) {
+    input(
+      panelGroup(t('About me', 'Sobre mim'), 'about', 'M4 5h16M4 10h16M4 15h11M4 20h8'),
+      page,
+      'about',
     );
-    const grid = el('div', panel);
-    grid.className = 'grid';
-    for (const id of themes) {
-      const tile = act(
-        grid,
-        '',
-        () => {
-          change(() => {
-            currentPage().theme = id;
-          }, false);
-          for (const b of grid.children) b.setAttribute('aria-pressed', String(b === tile));
-          paint(true);
-        },
-        'tile',
-      );
-      tile.setAttribute('aria-pressed', String(id === currentPage().theme));
-      const thumb = el('div', tile);
-      thumb.className = 'thumb';
-      thumb.setAttribute('aria-hidden', 'true');
-      const f = el('iframe', thumb);
-      f.setAttribute('sandbox', '');
-      f.tabIndex = -1;
-      f.title = id;
-      f.inert = true;
-      f.srcdoc = renderSite({
-        ...defaults(),
-        theme: id,
-        accent: currentPage().accent,
-        motion: false,
-      });
-      el('span', tile, id[0].toUpperCase() + id.slice(1));
+    const experience = panelGroup(
+      t('Experience', 'Experiência'),
+      'work',
+      'M3 7h18v13H3zM9 7V4h6v3M3 11l9 3 9-3',
+    );
+    for (const [i, job] of page.jobs.entries()) {
+      const group = el('details', experience);
+      group.className = 'job-item';
+      const label = el('summary', group, job.company || job.title);
+      group.dataset.job = String(i);
+      for (const k of ['company', 'title', 'description']) input(group, job, k);
+      group.oninput = () => {
+        label.textContent = job.company || job.title;
+      };
     }
-    composition();
+    const contact = panelGroup(t('Contact', 'Contato'), 'contact', 'M3 5h18v14H3zM3 6l9 7 9-7');
+    for (const k of ['email', 'contactTitle', 'contactText']) input(contact, page, k);
   }
+  const color = panelGroup(
+    t('Accent color', 'Cor de destaque'),
+    'color',
+    'M12 3C9 8 5 11 5 15a7 7 0 1 0 14 0c0-4-4-7-7-12Z',
+  );
+  const field = el('input', el('label', color, t('Custom color', 'Cor personalizada')));
+  field.type = 'color';
+  field.value = page.accent;
+  const swatches = el('div', color);
+  swatches.className = 'row';
+  function set(value) {
+    remember(field);
+    field.value = page.accent = value;
+    for (const swatch of swatches.children)
+      swatch.setAttribute('aria-pressed', String(swatch.title === value));
+    update(false);
+  }
+  field.oninput = () => set(field.value);
+  for (const code of palette) {
+    const value = '#' + code;
+    const swatch = act(swatches, '', () => set(value), 'swatch');
+    swatch.title = value;
+    swatch.style.background = value;
+    swatch.setAttribute('aria-label', value);
+    swatch.setAttribute('aria-pressed', String(page.accent === value));
+  }
+}
+function skillPanel() {
+  const page = currentPage();
+  const items = page.skills.map((name, i) => ({ name, symbol: page.skillIcons?.[i] || '' }));
+  const heading = el('div', panel);
+  heading.className = 'collection-head';
+  collectionTitle(heading, tools[1], items.length);
+  const add = act(heading, t('+ Add', '+ Adicionar'), () => pickSkill(), 'main');
+  add.disabled = items.length >= 32;
+  const guide = el(
+    'p',
+    panel,
+    items.length
+      ? t(
+          'Select a skill to edit its name or icon.',
+          'Toque em uma habilidade para mudar o nome ou o ícone.',
+        )
+      : t('Add your first skill.', 'Adicione sua primeira habilidade.'),
+  );
+  guide.className = 'section-guide';
+  const list = el('div', panel);
+  list.className = 'skills-list';
+  function commit() {
+    change(() => {
+      page.skills = items.map((x) => x.name);
+      page.skillIcons = items.map((x) => x.symbol);
+    });
+  }
+  function move(i, to) {
+    if (to < 0 || to >= items.length) return;
+    items.splice(to, 0, items.splice(i, 1)[0]);
+    commit();
+    panel.querySelectorAll('.skill-row')[to]?.querySelector('button')?.focus();
+  }
+  let drag = null;
+  items.forEach(({ name, symbol }, i) => {
+    const entry = el('div', list);
+    entry.className = 'skill-row';
+    const edit = act(entry, '', () => pickSkill(i), 'skill-name');
+    edit.append(native.skillIcon(document, name, symbol));
+    el('span', edit, name);
+    edit.setAttribute('aria-label', t('Edit ', 'Editar ') + name);
+    edit.draggable = true;
+    edit.ondragstart = (e) => {
+      drag = i;
+      e.dataTransfer.setData('text/plain', String(i));
+    };
+    edit.ondragend = () => {
+      drag = null;
+    };
+    entry.ondragover = (e) => {
+      if (drag !== null) e.preventDefault();
+    };
+    entry.ondrop = (e) => {
+      e.preventDefault();
+      if (drag !== null) move(drag, i);
+    };
+    iconAction(entry, t('Move up', 'Subir') + ' · ' + name, 'M6 15l6-6 6 6', () =>
+      move(i, i - 1),
+    ).disabled = !i;
+    iconAction(entry, t('Move down', 'Descer') + ' · ' + name, 'M6 9l6 6 6-6', () =>
+      move(i, i + 1),
+    ).disabled = i === items.length - 1;
+    iconAction(entry, t('Remove', 'Remover') + ' · ' + name, 'M6 6l12 12M6 18 18 6', () => {
+      items.splice(i, 1);
+      commit();
+    });
+  });
+  function pickSkill(i) {
+    const original = items[i];
+    const modal = el('dialog', document.body);
+    modal.id = 'skill-picker';
+    modal.setAttribute('aria-labelledby', 'skill-heading');
+    const head = el('div', modal);
+    head.className = 'collection-head';
+    el(
+      'h2',
+      head,
+      original ? t('Edit skill', 'Editar habilidade') : t('Add skill', 'Adicionar habilidade'),
+    ).id = 'skill-heading';
+    iconAction(head, t('Close', 'Fechar'), 'M6 6l12 12M6 18 18 6', () => modal.close());
+    const current = el('div', modal);
+    current.className = 'picked-skill';
+    const badge = el('span', current);
+    const name = el('input', current);
+    name.placeholder = t('Skill name', 'Nome da habilidade');
+    name.setAttribute('aria-label', name.placeholder);
+    name.maxLength = 60;
+    name.value = original?.name || '';
+    let selected = original?.symbol || '';
+    const filter = el('input', modal);
+    filter.type = 'search';
+    filter.placeholder = t('Find an icon', 'Buscar ícone');
+    filter.setAttribute('aria-label', filter.placeholder);
+    const grid = el('div', modal);
+    grid.className = 'symbol-grid';
+    const note = el('small', modal);
+    note.setAttribute('role', 'status');
+    const save = act(
+      modal,
+      original ? t('Save skill', 'Salvar habilidade') : t('Add skill', 'Adicionar habilidade'),
+      () => {
+        const entry = {
+          name: name.value.trim(),
+          symbol: selected || native.symbolFor(name.value).id,
+        };
+        if (original) items[i] = entry;
+        else items.push(entry);
+        modal.close();
+        commit();
+      },
+      'main',
+    );
+    const localNames = {
+      briefcase: 'Maleta',
+      laptop: 'Computador',
+      braces: 'Chaves',
+      star: 'Estrela',
+      sparkle: 'Brilho',
+      arrow: 'Seta',
+      send: 'Enviar',
+      heart: 'Coração',
+      map: 'Mapa',
+      pen: 'Caneta',
+      stack: 'Grade',
+      badge: 'Medalha',
+      bolt: 'Raio',
+      coffee: 'Café',
+      document: 'Documento',
+      code: 'Código',
+    };
+    const title = (x) => t(x.title, localNames[x.id] || x.title);
+    function mark() {
+      const icon = native.symbolFor(name.value, selected);
+      badge.replaceChildren(native.skillIcon(document, name.value, icon.id));
+      for (const b of grid.children)
+        b.setAttribute('aria-pressed', String(b.dataset.id === icon.id));
+      const duplicate = items.some(
+        (item, j) => i !== j && searchText(item.name) === searchText(name.value.trim()),
+      );
+      save.disabled = duplicate || !name.value.trim();
+      note.textContent = duplicate
+        ? t('Already on your list.', 'Esta habilidade já está na lista.')
+        : t('Icon · ', 'Ícone · ') + title(icon);
+    }
+    function results() {
+      grid.replaceChildren();
+      for (const x of native.symbols.filter((x) =>
+        searchText(x.id + ' ' + x.title + ' ' + title(x)).includes(searchText(filter.value.trim())),
+      )) {
+        const b = act(grid, '', () => {
+          if (!name.value.trim() || name.value === name.dataset.suggestion)
+            name.value = name.dataset.suggestion = title(x);
+          selected = x.id;
+          mark();
+        });
+        b.dataset.id = x.id;
+        b.title = title(x);
+        b.setAttribute('aria-label', title(x));
+        b.append(native.skillIcon(document, x.title, x.id));
+        el('span', b, title(x));
+      }
+      if (!grid.children.length) el('p', grid, t('No icons found.', 'Nenhum ícone encontrado.'));
+      mark();
+    }
+    filter.oninput = results;
+    name.oninput = mark;
+    name.onkeydown = (e) => {
+      if (e.key === 'Enter') save.click();
+    };
+    modal.onclose = () => modal.remove();
+    results();
+    modal.showModal();
+  }
+}
+function showLibrary(entries, isPost) {
+  const lang = currentPage().lang;
+  const section = isPost ? 'blog' : 'portfolio';
+  const filter = el('input', panel);
+  filter.type = 'search';
+  filter.className = 'page-filter';
+  filter.placeholder = isPost
+    ? t('Search articles', 'Buscar artigos')
+    : t('Search projects', 'Buscar projetos');
+  filter.setAttribute('aria-label', filter.placeholder);
+  const list = el('div', panel);
+  list.className = 'page-list';
+  const empty = el('p', panel, t('No results.', 'Nenhum resultado.'));
+  empty.hidden = true;
+  const cards = Array.from(templates.get(lang)?.querySelectorAll('#' + section + ' .story') || []);
+  const format = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'UTC' });
+  entries.forEach((item, i) => {
+    const row = el('div', list);
+    row.className = 'page-row';
+    const slug = isPost ? item.page : native.pageSlug(item);
+    const cover =
+      item.image ||
+      (slug &&
+        cards
+          .find((card) => card.getAttribute('href').endsWith('/' + slug + '/'))
+          ?.querySelector('img')?.src);
+    const title =
+      item.title ||
+      (isPost
+        ? t('Untitled article', 'Artigo sem título')
+        : t('Untitled project', 'Projeto sem título'));
+    row.dataset.search = searchText(
+      [title, item.description, slug, item.slug].filter(Boolean).join(' '),
+    );
+    const open = act(
+      row,
+      '',
+      () => {
+        if (isPost) postIndex = i;
+        editDocument(item, isPost);
+      },
+      'open-page',
+    );
+    open.setAttribute('aria-label', t('Edit content', 'Editar conteúdo') + ' · ' + title);
+    if (cover) {
+      const image = el('img', open);
+      image.src = cover;
+      image.alt = '';
+    } else {
+      const sign = el('span', open);
+      sign.className = 'page-sign';
+      sign.innerHTML = lineIcon(navIcons[isPost ? 3 : 2]);
+    }
+    const label = el('span', open);
+    el('b', label, title);
+    const byline = el('small', label);
+    if (isPost) {
+      const date = Date.parse(item.date);
+      byline.textContent =
+        (item.draft
+          ? t('Draft', 'Rascunho')
+          : item.page && !data.posts?.includes(item)
+            ? t('On site', 'No site')
+            : t('Include on publish', 'Na próxima publicação')) +
+        (Number.isFinite(date) ? ' · ' + format.format(date) : '');
+      if (item.draft) byline.className = 'draft-label';
+    } else byline.textContent = item.description || t('Edit content', 'Editar conteúdo');
+    iconAction(
+      row,
+      t('Settings', 'Configurar') + ' · ' + title,
+      'M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z',
+      () => {
+        inspected = i;
+        if (isPost) postIndex = i;
+        draw();
+        panel.scrollTop = 0;
+        paint(true);
+      },
+    );
+  });
+  filter.oninput = () => {
+    const query = searchText(filter.value.trim());
+    let shown = 0;
+    for (const row of list.children) {
+      row.hidden = !row.dataset.search.includes(query);
+      if (!row.hidden) shown++;
+    }
+    empty.hidden = !!shown;
+  };
+}
+function backToList() {
+  act(
+    panel,
+    '← ' +
+      t('All ', 'Todos os ') +
+      tools[tab].toLowerCase().replace('blog', t('articles', 'artigos')),
+    () => {
+      inspected = null;
+      draw();
+      panel.scrollTop = 0;
+      paint(true, true);
+    },
+    'back-list',
+  );
+}
+function projectLibrary() {
+  const items = currentPage().projects;
+  if (inspected === null || !items[inspected]) {
+    inspected = null;
+    const heading = el('div', panel);
+    heading.className = 'collection-head';
+    collectionTitle(heading, tools[2], items.length);
+    const add = act(
+      heading,
+      t('+ New project', '+ Novo projeto'),
+      () => {
+        change(() => {
+          items.unshift({ title: '', description: '', url: '', image: '' });
+          inspected = 0;
+        });
+        editDocument(items[0]);
+      },
+      'main',
+    );
+    add.disabled = items.length >= 12;
+    if (items.length) showLibrary(items, false);
+    else el('p', panel, t('Create your first project.', 'Crie seu primeiro projeto.'));
+    return;
+  }
+  const item = items[inspected];
+  backToList();
+  act(panel, t('Edit content', 'Editar conteúdo'), () => editDocument(item), 'edit-document');
+  for (const k of ['title', 'description']) input(panel, item, k);
+  const slug = native.pageSlug(item);
+  const internal = slug && catalogs.get(currentPage().lang)?.portfolio.some((p) => p.slug === slug);
+  if (internal) {
+    const path = '/' + currentPage().lang + '/portfolio/' + slug + '/';
+    const url = el('input', el('label', panel, t('Internal page', 'Página interna')));
+    url.value = path;
+    url.readOnly = true;
+    const link = el(
+      'input',
+      el('label', panel, t('External link (optional)', 'Link externo (opcional)')),
+    );
+    link.placeholder = 'https://';
+    link.type = 'url';
+    link.maxLength = 2048;
+    link.value = item.url.endsWith(path) ? '' : item.url;
+    link.oninput = () => {
+      remember(link);
+      item.page = slug;
+      item.url = link.value;
+      update(false, false);
+    };
+    link.onblur = () => {
+      group = null;
+      paint();
+    };
+  } else input(panel, item, 'url');
+  upload(panel, item);
+  const row = el('div', panel);
+  row.className = 'row';
+  for (const delta of [-1, 1]) {
+    const to = inspected + delta;
+    act(
+      row,
+      delta === -1 ? t('Move up', 'Subir') : t('Move down', 'Descer'),
+      () =>
+        change(() => {
+          items.splice(to, 0, items.splice(inspected, 1)[0]);
+          inspected = to;
+        }),
+      'outline',
+    ).disabled = !items[to];
+  }
+  act(
+    row,
+    t('Remove', 'Remover'),
+    () => {
+      if (confirm(t('Remove this project?', 'Remover este projeto?')))
+        change(() => {
+          items.splice(inspected, 1);
+          inspected = null;
+        });
+    },
+    'remove-page',
+  );
+}
+
+function designs() {
+  el('h2', panel, t('Visual identity', 'Identidade visual'));
+  el(
+    'p',
+    panel,
+    t('Switch layouts without losing your work.', 'Troque o layout sem perder seu conteúdo.'),
+  );
+  const grid = el('div', panel);
+  grid.className = 'grid';
+  for (const id of themes) {
+    const tile = act(
+      grid,
+      '',
+      () => {
+        change(() => {
+          currentPage().theme = id;
+        }, false);
+        for (const b of grid.children) b.setAttribute('aria-pressed', String(b === tile));
+        paint(true);
+      },
+      'tile',
+    );
+    tile.setAttribute('aria-pressed', String(id === currentPage().theme));
+    const thumb = el('div', tile);
+    thumb.className = 'thumb';
+    thumb.setAttribute('aria-hidden', 'true');
+    const f = el('iframe', thumb);
+    f.setAttribute('sandbox', '');
+    f.tabIndex = -1;
+    f.title = id;
+    f.inert = true;
+    f.srcdoc = renderSite({
+      ...defaults(),
+      theme: id,
+      accent: currentPage().accent,
+      motion: false,
+    });
+    el('span', tile, id[0].toUpperCase() + id.slice(1));
+  }
+  composition();
   el('h2', panel, t('Accent color', 'Cor de destaque'));
   const row = el('div', panel);
   row.className = 'row';
@@ -797,20 +1432,8 @@ function designs() {
   );
 }
 function profile() {
-  el('h2', panel, native ? t('Introduction', 'Apresentação') : t('Your profile', 'Seu perfil'));
-  if (native) {
-    const lang = act(
-      panel,
-      languages[currentPage().lang] + ' ⌄',
-      () => files.click(),
-      'language-choice',
-    );
-    lang.setAttribute(
-      'aria-label',
-      t('Change language', 'Mudar idioma') + ' · ' + languages[currentPage().lang],
-    );
-  }
-  if (!edition && !native) {
+  el('h2', panel, t('Your profile', 'Seu perfil'));
+  if (!edition) {
     const chooser = el(
       'select',
       el('label', panel, t('Page labels', 'Idioma dos títulos de seção')),
@@ -825,23 +1448,44 @@ function profile() {
         currentPage().labels = labels(currentPage().lang);
       }, cloud || !!data.translations);
   }
-  if (native) {
-    for (const k of ['role', 'name', 'bio']) input(panel, currentPage(), k);
-    for (const [title, fields] of [
-      [t('Featured image', 'Imagem de destaque'), []],
-      [t('Skills', 'Habilidades'), ['skills']],
-      [t('Email', 'E-mail de contato'), ['email']],
-    ]) {
-      const group = el('details', panel);
-      group.className = 'project-edit';
-      el('summary', group, title);
-      if (!fields.length) upload(group, currentPage());
-      for (const k of fields) input(group, currentPage(), k);
-    }
-  } else {
-    for (const k of ['name', 'role', 'bio', 'email', 'skills']) input(panel, currentPage(), k);
-    upload(panel, currentPage());
-  }
+  for (const k of ['name', 'role', 'bio', 'email']) input(panel, currentPage(), k);
+  const page = currentPage();
+  el('h2', panel, fieldNames.skills);
+  page.skills.forEach((skill, i) => {
+    const row = el('div', panel);
+    row.className = 'row';
+    const name = el('input', row);
+    name.value = skill;
+    name.maxLength = 60;
+    name.style.cssText = 'flex:1;margin:0';
+    name.setAttribute('aria-label', fieldNames.skills + ' ' + (i + 1));
+    name.oninput = () => {
+      remember(name);
+      page.skills[i] = name.value;
+      update(false);
+    };
+    act(
+      row,
+      '×',
+      () =>
+        change(() => {
+          page.skills.splice(i, 1);
+          page.skillIcons?.splice(i, 1);
+        }),
+      'outline',
+    ).setAttribute('aria-label', t('Remove ', 'Remover ') + skill);
+  });
+  act(
+    panel,
+    t('+ Add skill', '+ Habilidade'),
+    () =>
+      change(() => {
+        page.skills.push('');
+        page.skillIcons?.push('');
+      }),
+    'outline',
+  ).disabled = page.skills.length >= 32;
+  upload(panel, page);
   if (edition) {
     const remove = act(
       panel,
@@ -853,7 +1497,7 @@ function profile() {
         }),
       'outline',
     );
-    remove.disabled = postsHere().length > 0;
+    remove.disabled = customPosts().length > 0;
     if (remove.disabled)
       el(
         'p',
@@ -880,23 +1524,8 @@ function projects() {
     groupBox.className = 'project-edit';
     groupBox.open = i === 0 && (!touchMode() || !p.title);
     const summary = el('summary', groupBox);
-    if (native) {
-      const cover =
-        p.image ||
-        templates.get(currentPage().lang)?.querySelectorAll('#portfolio .story img')[i]?.src;
-      if (cover) {
-        const thumb = el('img', summary);
-        thumb.alt = '';
-        thumb.src = cover;
-        thumb.className = 'project-thumb';
-      }
-    } else el('span', summary, String(i + 1).padStart(2, '0'));
+    el('span', summary, String(i + 1).padStart(2, '0'));
     const label = el('b', summary, p.title || t('Untitled project', 'Projeto sem título'));
-    if (native) {
-      const edit = el('span', summary);
-      edit.className = 'edit-label';
-      edit.innerHTML = lineIcon(penPath);
-    }
     const box = el('fieldset', groupBox);
     box.oninput = () =>
       (label.textContent = p.title || t('Untitled project', 'Projeto sem título'));
@@ -957,9 +1586,11 @@ function editions(parent = panel) {
       new Option(languages[id] + (id === data.lang ? t(' · Main', ' · Principal') : ''), id),
     );
   picker.value = currentPage().lang;
-  picker.onchange = () => {
+  picker.onchange = async () => {
+    if (native) await catalog(picker.value);
     edition = picker.value === data.lang ? null : picker.value;
     postIndex = 0;
+    inspected = null;
     group = null;
     draw();
     paint(true);
@@ -987,8 +1618,9 @@ function editions(parent = panel) {
       act(
         sheet,
         t('Create translation', 'Criar tradução'),
-        () => {
+        async () => {
           const lang = select.value;
+          if (native) await catalog(lang);
           dialog.close();
           change(() => {
             data.translations ??= {};
@@ -997,12 +1629,20 @@ function editions(parent = panel) {
               lang,
               labels: labels(lang),
             };
+            if (native)
+              for (const p of data.translations[lang].projects) {
+                const slug = native.pageSlug(p);
+                if (slug && catalogs.get(lang)?.portfolio.some((item) => item.slug === slug))
+                  p.url = new URL('/' + lang + '/portfolio/' + slug + '/', siteOrigin).href;
+              }
             edition = lang;
             postIndex = 0;
-            tab = 1;
+            tab = native ? 0 : 1;
+            inspected = null;
+            profileSection = 'profile';
           });
           panel.scrollTop = 0;
-          $('input-name').focus();
+          $('input-name')?.focus();
         },
         'main',
       );
@@ -1014,11 +1654,25 @@ function editions(parent = panel) {
 }
 function blog() {
   const entries = postsHere();
+  if (native && !catalogs.has(currentPage().lang)) {
+    act(
+      panel,
+      t('Retry loading pages', 'Carregar páginas novamente'),
+      async () => {
+        if (await catalog(currentPage().lang)) {
+          draw();
+          paint();
+        }
+      },
+      'outline',
+    );
+  }
   if (!entries[postIndex]) postIndex = 0;
   const post = entries[postIndex];
   const row = el('div', panel);
-  row.className = 'blog-heading';
-  el('h2', row, 'Blog');
+  row.className = native ? 'collection-head' : 'blog-heading';
+  if (native) collectionTitle(row, tools[3], entries.length);
+  else el('h2', row, 'Blog');
   const add = act(
     row,
     t('+ New post', '+ Novo artigo'),
@@ -1037,15 +1691,31 @@ function blog() {
           title: '',
           date,
           body: '',
+          ...(native ? { mdx: true } : {}),
           draft: true,
         });
         postIndex = 0;
+        if (native) inspected = 0;
       });
-      $('post-title').focus();
+      if (native) editDocument(postsHere()[0], true);
+      else $('post-title').focus();
     },
     'outline',
   );
   add.disabled = (data.posts?.length || 0) >= 100;
+  if (native) {
+    add.className = 'main';
+    if (inspected === null || !entries[inspected]) {
+      inspected = null;
+      if (entries.length) {
+        showLibrary(entries, true);
+        return;
+      }
+    } else {
+      row.remove();
+      backToList();
+    }
+  }
   if (!post) {
     el(
       'p',
@@ -1060,20 +1730,29 @@ function blog() {
   if (reader && entries.some((item) => !item.draft)) {
     act(panel, t('Preview blog index', 'Ver lista de artigos'), () => paint(true, true), 'outline');
   }
-  const picker = el('select', el('label', panel, t('Article', 'Artigo')));
-  picker.id = 'post-picker';
-  function caption(item) {
-    return (item.draft ? t('Draft · ', 'Rascunho · ') : '') + (item.title || item.slug);
+  const picker = native ? null : el('select', el('label', panel, t('Article', 'Artigo')));
+  if (picker) {
+    picker.id = 'post-picker';
+    function caption(item) {
+      return (item.draft ? t('Draft · ', 'Rascunho · ') : '') + (item.title || item.slug);
+    }
+    entries.forEach((item, i) => picker.add(new Option(caption(item), String(i))));
+    picker.selectedIndex = postIndex;
+    picker.onchange = () => {
+      postIndex = picker.selectedIndex;
+      group = null;
+      draw();
+      paint(true);
+      $('post-picker').focus();
+    };
   }
-  entries.forEach((item, i) => picker.add(new Option(caption(item), String(i))));
-  picker.selectedIndex = postIndex;
-  picker.onchange = () => {
-    postIndex = picker.selectedIndex;
-    group = null;
-    draw();
-    paint(true);
-    $('post-picker').focus();
-  };
+  if (native)
+    act(
+      panel,
+      t('Edit content', 'Editar conteúdo'),
+      () => editDocument(post, true),
+      'edit-document',
+    );
   const wrap = el(
     'label',
     panel,
@@ -1093,30 +1772,50 @@ function blog() {
           'Preencha o título e o texto para liberar a publicação.',
         )
       : post.draft
-        ? t(
-            'Private draft. Publishing the site will hide this article.',
-            'Rascunho privado. Publicar o site ocultará este artigo.',
-          )
+        ? post.page
+          ? t(
+              'Private changes. The original page remains public.',
+              'Alterações privadas. A página original continua pública.',
+            )
+          : t(
+              'Private draft. Publishing the site will hide this article.',
+              'Rascunho privado. Publicar o site ocultará este artigo.',
+            )
         : t(
             'This article will appear when you publish the site.',
             'Este artigo aparecerá ao publicar o site.',
           );
-    picker.options[postIndex].text = caption(post);
+    if (picker)
+      picker.options[postIndex].text =
+        (post.draft ? t('Draft · ', 'Rascunho · ') : '') + (post.title || post.slug);
   }
   ready.onchange = () => {
     change(() => {
+      adopt(post);
       post.draft = !ready.checked;
     }, false);
     availability();
   };
   availability();
   for (const [key, label, limit] of [
-    ['title', t('Title', 'Título'), 120],
+    ['title', t('Title', 'Título'), 140],
     ['slug', t('Link slug · a-z, 0-9, -', 'Endereço · a-z, 0-9, -'), 80],
     ['date', t('Date', 'Data'), 10],
-    ['body', t('Article text', 'Texto do artigo'), 30000],
+    ...(native
+      ? [['description', t('Description', 'Descrição'), 600]]
+      : [['body', t('Article text', 'Texto do artigo'), 30000]]),
   ]) {
-    const field = el(key === 'body' ? 'textarea' : 'input', el('label', panel, label));
+    if (native && key === 'slug' && post.page) {
+      const address = el('input', el('label', panel, t('Internal page', 'Página interna')));
+      address.readOnly = true;
+      address.value = native.articleLink(post);
+      continue;
+    }
+    const field = el(
+      ['body', 'description'].includes(key) ? 'textarea' : 'input',
+      el('label', panel, label),
+    );
+    if (key === 'slug' && post.page) field.readOnly = true;
     if (key === 'date') field.type = 'date';
     if (key === 'slug') {
       field.pattern = '[a-z0-9]+(-[a-z0-9]+)*';
@@ -1128,9 +1827,10 @@ function blog() {
     if (key === 'title' || key === 'body') field.dir = 'auto';
     field.id = 'post-' + key;
     field.maxLength = limit;
-    field.value = post[key];
+    field.value = post[key] ?? '';
     field.oninput = () => {
       remember(field);
+      adopt(post);
       post[key] = field.value;
       if (!(post.title.trim() && post.body.trim())) {
         post.draft = true;
@@ -1145,11 +1845,13 @@ function blog() {
       group = null;
     };
   }
+  if (post.page && !data.posts?.includes(post)) return;
   act(
     panel,
-    t('Remove article', 'Remover artigo'),
+    post.page ? t('Restore original', 'Restaurar original') : t('Remove article', 'Remover artigo'),
     () =>
       change(() => {
+        inspected = null;
         data.posts.splice(data.posts.indexOf(post), 1);
         postIndex = 0;
       }),
@@ -1166,12 +1868,15 @@ function draw() {
   if (multilingual && !native) editions();
   for (const [i, b] of [...$('tabs').children].entries())
     b.setAttribute('aria-pressed', String(i === tab));
-  [designs, profile, projects, blog][tab]();
+  if (native) {
+    if (tab === 3 && inspected !== null) postIndex = inspected;
+    [identity, skillPanel, projectLibrary, blog][tab]();
+  } else [designs, profile, projects, blog][tab]();
   panel.scrollTop = y;
 }
 if (native) {
-  tools[0] = t('About', 'Sobre');
-  tools[1] = t('Home', 'Início');
+  tools[0] = t('Profile', 'Perfil');
+  tools[1] = t('Skills', 'Habilidades');
   document.querySelector('.brand').href = siteOrigin + '/' + currentPage().lang + '/';
   document.querySelector('.brand').target = '_blank';
   document.querySelector('.brand').rel = 'noopener noreferrer';
@@ -1182,6 +1887,8 @@ tools.forEach((name, i) =>
       showFields(i);
       return;
     }
+    inspected = null;
+    profileSection = '';
     const repaint = tab === 3 || i === 3;
     tab = i;
     draw();
@@ -1189,7 +1896,7 @@ tools.forEach((name, i) =>
     panel.scrollTop = 0;
     frame.contentDocument
       ?.getElementById(
-        i === 2 ? (native ? 'portfolio' : 'projects') : native && i === 0 ? 'experience' : 'home',
+        i === 2 ? (native ? 'portfolio' : 'projects') : native && i === 1 ? 'tech' : 'home',
       )
       ?.scrollIntoView();
   }),
@@ -1250,12 +1957,12 @@ const aside = document.querySelector('aside');
 const hint = el(
   'span',
   document.querySelector('.studio-header'),
-  t('Tap a pencil to edit', 'Toque no lápis para editar'),
+  t('Tap a card or pencil', 'Toque no cartão ou no lápis'),
 );
 hint.className = 'tap-hint';
 const navIcons = [
-  'M4 5h16v14H4z M4 10h16 M10 10v9',
-  'M3 11 12 3l9 8v10h-6v-7H9v7H3z',
+  'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 1 0 0 9M4 21a8 7 0 0 1 16 0',
+  'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   'M3 6h7l2 2h9v12H3z',
   'M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h4',
 ];
@@ -1288,32 +1995,22 @@ function showFields(index, section = '', item = 0) {
   if (!touchMode()) return;
   const previous = tab;
   tab = index;
+  inspected = section === 'project' ? item : null;
+  profileSection = section === 'job' ? 'work' : section;
   draw();
-  if (previous !== tab && (previous === 3 || tab === 3)) paint(true);
+  if (previous === 3 || tab === 3) paint(true, true);
   drawerTitle.textContent = tools[index];
   if (!editorDrawer.open) editorDrawer.showModal();
   panel.scrollTop = 0;
-  let target;
-  const groups = [...panel.querySelectorAll('details.project-edit')];
-  if (section === 'cover' || section === 'skills' || section === 'email') {
-    target = groups[{ cover: 0, skills: 1, email: 2 }[section]];
-  } else if (section === 'project' || section === 'job') target = groups[item];
-  else if (section === 'about') target = $('input-about')?.parentElement;
-  else if (section === 'contact') target = $('input-contactTitle')?.parentElement;
-  if (target) {
-    if (target.tagName === 'DETAILS') {
-      for (const group of groups) group.open = group === target;
-      if (target.parentElement === panel) {
-        for (const sibling of panel.children) if (sibling !== target) sibling.hidden = true;
-        drawerTitle.textContent =
-          target.querySelector('summary').textContent.trim() || tools[index];
-        target.classList.add('focused-item');
-      }
-    }
-    requestAnimationFrame(() => {
-      panel.scrollTop = target.offsetTop - 10;
-    });
+  if (section === 'job') {
+    const job = panel.querySelector('[data-job="' + item + '"]');
+    if (job) job.open = true;
   }
+  if (section && index === 0)
+    requestAnimationFrame(() => {
+      const target = panel.querySelector('.job-item[open],.profile-part[open]');
+      target?.scrollIntoView({ block: 'start' });
+    });
 }
 editorDrawer.onclick = (e) => {
   if (e.target === editorDrawer && e.clientY < editorDrawer.getBoundingClientRect().top)
@@ -1321,7 +2018,13 @@ editorDrawer.onclick = (e) => {
 };
 editorDrawer.onclose = () => {
   if (!touchMode()) return;
-  if (tab === 3) paint(true, true);
+  if (tab === 3) {
+    tab = 0;
+    inspected = null;
+    draw();
+    paint(true, true);
+  }
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', 'false');
   if (conflict) files.click();
 };
 function enableVisualEditing(doc) {
@@ -1347,7 +2050,13 @@ function enableVisualEditing(doc) {
           return;
         e.preventDefault();
         e.stopPropagation();
-        showFields(index, section, i);
+        if (
+          (section === 'project' || section === 'cover') &&
+          currentPage().projects[i] &&
+          !e.target.closest('.studio-pencil')
+        )
+          editDocument(currentPage().projects[i]);
+        else showFields(index, section, i);
       };
       pen.onkeydown = (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -1358,8 +2067,8 @@ function enableVisualEditing(doc) {
       node.addEventListener('click', edit, true);
     });
   }
-  bind('.hero-copy', 1, 'profile', t('introduction', 'apresentação'));
-  bind('.hero-project', 1, 'cover', t('featured image', 'imagem de destaque'));
+  bind('.hero-copy', 0, 'profile', t('introduction', 'apresentação'));
+  bind('.hero-project', 0, 'cover', t('featured image', 'imagem de destaque'));
   bind('#portfolio .story', 2, 'project', t('project', 'projeto'));
   bind('.position', 0, 'job', t('experience', 'experiência'));
   bind('.bio', 0, 'about', t('about', 'sobre'));
@@ -1388,7 +2097,7 @@ mode(false);
 narrow.addEventListener('change', () => mode(false));
 full.onclick = switchView.onclick = () => mode(!document.body.classList.contains('wide'));
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !dialog.open) mode(false);
+  if (e.key === 'Escape' && !document.querySelector('dialog[open]')) mode(false);
 });
 $('dialog').querySelector('.close').setAttribute('aria-label', t('Close', 'Fechar'));
 $('tabs').setAttribute('aria-label', t('Editor sections', 'Seções do editor'));
@@ -1739,7 +2448,7 @@ async function pullDraft(initial = false) {
     dialog.open ||
     document.hidden ||
     conflict ||
-    (!initial && editorDrawer.open)
+    (!initial && (editorDrawer.open || $('composer')))
   )
     return;
   startTransfer();
@@ -1747,7 +2456,7 @@ async function pullDraft(initial = false) {
   try {
     const retrying = !cloudReady && !!remoteTag;
     const remote = await studioRequest('read', cloudReady ? remoteTag : null);
-    if (id !== rev || dirty || dialog.open) return;
+    if (id !== rev || dirty || dialog.open || $('composer')) return;
     if (remote.unchanged) {
       if (!needsUpload) status(t('Saved', 'Salvo'));
       if (needsUpload) scheduleCloud();
@@ -1757,7 +2466,7 @@ async function pullDraft(initial = false) {
     const fresh = remote.data ? await prepareSite(normalize(remote.data)) : null;
     if (legacy) seeded = true;
     const [hash, local] = await Promise.all([fingerprint(fresh), fingerprint(normalize(data))]);
-    if (id !== rev || dirty || dialog.open) return;
+    if (id !== rev || dirty || dialog.open || $('composer')) return;
     remoteTag = remote.revision;
     cloudReady = true;
     published = fresh;

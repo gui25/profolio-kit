@@ -26,6 +26,14 @@
 
 **Synced Studio without a terminal.** Choose a unique random password of at least 20 characters, save it in your password manager and confirm the private and public Blob stores. Keep the suggested prefixes. After deployment, open `/designer/` on your production domain, sign in and select **Save and publish on Vercel**. Only share the password with trusted editors. Use a private repository and keep secrets away from untrusted branches. The public reader loads the latest published content. The Studio API requires the password. The editor opens the same localized portfolio visitors see. A protected Function saves private drafts. Publishing updates the active language on the original pages.
 
+### Write inside a project or article
+
+In the synced portfolio, tap a card or search **Projects** or **Blog** and choose a title. Use the settings button beside the title to change the card or publication details. Type `/` on an empty line or tap **+** to add a heading, list, checklist, quote, image, code block, table, callout, divider or interactive lab. Choose a lab to try grid columns, corner radius or motion duration. Drag a handle or tap it to move, duplicate or delete a block. Preview the document, then select **Done**. Mark new articles for publication when ready.
+
+Use **Profile** for the introduction, featured image, experience and contact details. In **Skills**, select a skill to rename it or pick an icon. Use the arrows to reorder skills, or drag them on desktop.
+
+The editor starts with the visible MDX entries in the selected language. Changes sync to the private workspace. Publishing updates the public reader at the existing addresses and leaves the source files in Git untouched. The original static pages remain available as a fallback. Keep confidential material out of the public sources. The complete sync request, including attachments, must fit in 4 MB.
+
 ## Deploy the static MDX edition
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgui25%2Fprofolio-kit&demo-title=Profolio%20Kit&demo-description=A%20multilingual%20portfolio%20with%20an%20MDX%20blog%20and%20a%20visual%20editor.&demo-url=https%3A%2F%2Fprofolio-kit.vercel.app%2F)

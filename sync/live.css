@@ -87,3 +87,21 @@
     overflow-wrap: anywhere;
   }
 }
+.prose li:has(> input[type='checkbox']) {
+  list-style: none;
+  position: relative;
+}
+.prose li > input[type='checkbox'] {
+  position: absolute;
+  inset-inline-start: -1.5rem;
+  top: 0.38em;
+  accent-color: var(--hot);
+  width: 1.1em;
+  height: 1.1em;
+}
+.prose li:has(> input[type='checkbox']) > p:only-of-type {
+  display: inline;
+}
+.live-article .prose {
+  margin-top: 1.8rem;
+}
