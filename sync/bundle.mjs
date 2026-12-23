@@ -8,7 +8,7 @@ export async function bundleDocuments(dest, editor = false) {
     entryPoints: ['rich', 'skills'].map((name) =>
       fileURLToPath(new URL('./' + name + '.js', import.meta.url)),
     ),
-    external: ['./guide.js'],
+    external: ['./guide.js', './native.js'],
     outdir: dest,
     bundle: true,
     minify: true,

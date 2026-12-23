@@ -12,7 +12,34 @@ import {
   safeTarget,
   mountLabs,
 } from './rich.js';
-import { readImage } from './state.js';
+import { readImage, audioLimits } from './state.js';
+import { audioDefaults } from './native.js';
+
+export function audioFields(parent, t, values, onInput, includeTitle = false) {
+  const fields = el(parent, 'div', 'audio-fields');
+  const inputs = {};
+  for (const [key, label] of [
+    ['caption', t('Label above the title', 'Texto acima do título')],
+    ...(includeTitle ? [['title', t('Title', 'Título')]] : []),
+    ['address', t('Player header', 'Cabeçalho do player')],
+    ['artist', t('Artist', 'Artista')],
+    ...[1, 2, 3].map((i) => ['track' + i, t('Track ', 'Faixa ') + i]),
+  ]) {
+    const input = el(el(fields, 'label', '', label), 'input');
+    input.type = 'text';
+    input.maxLength = audioLimits[key];
+    input.value = values[key] || '';
+    input.dataset.audioField = key;
+    input.oninput = () => onInput?.(key, input.value, input);
+    inputs[key] = input;
+  }
+  return {
+    fields,
+    inputs,
+    read: () =>
+      Object.fromEntries(Object.entries(inputs).map(([key, input]) => [key, input.value.trim()])),
+  };
+}
 
 function el(parent, tag, css = '', text) {
   const node = parent.ownerDocument.createElement(tag);
@@ -389,6 +416,12 @@ function editPage(
       t('Live preview', 'Prévia ao vivo'),
       'demo exemplo interativo workshop live preview',
     ],
+    [
+      'WebAudio',
+      '♫',
+      t('Web Audio demo', 'Demonstração Web Audio'),
+      'audio web demo player music música som exemplo',
+    ],
     ['MotionLab', '◉', t('Interactive motion', 'Animação interativa'), 'motion lab'],
     ['ButtonLab', 'Aa', t('Interactive button', 'Botão interativo'), 'button lab'],
     ['GridLab', '⊞', t('Interactive grid', 'Grade interativa'), 'grid lab'],
@@ -583,7 +616,7 @@ function editPage(
       for (const [key, icon, label, terms] of [...choices].sort((a, b) => rank(a) - rank(b))) {
         if (!fold(label + ' ' + key + ' ' + terms).includes(query)) continue;
         const button = option(label, icon, () => insert(block, key));
-        if (key.endsWith('Lab') || key === 'LivePreview')
+        if (key.endsWith('Lab') || key === 'LivePreview' || key === 'WebAudio')
           button.firstChild.className = 'doc-interactive';
       }
       if (!pop.childElementCount) {
@@ -598,7 +631,7 @@ function editPage(
     place(trigger);
     pop.scrollTop = 0;
   }
-  function configure(existing, after) {
+  function configure(existing, after, initialType = 'button') {
     const current = existing && readPreview(existing.node);
     const sheet = el(doc.body, 'dialog', 'preview-settings');
     const heading = el(
@@ -621,7 +654,19 @@ function editPage(
       const option = el(select, 'option', '', t(...pair));
       option.value = key;
     }
-    select.value = current?.type || 'button';
+    select.value = current?.type || initialType;
+    const audio = audioFields(sheet, t, current?.type === 'web-audio' ? current.state : {});
+    const syncAudio = () => {
+      audio.fields.hidden = select.value !== 'web-audio';
+      name.placeholder = audio.fields.hidden
+        ? t('Live preview', 'Prévia ao vivo')
+        : audio.title || 'Web Audio';
+      if (!audio.fields.hidden && (!current || current.type === 'web-audio'))
+        info.textContent = t(
+          'Rename the three built-in tracks. Visitors can play them and explore the layers.',
+          'Personalize os nomes das três faixas incluídas. Os visitantes podem ouvir e explorar as camadas.',
+        );
+    };
     const info = el(
       sheet,
       'p',
@@ -642,7 +687,9 @@ function editPage(
               'Adjust controls directly on the page.',
               'Ajuste os controles diretamente na página.',
             );
+      syncAudio();
     };
+    syncAudio();
     const footer = el(sheet, 'div', 'preview-footer');
     btn(footer, t('Cancel', 'Cancelar'), () => sheet.close());
     const confirm = btn(
@@ -652,7 +699,11 @@ function editPage(
         const node = previewNode(
           select.value,
           name.value.trim(),
-          current?.type === select.value ? current.state : {},
+          select.value === 'web-audio'
+            ? audio.read()
+            : current?.type === select.value
+              ? current.state
+              : {},
         );
         sheet.close();
         if (existing) {
@@ -663,10 +714,25 @@ function editPage(
       },
       'confirm-preview',
     );
+    confirm.disabled = true;
     previewTemplates(origin, doc.documentElement.lang)
       .then((available) => {
         for (const opt of select.options) opt.disabled = !Object.hasOwn(available, opt.value);
+        if (available['web-audio']) {
+          const page = new DOMParser().parseFromString(available['web-audio'], 'text/html');
+          const defaults = audioDefaults(page.querySelector('.sample-demo'));
+          audio.title = defaults.title;
+          for (const [key, field] of Object.entries(audio.inputs)) {
+            if (
+              !field.value &&
+              !(current?.type === 'web-audio' && Object.hasOwn(current.state, key))
+            )
+              field.value = defaults[key];
+          }
+        }
         if (select.selectedOptions[0]?.disabled && !current) select.value = 'button';
+        syncAudio();
+        confirm.disabled = false;
       })
       .catch(() => {
         info.textContent = t(
@@ -679,6 +745,7 @@ function editPage(
     sheet.showModal();
   }
   function insert(after, kind, node) {
+    if (kind === 'WebAudio') return configure(null, after, 'web-audio');
     if (kind === 'LivePreview' && !node) return configure(null, after);
     const block = { node: node || make(kind) };
     const empty = after?.node.type === 'paragraph' && !after.node.children.length;

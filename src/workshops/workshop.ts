@@ -117,6 +117,11 @@ const guides: Record<string, () => () => void> = {
   button: mountButtons,
   motion: mountMotion,
 };
-workshop.hidden = false;
-const reset = guides[workshop.dataset.guide!]();
-get('#ws-reset', workshop).addEventListener('click', reset);
+if (workshop.matches('.sample-demo')) {
+  // Studio and standalone player blocks have no workshop controls.
+  mountDemo(false);
+} else {
+  workshop.hidden = false;
+  const reset = guides[workshop.dataset.guide!]();
+  get('#ws-reset', workshop).addEventListener('click', reset);
+}

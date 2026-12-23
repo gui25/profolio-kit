@@ -1,3 +1,5 @@
+import { validateAudio } from '../designer/state.js';
+import { applyAudio } from './native.js';
 import { parseTheme } from '../src/site/theme-tools.ts';
 
 export const previewTypes = {
@@ -7,6 +9,7 @@ export const previewTypes = {
   'fluid-grid': ['Grid', 'Grade'],
   button: ['Button', 'Botão'],
   motion: ['Motion', 'Animação'],
+  'web-audio': ['Web Audio player', 'Player Web Audio'],
 };
 const fields = {
   studio: ['name', 'role', 'intro', 'company', 'job', 'summary'],
@@ -49,6 +52,7 @@ export function readPreview(node) {
   try {
     const state = settings ? JSON.parse(decodeURIComponent(settings)) : {};
     if (!state || typeof state !== 'object' || Array.isArray(state)) return null;
+    if (type === 'web-audio') return { type, title, state: validateAudio(state) };
     if (state.texts != null && (typeof state.texts !== 'object' || Array.isArray(state.texts)))
       return null;
     if (state.theme) state.theme = parseTheme(state.theme);
@@ -208,7 +212,10 @@ export async function mountPreview(host, config, origin = '', changed) {
   const doc = host.ownerDocument;
   const lang = doc.documentElement.lang;
   const root = origin || location.origin;
-  const label = config.title || (lang.startsWith('pt') ? 'Prévia ao vivo' : 'Live preview');
+  const audio = config.type === 'web-audio';
+  const label =
+    config.title ||
+    (audio ? 'Web Audio' : lang.startsWith('pt') ? 'Prévia ao vivo' : 'Live preview');
   host.classList.add('live-preview');
   host.dataset.preview = config.type;
   host.textContent = label + '…';
@@ -227,6 +234,13 @@ export async function mountPreview(host, config, origin = '', changed) {
     const html = panels[config.type];
     if (typeof html !== 'string') return fallback();
     const shell = new DOMParser().parseFromString(html, 'text/html');
+    if (audio) {
+      // Set the labels before the iframe is visible, including after Undo.
+      applyAudio(shell.querySelector('.sample-demo'), {
+        ...config.state,
+        title: config.title || undefined,
+      });
+    }
     const head = shell.head;
     const frame = doc.createElement('iframe');
     const attributes = doc.documentElement;
@@ -245,10 +259,10 @@ export async function mountPreview(host, config, origin = '', changed) {
     if (theme) head.append(theme.cloneNode(true));
     const style = shell.createElement('style');
     style.textContent =
-      'html{scrollbar-gutter:auto;overflow:hidden}body{margin:0}.workshop{margin:0}.ws-screen{height:clamp(19rem,46vw,27rem)}';
+      'html{scrollbar-gutter:auto;overflow:hidden}body{margin:0}.sample-demo.wrap{width:100%;padding-block:1rem}.workshop{margin:0}.ws-screen{height:clamp(19rem,46vw,27rem)}';
     head.append(style);
     const languages = doc.getElementById('languages');
-    if (languages) shell.body.append(languages.cloneNode(true));
+    if (!audio && languages) shell.body.append(languages.cloneNode(true));
     for (const script of shell.querySelectorAll('script,base,meta[http-equiv],object,embed'))
       script.remove();
     for (const img of shell.querySelectorAll('img[src]'))
@@ -263,8 +277,8 @@ export async function mountPreview(host, config, origin = '', changed) {
       try {
         const win = frame.contentWindow;
         const inner = win.document;
-        const guide = inner.querySelector('.workshop');
-        const controls = initialize(win, config, changed);
+        const guide = inner.querySelector(audio ? '.sample-demo' : '.workshop');
+        const controls = audio ? null : initialize(win, config, changed);
         const size = () => {
           frame.style.height = Math.ceil(guide.getBoundingClientRect().height) + 'px';
         };
@@ -285,7 +299,7 @@ export async function mountPreview(host, config, origin = '', changed) {
               n.setAttribute(key, new URL(n.getAttribute(key), root).href);
             }
             page.documentElement.dataset.theme = inner.documentElement.dataset.theme;
-            target.onload = controls.localized;
+            target.onload = controls?.localized;
             target.srcdoc = '<!doctype html>' + page.documentElement.outerHTML;
           } catch {
             target.closest('.ws-screen')?.setAttribute('aria-busy', 'false');
@@ -299,9 +313,13 @@ export async function mountPreview(host, config, origin = '', changed) {
           }
           const button = e.target.closest('[data-dialog]');
           if (button) inner.getElementById(button.dataset.dialog)?.showModal();
-          e.target.closest('form[method=dialog] button')?.closest('dialog')?.close();
+          const close = e.target.closest('form[method=dialog] button');
+          if (close) {
+            e.preventDefault();
+            close.closest('dialog')?.close();
+          }
         });
-        controls.initial();
+        controls?.initial();
         host.removeAttribute('aria-busy');
         size();
         new ResizeObserver(size).observe(guide);

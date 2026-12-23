@@ -13,7 +13,8 @@ import { cp, mkdir, writeFile, rm, copyFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { origin, sitemap } from '../src/meta.ts';
 import { page } from '../src/page.ts';
-import { sourceFiles } from '../src/visual/markup.ts';
+import { audioSection } from '../src/layout.ts';
+import { codeDialog, sourceFiles } from '../src/visual/markup.ts';
 import { buildWaveforms } from './waveforms.ts';
 import { fileKey, readEntries, selectEntries } from '../src/publishing/content.ts';
 import { renderMdx } from '../src/publishing/mdx.ts';
@@ -136,6 +137,8 @@ await Promise.all(
       const panels = Object.fromEntries(
         kinds.map((kind) => [kind, previewPanel(context, kind, labels, waveforms)]),
       );
+      if (!site.hidden.includes('player'))
+        panels['web-audio'] = audioSection(locale, waveforms) + codeDialog(locale.copy, site);
       await writeFile(dir + '/previews.json', JSON.stringify(panels));
       // Use only the same visible, localized entries as the public reader.
       const catalog = Object.fromEntries(

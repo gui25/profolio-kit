@@ -1,7 +1,7 @@
 import { get } from '../ui/dom.ts';
 import type { Appearance } from '../site/theme.ts';
 
-export const workshop = get('.workshop');
+export const workshop = get('.workshop, .sample-demo');
 export const input = (id: string) => get<HTMLInputElement>('#ws-' + id, workshop);
 export const select = (id: string) => get<HTMLSelectElement>('#ws-' + id, workshop);
 export const initialTheme = (): Appearance =>

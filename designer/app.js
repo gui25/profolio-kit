@@ -6,6 +6,7 @@ import {
   themes,
   languages,
   readImage,
+  audioLimits,
   load,
   save,
   lastBase,
@@ -28,7 +29,7 @@ const templates = new Map();
 const siteOrigin = source === 'self' || !source ? location.origin : source;
 const catalogs = new Map();
 const rich = native ? await import('./rich.js') : null;
-const compose = native ? (await import('./composer.js')).compose : null;
+const { compose, audioFields } = native ? await import('./composer.js') : {};
 if (native) {
   const link = document.createElement('link');
   link.rel = 'stylesheet';
@@ -742,19 +743,28 @@ frame.onload = () => {
     }
   });
   if (anchor) {
-    doc.getElementById(anchor)?.scrollIntoView({ block: 'start' });
+    if (anchor === 'web-audio')
+      doc
+        .querySelector('main > .sample-demo')
+        ?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    else doc.getElementById(anchor)?.scrollIntoView({ block: 'start' });
     anchor = null;
   } else frame.contentWindow.scrollTo(0, scroll);
   if (native) {
     rich.mountLabs(doc);
     rich.mountPreviews(doc, siteOrigin);
+    if (doc.querySelector('main > .sample-demo')) bindAudio(doc);
     doc.querySelector('.theme-button')?.addEventListener('click', () => {
       setPreviewTheme(doc, doc.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
     });
     for (const el of doc.querySelectorAll('button[data-dialog]'))
       el.onclick = () => doc.getElementById(el.dataset.dialog)?.showModal?.();
     for (const close of doc.querySelectorAll('dialog button'))
-      close.onclick = () => close.closest('dialog').close();
+      if (!close.matches('[data-file]'))
+        close.onclick = (event) => {
+          event.preventDefault();
+          close.closest('dialog').close();
+        };
     doc
       .querySelector('[data-print]')
       ?.addEventListener('click', () => window.open(publicURL(), '_blank', 'noopener'));
@@ -1034,6 +1044,157 @@ function iconUpload(parent, current, commit) {
   refresh();
   return refresh;
 }
+function setAudio(page, patch) {
+  change(() => {
+    page.webAudio = { ...page.webAudio, ...patch };
+  });
+}
+function editAudioValue(page, key, value, field) {
+  remember(field);
+  page.webAudio ??= {};
+  page.webAudio[key] = value;
+  const section = frame.contentDocument.querySelector('main > .sample-demo');
+  if (section) native.applyAudio(section, page.webAudio);
+  update(false, false);
+}
+function audioPanel(page) {
+  const doc = templates.get(page.lang);
+  const sample = doc?.querySelector('main > .sample-demo');
+  if (!sample) return;
+  const group = panelGroup(
+    t('Web Audio demo', 'Demonstração Web Audio'),
+    'web-audio',
+    'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  );
+  const options = page.webAudio || {};
+  const show = () => {
+    const section = frame.contentDocument?.querySelector('main > .sample-demo');
+    section?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
+  if (options.hidden) {
+    el('p', group, t('Removed from the homepage.', 'Removida da página inicial.'));
+    act(
+      group,
+      t('Restore demo', 'Restaurar demonstração'),
+      () => {
+        anchor = 'web-audio';
+        setAudio(page, { hidden: false });
+      },
+      'outline',
+    );
+    return;
+  }
+  group.addEventListener('toggle', () => {
+    if (group.open && group.isConnected) show();
+  });
+  const select = el('select', el('label', group, t('Show after', 'Exibir depois de')));
+  const sections = {
+    home: t('Introduction', 'Apresentação'),
+    experience: t('Experience', 'Experiência'),
+    portfolio: t('Portfolio', 'Portfólio'),
+    blog: 'Blog',
+    about: t('About', 'Sobre'),
+    contact: t('Contact', 'Contato'),
+  };
+  for (const node of native.audioSlots(doc)) {
+    const key = node.id || 'home';
+    el('option', select, sections[key]).value = key;
+  }
+  select.value = options.after || 'portfolio';
+  select.onchange = () => {
+    anchor = 'web-audio';
+    setAudio(page, { after: select.value });
+  };
+  const values = { ...native.audioDefaults(sample), ...options };
+  audioFields(
+    group,
+    t,
+    values,
+    (key, value, field) => editAudioValue(page, key, value, field),
+    true,
+  );
+  act(
+    group,
+    t('Remove demo', 'Remover demonstração'),
+    () => setAudio(page, { hidden: true }),
+    'outline',
+  );
+}
+function bindAudio(doc) {
+  const section = doc.querySelector('main > .sample-demo');
+  const page = currentPage();
+  doc.documentElement.dataset.root = siteOrigin + '/';
+  // The frame is script-restricted. Mount the same bundled player used in articles.
+  import('./guide.js')
+    .then(({ mountGuide }) => {
+      if (frame.contentDocument === doc && section.isConnected) mountGuide(doc.defaultView);
+    })
+    .catch(() => {
+      if (frame.contentDocument === doc)
+        status(t('Reload to try the player.', 'Recarregue para testar o player.'), true);
+    });
+  if (document.body.classList.contains('wide')) return;
+  const actions = el('div', section.firstElementChild);
+  actions.className = 'demo-edit-tools';
+  actions.dir = 'ltr';
+  section.firstElementChild.prepend(actions);
+  const slots = native.audioSlots(doc);
+  const position = slots.indexOf(section.previousElementSibling);
+  for (const [offset, text, label] of [
+    [-1, '↑', t('Move up', 'Mover para cima')],
+    [1, '↓', t('Move down', 'Mover para baixo')],
+  ]) {
+    const slot = slots[position + offset];
+    const button = act(actions, text, () => {
+      anchor = 'web-audio';
+      setAudio(page, { after: slot.id || 'home' });
+    });
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.disabled = !slot;
+  }
+  act(
+    actions,
+    t('Edit', 'Editar'),
+    () => {
+      if (touchMode()) return showFields(0, 'web-audio');
+      tab = 0;
+      inspected = null;
+      profileSection = 'web-audio';
+      draw();
+      panel.querySelector('[data-part="web-audio"]')?.scrollIntoView({ block: 'start' });
+    },
+    'edit-audio',
+  );
+  act(actions, t('Remove', 'Remover'), () => setAudio(page, { hidden: true }), 'remove-audio');
+  for (const [key, selector] of [
+    ['caption', '.eyebrow'],
+    ['title', 'h2'],
+  ]) {
+    const node = section.querySelector(selector);
+    node.contentEditable = 'plaintext-only';
+    node.setAttribute(
+      'aria-label',
+      key === 'title'
+        ? t('Demo title', 'Título da demonstração')
+        : t('Demo label', 'Rótulo da demonstração'),
+    );
+    node.dataset.placeholder = node.getAttribute('aria-label');
+    node.onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        node.blur();
+      }
+    };
+    node.oninput = () => {
+      const value = node.innerText.replace(/[\r\n]+/g, ' ').slice(0, audioLimits[key]);
+      if (value !== node.textContent) node.textContent = value;
+      const input = panel.querySelector('[data-audio-field="' + key + '"]');
+      if (input) input.value = value;
+      editAudioValue(page, key, value, node);
+    };
+  }
+}
 function identity() {
   const page = currentPage();
   const head = el('div', panel);
@@ -1085,6 +1246,7 @@ function identity() {
         },
       );
     }
+    audioPanel(page);
     const contact = panelGroup(t('Contact', 'Contato'), 'contact', 'M3 5h18v14H3zM3 6l9 7 9-7');
     for (const k of ['email', 'contactTitle', 'contactText']) input(contact, page, k);
   }
@@ -2229,6 +2391,8 @@ function enableVisualEditing(doc) {
 function mode(wide) {
   placeEditor();
   document.body.classList.toggle('wide', wide);
+  if (native && !narrow.matches && frame.contentDocument?.querySelector('main > .sample-demo'))
+    paint(false);
   if (native && narrow.matches && frame.srcdoc) {
     device = '390px';
     paint(false, true);

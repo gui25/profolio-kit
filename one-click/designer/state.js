@@ -195,6 +195,34 @@ function documentFields(item, budget) {
   return result;
 }
 
+export const audioLimits = {
+  caption: 64,
+  title: 100,
+  address: 38,
+  artist: 36,
+  track1: 32,
+  track2: 32,
+  track3: 32,
+};
+export const audioPositions = ['home', 'experience', 'portfolio', 'blog', 'about', 'contact'];
+// A page may move or hide the section. An article owns its position through MDX.
+export function validateAudio(value, home = false) {
+  record(value, [...Object.keys(audioLimits), ...(home ? ['after', 'hidden'] : [])]);
+  const result = {};
+  for (const [key, limit] of Object.entries(audioLimits)) {
+    if (value[key] !== undefined) result[key] = text(value[key], limit, key);
+  }
+  if (home && value.after !== undefined) {
+    assert(audioPositions.includes(value.after), 'Invalid player position.');
+    result.after = value.after;
+  }
+  if (home && value.hidden !== undefined) {
+    assert(typeof value.hidden === 'boolean', 'Invalid player visibility.');
+    result.hidden = value.hidden;
+  }
+  return result;
+}
+
 // Reconstruct the schema explicitly. Imported text is plain text, never trusted HTML.
 function profile(data, budget) {
   record(data, [
@@ -213,6 +241,7 @@ function profile(data, budget) {
     'projects',
     'skills',
     'skillIcons',
+    'webAudio',
     'labels',
     'jobs',
     'about',
@@ -293,6 +322,7 @@ function profile(data, budget) {
   }
   return {
     ...sections,
+    ...(data.webAudio !== undefined ? { webAudio: validateAudio(data.webAudio, true) } : {}),
     name: text(data.name, 100, 'name'),
     role: text(data.role, 160, 'role'),
     bio: text(data.bio, 1200, 'bio'),
@@ -410,6 +440,7 @@ export function normalize(data) {
 export function publicContent(data) {
   const page = normalize(data);
   for (const view of [page, ...Object.values(page.translations ?? {})]) {
+    if (view.webAudio?.hidden) view.webAudio = { hidden: true };
     if (view.hero === 'text') view.image = '';
     if (view.grid === 'compact') for (const project of view.projects) project.image = '';
   }
