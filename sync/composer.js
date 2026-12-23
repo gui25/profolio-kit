@@ -10,7 +10,7 @@ import {
 import { readImage } from './state.js';
 
 function el(parent, tag, css = '', text) {
-  const node = document.createElement(tag);
+  const node = parent.ownerDocument.createElement(tag);
   node.className = css;
   if (text != null) node.textContent = text;
   parent.append(node);
@@ -94,30 +94,163 @@ function caret(field, end = false) {
   if (!field) return;
   field.focus({ preventScroll: true });
   if (field.isContentEditable) {
-    const range = document.createRange();
+    const range = field.ownerDocument.createRange();
     range.selectNodeContents(field);
     range.collapse(!end);
-    const selection = window.getSelection();
+    const selection = field.ownerDocument.getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
   }
   field.scrollIntoView({ block: 'nearest' });
 }
 
-export function compose({
-  previewOnly = false,
-  entry,
-  origin,
-  t,
-  lang,
-  kind,
-  canAttach,
-  onEdit,
-  onClose,
-}) {
+// The editor owns the controls. The original document supplies the entire page,
+// including its responsive layout, typography, theme and optional workshop.
+export async function compose(options) {
+  const { t, loadPage, loadHome, onClose, origin, lang, entry, kind, theme, setPreviewTheme } =
+    options;
+  if (document.getElementById('composer')) return;
   const modal = el(document.body, 'dialog', 'composer');
   modal.id = 'composer';
   modal.setAttribute('aria-label', t('Edit content', 'Editar conteúdo'));
+  modal.dataset.theme = theme;
+  const waiting = el(modal, 'div', 'doc-loading');
+  const message = el(waiting, 'span', '', t('Opening page…', 'Abrindo página…'));
+  message.setAttribute('role', 'status');
+  btn(waiting, t('Back', 'Voltar'), () => modal.close());
+  const iframe = el(modal, 'iframe', 'doc-surface');
+  iframe.title = t('Page content', 'Conteúdo da página');
+  iframe.setAttribute('sandbox', 'allow-same-origin');
+  iframe.hidden = true;
+  modal.onclose = () => {
+    modal.remove();
+    onClose();
+  };
+  modal.showModal();
+  let source;
+  try {
+    source = await loadPage();
+  } catch {
+    // A cached catalog can still be edited when a particular route is offline.
+    source = document.implementation.createHTMLDocument();
+    source.documentElement.lang = lang;
+    source.documentElement.dir = ['ar', 'fa', 'he'].includes(lang) ? 'rtl' : 'ltr';
+    for (const path of ['/style.css', '/reader.css', '/live.css']) {
+      const link = el(source.head, 'link');
+      link.rel = 'stylesheet';
+      link.href = origin + path;
+    }
+    const article = el(source.body, 'article', 'reading wrap');
+    const head = el(article, 'div', 'measure');
+    el(head, 'div', 'section-link', kind);
+    el(head, 'h1').id = 'entry-title';
+    el(head, 'p', 'deck');
+    el(article, 'div', 'prose measure');
+  }
+  if (!modal.open) return;
+  const style = el(source.head, 'link');
+  style.rel = 'stylesheet';
+  style.href = new URL('./composer.css', import.meta.url).href;
+  source.documentElement.dataset.editing = 'true';
+  setPreviewTheme(source, theme);
+  // Nested workshop previews inherit the same script restrictions.
+  for (const node of source.querySelectorAll('iframe')) {
+    node.removeAttribute('src');
+    node.removeAttribute('srcdoc');
+    node.setAttribute('sandbox', 'allow-same-origin');
+  }
+  iframe.onload = () => {
+    if (!modal.open) return;
+    iframe.onload = null;
+    const doc = iframe.contentDocument;
+    if (!doc?.querySelector('.prose')) {
+      message.textContent = t('Page unavailable.', 'Página indisponível.');
+      return;
+    }
+    waiting.remove();
+    iframe.hidden = false;
+    const win = iframe.contentWindow;
+    const root = doc.documentElement;
+    const toggle = doc.querySelector('.theme-button');
+    toggle?.addEventListener('click', () => {
+      modal.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+      setPreviewTheme(doc, modal.dataset.theme);
+      const nested = doc.querySelector('.ws-screen iframe')?.contentDocument;
+      if (nested) nested.documentElement.dataset.theme = root.dataset.theme;
+    });
+    for (const button of doc.querySelectorAll('[data-dialog]'))
+      button.addEventListener('click', () =>
+        doc.getElementById(button.dataset.dialog)?.showModal(),
+      );
+    for (const box of doc.querySelectorAll('dialog')) {
+      box
+        .querySelectorAll('form[method=dialog] button')
+        .forEach((button) => (button.onclick = () => box.close()));
+      box.onclick = (e) => {
+        if (e.target === box) box.close();
+      };
+    }
+    doc.addEventListener('click', (e) => {
+      const link = e.target.closest('a');
+      if (!link) return;
+      e.preventDefault();
+      if (link.closest('.prose') && !root.classList.contains('reading-doc')) return;
+      if (link.hash && link.getAttribute('href')?.startsWith('#')) {
+        doc.getElementById(link.hash.slice(1))?.scrollIntoView();
+      } else if (link.matches('.section-link,.list-back,.brand,.live-article > a:first-child')) {
+        modal.close();
+      } else {
+        const href = link.getAttribute('href');
+        if (href && safeTarget(href))
+          window.open(new URL(href, origin).href, '_blank', 'noopener,noreferrer');
+      }
+    });
+    const header = doc.querySelector('header');
+    if (header) {
+      const meter = el(header, 'div', 'reading-progress');
+      const progress = () => {
+        const bottom =
+          doc.querySelector('.prose').getBoundingClientRect().bottom +
+          win.scrollY -
+          win.innerHeight;
+        meter.style.transform = 'scaleX(' + Math.min(1, win.scrollY / Math.max(bottom, 1)) + ')';
+      };
+      win.addEventListener('scroll', progress, { passive: true });
+    }
+    editPage(modal, doc, options);
+    if (doc.querySelector('.workshop')) {
+      import('./guide.js')
+        .then(({ mountGuide }) => {
+          if (!modal.open) return;
+          mountGuide(win, async (target, language) => {
+            target.dataset.language = language;
+            try {
+              const home = await loadHome(language);
+              if (target.isConnected && target.dataset.language === language) {
+                const preview = home.cloneNode(true);
+                preview.documentElement.dataset.theme = root.dataset.theme;
+                target.srcdoc = '<!doctype html>' + preview.documentElement.outerHTML;
+              }
+            } catch {
+              target.closest('.ws-screen')?.setAttribute('aria-busy', 'false');
+            }
+          });
+        })
+        .catch(() => {
+          doc.querySelector('.workshop').hidden = true;
+        });
+    }
+  };
+  iframe.srcdoc = '<!doctype html>' + source.documentElement.outerHTML;
+}
+
+function editPage(
+  modal,
+  doc,
+  { previewOnly = false, entry, origin, t, canAttach, onEdit, onClose },
+) {
+  const win = doc.defaultView;
+  const root = doc.documentElement;
   let blocks = parse(entry.body || '', !entry.mdx);
   let media = { ...entry.media };
   let preview = previewOnly,
@@ -128,21 +261,23 @@ export function compose({
     group;
   const undo = [],
     redo = [];
-  const top = el(modal, 'div', 'doc-top');
-  const crumb = el(top, 'strong', '', kind + ' · ' + lang);
-  crumb.dir = 'auto';
+  const top = el(doc.body, 'div', 'doc-dock');
+  top.setAttribute('role', 'group');
+  top.setAttribute('aria-label', t('Editor', 'Editor'));
+  const tools = el(top, 'div', 'doc-tools');
   const view = btn(
     top,
     t('Preview', 'Prévia'),
     () => {
+      // Keep the current passage in view, including when editing far down the page.
+      const y = win.scrollY;
       preview = !preview;
       draw();
-      scroller.scrollTop = 0;
+      win.scrollTo({ top: y, behavior: 'instant' });
     },
     'doc-view',
   );
-  const finish = btn(top, t('Done', 'Concluir'), () => modal.close(), 'main');
-  const tools = el(modal, 'div', 'doc-tools');
+  btn(top, previewOnly ? t('Back', 'Voltar') : t('Done', 'Concluir'), () => modal.close(), 'main');
   const add = btn(
     tools,
     t('Insert block', 'Inserir bloco'),
@@ -162,9 +297,9 @@ export function compose({
       tools,
       label,
       () => {
-        const sel = getSelection();
+        const sel = doc.getSelection();
         const field =
-          sel.anchorNode?.parentElement?.closest('[contenteditable]') || document.activeElement;
+          sel.anchorNode?.parentElement?.closest('[contenteditable]') || doc.activeElement;
         if (!field?.isContentEditable || !paper.contains(field)) return;
         let url;
         if (command === 'createLink') {
@@ -175,7 +310,7 @@ export function compose({
             return;
           }
         }
-        document.execCommand(command, false, url);
+        doc.execCommand(command, false, url);
       },
       'doc-' + command,
       symbol,
@@ -187,6 +322,26 @@ export function compose({
   format('createLink', t('Link', 'Link'), '↗');
   const back = btn(tools, t('Undo', 'Desfazer'), () => travel(undo, redo), 'doc-undo', '↶');
   const next = btn(tools, t('Redo', 'Refazer'), () => travel(redo, undo), 'doc-redo', '↷');
+  const drawIcon = (button, path) => {
+    button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + path + '"/></svg>';
+  };
+  drawIcon(
+    tools.querySelector('.doc-createLink'),
+    'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+  );
+  drawIcon(back, 'M9 4 4 9l5 5M4 9h10a6 6 0 0 1 0 12h-2');
+  drawIcon(next, 'M15 4 20 9l-5 5M20 9H10a6 6 0 0 0 0 12h2');
+  const jump = btn(
+    tools,
+    t('Edit text', 'Editar texto'),
+    () => {
+      const first = paper.querySelector('[contenteditable], textarea');
+      first?.focus({ preventScroll: true });
+      paper.scrollIntoView({ block: 'start', behavior: 'instant' });
+    },
+    'doc-jump',
+    t('Edit text ↓', 'Editar texto ↓'),
+  );
   el(
     tools,
     'small',
@@ -202,34 +357,37 @@ export function compose({
   const observer = new MutationObserver(syncStatus);
   observer.observe(status, { childList: true, attributes: true, subtree: true });
   syncStatus();
-  const notice = el(modal, 'div', 'doc-warn');
+  const notice = el(doc.body, 'div', 'doc-warn');
   notice.setAttribute('role', 'alert');
   function warn(text) {
     notice.textContent = text;
   }
-  const scroller = el(modal, 'div', 'doc-scroll');
-  const page = el(scroller, 'div', 'doc-page');
-  const title = el(page, 'textarea', 'doc-title');
-  title.rows = 1;
-  title.dir = 'auto';
-  title.maxLength = 140;
-  title.value = entry.title;
-  title.placeholder = t('Untitled', 'Sem título');
+  const paper = doc.querySelector('.prose');
+  paper.classList.add('blocks');
+  function locateText() {
+    const below = paper.getBoundingClientRect().top > win.innerHeight - 100;
+    jump.hidden = !below;
+    tools.classList.toggle('before-content', below);
+  }
+  const layout = new ResizeObserver(locateText);
+  layout.observe(doc.body);
+  win.addEventListener('scroll', locateText, { passive: true });
+  win.addEventListener('resize', locateText);
+  const page = paper.parentElement;
+  const title = page.querySelector('#entry-title, #list-title');
+  title.classList.add('doc-title');
+  title.textContent = entry.title;
+  const description = page.querySelector('.deck') || doc.createElement('p');
+  if (!description.parentElement) {
+    description.className = 'deck';
+    title.after(description);
+  }
+  description.textContent = entry.description || '';
+  title.dataset.placeholder = t('Untitled', 'Sem título');
+  description.dataset.placeholder = t('Add a summary', 'Escreva um resumo');
   title.setAttribute('aria-label', t('Page title', 'Título da página'));
-  const fit = () => {
-    title.style.height = 'auto';
-    title.style.height = title.scrollHeight + 2 + 'px';
-  };
-  const resize = new ResizeObserver(fit);
-  resize.observe(page);
-  el(
-    page,
-    'div',
-    'doc-help',
-    t('Type / or tap + to insert a block', 'Digite / ou toque em + para inserir blocos'),
-  );
-  const paper = el(page, 'div', 'blocks prose');
-  paper.dir = ['ar', 'he', 'fa'].includes(lang) ? 'rtl' : 'ltr';
+  description.setAttribute('aria-label', t('Summary', 'Resumo'));
+  title.dir = description.dir = 'auto';
   const append = btn(
     page,
     t('Add a block', 'Adicionar bloco'),
@@ -237,7 +395,8 @@ export function compose({
     'doc-append',
     t('＋  Add a block', '＋  Adicionar bloco'),
   );
-  const pop = el(modal, 'div', 'doc-menu');
+  paper.after(append);
+  const pop = el(doc.body, 'div', 'doc-menu');
   pop.hidden = true;
   const choices = [
     ['text', 'T', t('Text', 'Texto'), 'paragraph parágrafo'],
@@ -256,7 +415,13 @@ export function compose({
     ['table', '▦', t('Table', 'Tabela'), 'table'],
     ['rule', '―', t('Divider', 'Divisor'), 'linha line'],
   ];
-  let previous = { body: entry.body || '', mdx: !!entry.mdx, title: entry.title, media };
+  let previous = {
+    body: entry.body || '',
+    mdx: !!entry.mdx,
+    title: entry.title,
+    description: entry.description || '',
+    media,
+  };
   function availability() {
     back.disabled = !undo.length;
     next.disabled = !redo.length;
@@ -273,8 +438,19 @@ export function compose({
       media = Object.fromEntries(
         Object.entries(media).filter(([key]) => body.includes('](' + key + ')')),
       );
-    const current = { body, mdx: true, title: title.value, media };
-    if (body === previous.body && current.title === previous.title && previous.media === media)
+    const current = {
+      body,
+      mdx: true,
+      title: title.textContent,
+      description: description.textContent,
+      media,
+    };
+    if (
+      body === previous.body &&
+      current.title === previous.title &&
+      current.description === previous.description &&
+      previous.media === media
+    )
       return;
     if (!key || group !== key) {
       undo.push(previous);
@@ -292,24 +468,38 @@ export function compose({
     to.push(previous);
     previous = from.pop();
     media = previous.media;
-    title.value = previous.title;
+    title.textContent = previous.title;
+    description.textContent = previous.description;
     blocks = parse(previous.body, !previous.mdx);
     group = null;
     onEdit(previous);
     draw();
-    fit();
   }
-  title.oninput = () => {
-    title.value = title.value.replace(/\n/g, ' ');
-    fit();
-    emit(title);
-  };
-  title.onkeydown = (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      focusBlock(blocks[0]);
-    }
-  };
+  for (const field of [title, description]) {
+    const limit = field === title ? 140 : 600;
+    field.oninput = (e) => {
+      if (e.isComposing) return;
+      const value = field.textContent.replace(/[\r\n]+/g, ' ').slice(0, limit);
+      if (field.textContent !== value || !value) {
+        field.textContent = value;
+        caret(field, true);
+      }
+      emit(field);
+    };
+    const advance = () => (field === title ? caret(description) : focusBlock(blocks[0]));
+    field.onbeforeinput = (e) => {
+      if (!e.isComposing && ['insertParagraph', 'insertLineBreak'].includes(e.inputType)) {
+        e.preventDefault();
+        advance();
+      }
+    };
+    field.onkeydown = (e) => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        advance();
+      }
+    };
+  }
   function closeMenu(clear = true) {
     const trigger = menuAnchor?.slash;
     menuAnchor = null;
@@ -319,7 +509,7 @@ export function compose({
   }
   function place(trigger) {
     const rect = trigger.getBoundingClientRect(),
-      box = modal.getBoundingClientRect();
+      box = { left: 0, top: 0, width: win.innerWidth, bottom: win.innerHeight };
     const below = box.bottom - rect.bottom - 12,
       above = rect.top - box.top - 12;
     const down = below > 290 || below >= above;
@@ -497,7 +687,7 @@ export function compose({
         attach(file, block, true);
         return;
       }
-      document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+      doc.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
     };
     field.ondrop = (e) => {
       if (!drag) e.preventDefault();
@@ -507,7 +697,7 @@ export function compose({
         pop.querySelector('button.chosen')?.click();
         return;
       }
-      const selection = getSelection();
+      const selection = doc.getSelection();
       if (!selection.rangeCount || !field.contains(selection.anchorNode)) return;
       const part = selection.getRangeAt(0);
       part.deleteContents();
@@ -576,7 +766,8 @@ export function compose({
   async function attach(file, block, after = false) {
     try {
       const url = '/media/studio-' + crypto.randomUUID() + '.webp';
-      const value = await readImage(file);
+      // Rewrap the iframe File in this realm before validating it.
+      const value = await readImage(new Blob([file], { type: file.type }));
       if (!modal.open || !blocks.includes(block)) return;
       if (after) {
         const b = { node: make('image') };
@@ -649,7 +840,9 @@ export function compose({
     }
     if (node.type === 'code') {
       wrap.classList.add('doc-code');
-      const language = el(wrap, 'input', 'doc-language');
+      const bar = el(wrap, 'div', 'code-bar');
+      bar.dir = 'ltr';
+      const language = el(bar, 'input', 'doc-language');
       language.placeholder = t('Language', 'Linguagem');
       language.setAttribute('aria-label', language.placeholder);
       language.maxLength = 32;
@@ -658,15 +851,29 @@ export function compose({
         node.lang = language.value.replace(/[^a-z0-9_+.#-]/gi, '');
         changed(language);
       };
-      const code = el(wrap, 'textarea');
+      const code = el(el(wrap, 'pre'), 'textarea');
+      btn(bar, t('Copy code', 'Copiar código'), async (e) => {
+        const button = e.currentTarget;
+        try {
+          await navigator.clipboard.writeText(code.value);
+          button.textContent = t('Copied', 'Copiado');
+          setTimeout(() => {
+            button.textContent = button.title;
+          }, 1800);
+        } catch {
+          code.select();
+        }
+      });
       code.placeholder = t('Paste or type code', 'Cole ou digite o código');
       code.setAttribute('aria-label', t('Code', 'Código'));
       code.spellcheck = false;
       code.dir = 'ltr';
+      code.wrap = 'off';
+      code.rows = 1;
       code.value = node.value;
       const size = () => {
         code.style.height = 'auto';
-        code.style.height = Math.max(94, code.scrollHeight + 3) + 'px';
+        code.style.height = code.scrollHeight + 'px';
       };
       code.oninput = () => {
         size();
@@ -682,7 +889,8 @@ export function compose({
       node.children[0].type === 'image'
     ) {
       const image = node.children[0];
-      if (image.url) renderNode(wrap, image, { media, origin });
+      wrap.classList.add('doc-image');
+      if (image.url) renderNode(el(wrap, 'p'), image, { media, origin });
       const file = el(wrap, 'input');
       file.type = 'file';
       file.hidden = true;
@@ -745,10 +953,18 @@ export function compose({
     paper.replaceChildren();
     active = null;
     view.hidden = previewOnly;
-    view.textContent = preview ? t('Edit', 'Editar') : t('Preview', 'Prévia');
-    view.setAttribute('aria-label', view.textContent);
-    modal.classList.toggle('reading-doc', preview);
-    tools.hidden = append.hidden = title.readOnly = preview;
+    view.title = preview ? t('Edit', 'Editar') : t('Preview', 'Prévia');
+    view.setAttribute('aria-label', view.title);
+    view.innerHTML = preview
+      ? '<svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12-5 1zM14 6l4 4"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    root.classList.toggle('reading-doc', preview);
+    tools.hidden = append.hidden = preview;
+    for (const field of [title, description]) {
+      if (preview) field.removeAttribute('contenteditable');
+      else field.contentEditable = 'plaintext-only';
+    }
+    description.hidden = preview && !description.textContent;
     if (preview) {
       renderBody(paper, previous, origin);
       return;
@@ -765,48 +981,51 @@ export function compose({
       modal.style.top = viewport.offsetTop + 'px';
       modal.style.marginBlock = '0';
       if (menuAnchor) place(menuAnchor.trigger);
-      if (paper.contains(document.activeElement))
-        document.activeElement.scrollIntoView({ block: 'nearest' });
+      if (paper.contains(doc.activeElement)) doc.activeElement.scrollIntoView({ block: 'nearest' });
     } else {
       modal.style.height = modal.style.top = modal.style.marginBlock = '';
     }
   }
   viewport?.addEventListener('resize', fitViewport);
   viewport?.addEventListener('scroll', fitViewport);
-  modal.onpointerdown = (e) => {
+  doc.onpointerdown = (e) => {
     if (menuAnchor && !pop.contains(e.target) && e.target !== menuAnchor.trigger) closeMenu();
   };
-  modal.onkeydown = (e) => {
+  doc.onkeydown = (e) => {
     if (e.key === 'Escape' && menuAnchor) {
       e.preventDefault();
       e.stopPropagation();
       closeMenu();
       return;
     }
-    if (e.key === 'Escape') e.stopPropagation();
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    if (e.key === 'Escape' && !doc.querySelector('dialog[open]')) {
+      e.preventDefault();
+      modal.close();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.closest('.workshop')) {
       e.preventDefault();
       e.shiftKey ? travel(redo, undo) : travel(undo, redo);
     }
   };
-  paper.onclick = (e) => {
-    if (!preview && e.target.closest('a')) e.preventDefault();
-  };
   modal.onclose = () => {
     observer.disconnect();
-    resize.disconnect();
+    layout.disconnect();
+    win.removeEventListener('scroll', locateText);
+    win.removeEventListener('resize', locateText);
+    win.removeEventListener('scroll', followMenu);
     viewport?.removeEventListener('resize', fitViewport);
     viewport?.removeEventListener('scroll', fitViewport);
     modal.remove();
     onClose();
   };
-  modal.showModal();
-  draw();
-  fit();
-  fitViewport();
-  if (!entry.title) title.focus();
-  else {
-    modal.tabIndex = -1;
-    modal.focus();
+  function followMenu() {
+    if (menuAnchor) place(menuAnchor.trigger);
   }
+  win.addEventListener('scroll', followMenu, { passive: true });
+  draw();
+  fitViewport();
+  locateText();
+  if (!entry.title && !previewOnly) title.focus();
+  else win.focus();
 }
