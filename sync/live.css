@@ -10,6 +10,7 @@
   white-space: pre-line;
 }
 .live-article h1 {
+  white-space: normal;
   margin: 1.5rem 0;
   font-size: clamp(2rem, 5vw, 4rem);
 }
@@ -86,6 +87,9 @@
     max-width: 100%;
     overflow-wrap: anywhere;
   }
+}
+.prose li > p:only-child {
+  margin: 0;
 }
 .prose li:has(> input[type='checkbox']) {
   list-style: none;

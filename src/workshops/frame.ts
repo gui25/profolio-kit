@@ -1,6 +1,9 @@
 import { get } from '../ui/dom.ts';
 import { choose, input, setValue, slider, toggle, workshop } from './controls.ts';
 
+// Only the protected editor bundle provides a same-origin preview for this frame.
+declare const openStudioFrame: undefined | ((frame: HTMLIFrameElement, language: string) => void);
+
 export interface Preview {
   doc: Document;
   jump: (key: string) => void;
@@ -73,6 +76,7 @@ export function viewport(ready: (preview: Preview) => void) {
     host.setAttribute('aria-busy', 'true');
     frame.style.visibility = 'hidden';
     preview = undefined;
+    if (typeof openStudioFrame === 'function') return openStudioFrame(frame, language);
     const target = new URL(
       (document.documentElement.dataset.root || '/') + language + '/',
       location.origin,

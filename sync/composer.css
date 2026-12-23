@@ -1,338 +1,434 @@
+/* Only the dialog lives in Studio. The framed page uses the site's own styles. */
 #composer {
-  --hot: #cc4b18;
-  --line: #dedfe1;
-  --soft: #f6f6f5;
-  --strip: #f6f6f5;
-  --hover: #f3f3f3;
-  --text: #1c1d21;
-  --muted: #353637;
-  --mono: ui-monospace, monospace;
-  width: min(910px, 97vw);
-  height: min(94dvh, 1060px);
-  max-height: 100dvh;
-  max-width: 100vw;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
   padding: 0;
-  margin: auto;
-  border-radius: 18px;
   overflow: hidden;
-  flex-direction: column;
-  background: white;
-  color: var(--text);
-  font:
-    16px/1.58 Inter,
-    system-ui,
-    sans-serif;
+  background: #090909;
+  color: #f7f7f7;
 }
-#composer[open] {
-  display: flex;
+#composer[data-theme='light'] {
+  background: #fcfcfc;
+  color: #101011;
+}
+#composer .doc-loading {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+}
+#composer .doc-loading button {
+  width: auto;
+}
+#composer .doc-surface {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  transform: none;
 }
 #composer [hidden] {
   display: none !important;
 }
-#composer button {
-  margin: 0;
-  width: auto;
-  min-height: 40px;
-  min-width: 38px;
-  padding: 5px 11px;
-  border: 1px solid transparent;
-  font-size: 14px;
+html[data-editing] {
+  scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom));
+  scroll-behavior: auto;
+  overscroll-behavior: contain;
 }
-#composer button:not(.main):hover,
-#composer .chosen {
-  background: #f1f1f0;
+[data-editing] body {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
 }
-#composer .doc-top,
-#composer .doc-tools {
+.doc-dock,
+.doc-tools {
   display: flex;
   align-items: center;
-  gap: 4px;
-  border-bottom: 1px solid #e8e8e9;
-  padding: 9px 22px;
-  flex: none;
+  gap: 2px;
 }
-#composer .doc-tools {
-  padding-block: 4px;
-  gap: 0;
-}
-#composer .doc-top strong {
-  flex: 1;
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 580;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-#composer .doc-top .main {
-  padding-inline: 17px;
-}
-#composer .doc-tools button {
-  font-size: 19px;
-  line-height: 1;
-  padding: 0;
-}
-#composer .doc-tools .doc-bold {
-  font-weight: 750;
-  font-size: 17px;
-}
-#composer .doc-italic {
+.doc-dock,
+.doc-menu,
+.doc-warn:not(:empty) {
+  position: fixed;
+  z-index: 100;
+  border: 1px solid var(--outline);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow:
+    0 5px 30px #0003,
+    0 1px 5px #0002;
   font:
-    italic 700 20px Georgia,
-    serif;
-}
-#composer .doc-undo {
-  margin-left: 8px;
-}
-#composer .doc-status {
-  margin-left: auto;
-  font-size: 12px;
-  color: #666;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#composer .doc-status[data-error],
-#composer .doc-warn:not(:empty) {
-  color: #a52f14;
-  white-space: normal;
-}
-#composer .doc-warn:not(:empty) {
-  padding: 8px 14px;
-  background: #fff2eb;
-  font-size: 13px;
-}
-#composer .doc-scroll {
-  overflow: auto;
-  overscroll-behavior: contain;
-  flex: 1;
-  min-height: 0;
-  scroll-padding-block: 28px 100px;
-}
-#composer .doc-page {
-  max-width: 840px;
-  margin: 0 auto;
-  padding: clamp(32px, 5vw, 64px) 68px 30vh 90px;
-}
-#composer textarea.doc-title {
-  width: 100%;
-  padding: 0;
-  margin: 0 0 24px;
-  background: none;
-  border: 0;
-  font:
-    700 clamp(30px, 4vw, 46px) / 1.14 Inter,
+    500 14px/1.3 Inter,
     system-ui,
     sans-serif;
-  letter-spacing: -0.043em;
-  resize: none;
-  min-height: 0;
-  overflow: hidden;
-  outline: none;
-}
-#composer .blocks {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: 17px;
-  line-height: 1.68;
   letter-spacing: -0.01em;
+  border-radius: 14px;
+  padding: 6px;
 }
-#composer .blocks :is(p, li) {
-  font: inherit;
-  color: inherit;
-}
-#composer .doc-block {
-  position: relative;
-  padding: 5px 0;
-  min-height: 38px;
-}
-#composer .doc-block:has(h2, h3) {
-  margin-top: 17px;
-}
-#composer .doc-block.drop {
-  box-shadow: 0 -2px #e75f29;
-}
-#composer .doc-gutter {
-  position: absolute;
-  display: flex;
-  top: 2px;
-  inset-inline-start: -67px;
-  opacity: 0;
-  transition: opacity 0.14s;
-}
-#composer .doc-block:is(:focus-within, :hover) .doc-gutter {
-  opacity: 1;
-}
-#composer .doc-gutter button {
-  min-width: 30px;
-  min-height: 36px;
-  font: 20px/1 system-ui;
-  padding: 0;
-  color: #76777b;
-}
-#composer .doc-gutter button[draggable] {
-  cursor: grab;
-}
-#composer .doc-content {
-  min-width: 0;
-}
-#composer .doc-content :is(p, ul, ol, blockquote, table, .callout, .lab, h2, h3) {
-  margin: 0;
-}
-#composer .doc-content h2,
-#composer .doc-content h3 {
-  line-height: 1.25;
-  font-weight: 690;
-  letter-spacing: -0.035em;
-}
-#composer .doc-content h2 {
-  font-size: 1.55em;
-}
-#composer .doc-content h3 {
-  font-size: 1.25em;
-}
-#composer .doc-content li + li {
-  margin-top: 5px;
-}
-#composer .doc-content :is(ol, ul) {
-  padding-inline-start: 1.25em;
-}
-#composer .blocks li:has(> input) {
-  list-style: none;
-  position: relative;
-}
-#composer .blocks li > input {
-  min-height: 0;
-  padding: 0;
-  width: 17px;
-  height: 17px;
-  position: absolute;
-  inset-inline-start: -23px;
-  top: 6px;
-  margin: 0;
-  accent-color: #26262a;
-}
-#composer .blocks hr {
-  border: 0;
-  border-top: 1px solid var(--line);
-  margin: 16px 0;
-}
-#composer [contenteditable] {
-  white-space: pre-wrap;
-  outline: none;
-  min-height: 1.55em;
-  cursor: text;
-}
-#composer [contenteditable]:empty:before {
-  content: attr(data-placeholder);
-  color: #8a8a90;
-  pointer-events: none;
-}
-#composer .doc-content:is(.doc-code) {
-  padding: 10px 16px;
-  background: #f5f5f4;
-  border-radius: 9px;
+.doc-dock {
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
   direction: ltr;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter: blur(18px);
+  white-space: nowrap;
 }
-#composer .doc-code :is(textarea, input) {
-  background: none;
-  padding: 5px 0;
-  margin: 0;
-  border: none;
-  outline: none;
+:is(.doc-dock, .doc-gutter, .doc-menu, .doc-table-tools, .doc-image) button,
+.doc-append {
+  min-width: 38px;
+  min-height: 40px;
+  border-radius: 8px;
+  padding: 5px 7px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--text);
   font:
-    14px/1.6 ui-monospace,
-    monospace;
-  resize: none;
+    500 15px/1.2 Inter,
+    system-ui,
+    sans-serif;
 }
-#composer .doc-code .doc-language {
-  color: #6d5a52;
-  font-size: 13px;
+:is(.doc-dock, .doc-gutter, .doc-menu, .doc-table-tools, .doc-image) button:not(:disabled):hover,
+.doc-menu .chosen,
+.doc-append:hover {
+  background: var(--hover);
 }
-#composer .doc-content table {
-  overflow-x: auto;
-  display: block;
-  max-width: 100%;
-  border-collapse: collapse;
+.doc-dock button:disabled {
+  opacity: 0.33;
+  cursor: default;
 }
-#composer .doc-content :is(th, td) {
-  min-width: 105px;
-  padding: 8px 12px;
-  border: 1px solid #d6d6d6;
+.doc-dock button {
+  font-size: 19px;
 }
-#composer th {
-  background: #f7f7f7;
-  text-align: start;
+.doc-dock svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 1.65;
 }
-#composer .doc-table-tools button,
-#composer .doc-append {
-  color: #69696e;
-  font-weight: 500;
+.doc-dock .doc-bold {
+  font-size: 16px;
+  font-weight: 750;
 }
-#composer .doc-append {
-  margin-top: 16px;
-  font-size: 15px;
+.doc-dock .doc-italic {
+  font:
+    italic 700 19px Georgia,
+    serif;
 }
-#composer .doc-content img {
-  max-width: 100%;
-  max-height: 55dvh;
-  object-fit: contain;
+.doc-dock .doc-code-shortcut {
+  font: 500 14px var(--mono);
+  letter-spacing: -0.08em;
 }
-#composer .lab input {
-  margin: 0;
-  min-width: 84px;
+.doc-dock .doc-insert {
+  font-size: 22px;
+  color: var(--hot);
 }
-#composer .lab label {
-  margin: 0;
+.doc-dock .doc-undo {
+  margin-left: 8px;
 }
-#composer .doc-menu {
-  position: absolute;
+.doc-dock .main {
+  font-size: 14px;
+  min-width: 88px;
+  font-weight: 625;
+  padding-inline: 16px;
+  background: var(--text);
+  color: var(--bg);
+  margin-left: 4px;
+}
+.doc-dock .main:not(:disabled):hover {
+  background: var(--text);
+  opacity: 0.85;
+}
+.doc-tip,
+.doc-status {
+  font-size: 12px;
+  color: var(--muted);
+  margin-inline: 12px;
+}
+.doc-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.doc-status:before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: #40b782;
+  border-radius: 50%;
+}
+.doc-status[data-error]:before {
+  background: #eb6553;
+}
+.doc-status[data-error] {
+  white-space: normal;
+}
+.doc-warn:not(:empty) {
+  left: 50%;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 12px;
+}
+.doc-menu {
   width: min(300px, calc(100% - 14px));
   overflow: auto;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 6px;
-  box-shadow:
-    0 10px 35px #15161a24,
-    0 1px 3px #0001;
-  z-index: 5;
   overscroll-behavior: contain;
+  z-index: 110;
 }
-#composer .doc-menu button {
+.doc-menu button {
   display: flex;
-  width: 100%;
-  text-align: left;
-  gap: 12px;
+  gap: 11px;
   align-items: center;
+  width: 100%;
+  text-align: start;
   min-height: 44px;
-  padding: 4px 7px;
 }
-#composer .doc-menu span {
+.doc-menu button:disabled {
+  opacity: 0.4;
+}
+.doc-menu b {
+  font-weight: 530;
+  font-size: 14px;
+}
+.doc-menu span {
   width: 32px;
   height: 32px;
-  border: 1px solid #e0e1e4;
-  background: white;
-  border-radius: 6px;
+  border: 1px solid var(--line);
   display: grid;
   place-items: center;
-  font-size: 15px;
-  letter-spacing: -0.5px;
-}
-#composer .doc-menu b {
   font-size: 14px;
-  font-weight: 560;
+  letter-spacing: -0.03em;
+  border-radius: 6px;
+  background: var(--subtle);
 }
-#composer .doc-menu small {
+.doc-menu .doc-interactive {
+  background: var(--soft);
+  color: var(--hot);
+}
+/* Keep the reader's block margins, measure and line breaks intact. */
+[data-editing] [contenteditable] {
+  outline: none;
+  caret-color: var(--hot);
+  cursor: text;
+  scroll-margin-block: 14px;
+}
+[data-editing] .doc-title:focus,
+[data-editing] .deck:focus {
+  outline: 1px dashed var(--outline);
+  outline-offset: 5px;
+}
+.doc-dock .doc-jump {
+  font-size: 13px;
+  color: var(--hot);
+  font-weight: 575;
+}
+.doc-tools.before-content .doc-tip {
+  display: none;
+}
+@media (max-width: 760px) {
+  .doc-tools.before-content :is(.doc-italic, .doc-bold, .doc-createLink, .doc-code-shortcut) {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .doc-dock .doc-jump {
+    font-size: 12px;
+    padding-inline: 1px;
+  }
+  .doc-tools.before-content button:not(.doc-jump) {
+    min-width: 30px;
+  }
+}
+
+[data-editing] [contenteditable]:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.55;
+  pointer-events: none;
+}
+[data-editing] [contenteditable]:empty {
+  min-height: 1lh;
+}
+[data-editing] :is(.doc-title, .deck)[contenteditable] {
+  white-space: normal;
+}
+.doc-block {
+  position: relative;
+}
+.doc-block.drop {
+  box-shadow: 0 -2px var(--hot);
+}
+.doc-gutter {
+  display: flex;
+  position: absolute;
+  inset-inline-start: -76px;
+  top: 0;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.doc-block:is(:hover, :focus-within) .doc-gutter {
+  opacity: 1;
+}
+.doc-gutter button {
+  min-width: 36px;
+  min-height: 34px;
+  padding: 0;
+  color: var(--dim);
+  font-size: 20px;
+}
+.doc-gutter button[draggable] {
+  cursor: grab;
+}
+.doc-content {
+  min-width: 0;
+}
+.doc-code {
+  direction: ltr;
+  margin-block: 1.3rem;
+}
+.doc-code :is(input, textarea) {
+  border: 0;
+  background: none;
+  outline: none;
   display: block;
-  padding: 10px;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  resize: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
 }
-#composer.reading-doc .doc-page {
-  padding-inline: clamp(20px, 5vw, 55px);
+.doc-code textarea {
+  width: 100%;
+  overflow-y: hidden;
+  tab-size: 2;
 }
-#composer.reading-doc .blocks p {
-  margin: 1em 0;
+.doc-code input {
+  width: 50%;
 }
+.doc-image img {
+  cursor: default;
+}
+.doc-table-tools,
+.doc-image:has(img) > :is(button, input:not([type='file'])) {
+  position: absolute;
+  visibility: hidden;
+  z-index: 2;
+  bottom: 5px;
+  inset-inline-start: 6px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--outline);
+  border-radius: 9px;
+}
+.doc-image input:not([type='file']) {
+  width: calc(100% - 12px);
+  min-height: 42px;
+  font: inherit;
+  padding: 8px;
+}
+.doc-image:has(img) > button {
+  bottom: 54px;
+}
+.doc-block:is(:hover, :focus-within)
+  :is(.doc-table-tools, .doc-image > :is(button, input:not([type='file']))) {
+  visibility: visible;
+}
+.doc-table-tools {
+  bottom: auto;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  top: -42px;
+}
+.doc-append {
+  display: flex;
+  width: 100%;
+  max-width: 43rem;
+  margin: 1rem auto;
+  color: var(--dim);
+  justify-content: start;
+}
+@media (max-width: 980px) {
+  .doc-tip {
+    display: none;
+  }
+  .doc-gutter {
+    inset-inline-start: -24px;
+  }
+  .doc-gutter button:first-child {
+    display: none;
+  }
+  .doc-gutter button {
+    min-width: 24px;
+    font-size: 17px;
+  }
+}
+@media (max-width: 640px) {
+  .doc-dock {
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    padding: 4px;
+    gap: 0;
+  }
+  .doc-tools {
+    gap: 0;
+  }
+  .doc-dock button {
+    min-width: clamp(32px, 9.8vw, 42px);
+    min-height: 42px;
+    padding-inline: 3px;
+  }
+  .doc-dock .main {
+    min-width: 70px;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .doc-dock .doc-undo {
+    margin-left: 0;
+  }
+  .doc-status:not([data-error]),
+  .doc-dock .doc-code-shortcut {
+    display: none;
+  }
+  .doc-status[data-error] {
+    position: absolute;
+    bottom: 115%;
+    inset-inline: 0;
+    padding: 9px;
+    background: var(--panel);
+    border-radius: 8px;
+    max-width: none;
+  }
+  .doc-block .doc-gutter {
+    inset-inline-start: max(-20px, -5vw);
+  }
+  .doc-gutter button {
+    min-width: 20px;
+  }
+  .doc-image:has(img) > :is(button, input:not([type='file'])) {
+    position: static;
+    visibility: visible;
+  }
+}
+@media (max-width: 359px) {
+  .doc-dock .doc-createLink {
+    display: none;
+  }
+}
+
 #panel .edit-document {
   width: 100%;
   margin: 0 0 15px;
@@ -357,147 +453,6 @@
 }
 #panel .edit-document:hover {
   background: #36373a;
-}
-@media (hover: none), (max-width: 780px) {
-  #composer .doc-gutter {
-    opacity: 1;
-  }
-}
-@media (max-width: 780px) {
-  #composer {
-    width: 100vw;
-    height: 100dvh;
-    border-radius: 0;
-    padding-top: env(safe-area-inset-top);
-  }
-  #composer .doc-top,
-  #composer .doc-tools {
-    padding: 6px 10px;
-    gap: 0;
-  }
-  #composer .doc-top {
-    padding-left: 16px;
-  }
-  #composer .doc-top .main {
-    padding-inline: 13px;
-  }
-  #composer .doc-top strong {
-    font-size: 13px;
-    letter-spacing: -0.2px;
-  }
-  #composer .doc-tools {
-    padding: 3px 8px;
-  }
-  #composer .doc-tools button {
-    min-width: 37px;
-    min-height: 41px;
-  }
-  #composer .doc-undo {
-    margin-left: 0;
-  }
-  #composer .doc-page {
-    padding: 30px 17px 45vh 55px;
-  }
-  #composer .doc-title {
-    margin-left: -34px !important;
-    width: calc(100% + 34px) !important;
-  }
-  #composer .doc-gutter {
-    inset-inline-start: -54px;
-    top: 0;
-  }
-  #composer .doc-gutter button {
-    min-width: 25px;
-    min-height: 39px;
-    font-size: 19px;
-  }
-  #composer .doc-status {
-    font-size: 11px;
-  }
-  #composer .blocks {
-    font-size: 16px;
-  }
-  #composer .doc-code :is(textarea, input) {
-    font-size: 16px;
-  }
-  #composer .doc-content .lab label {
-    padding: 12px;
-  }
-  #composer .doc-content .lab-canvas {
-    padding: 16px 10px;
-  }
-  #composer .doc-content [data-lab='motion'] .lab-canvas {
-    padding-inline: 0;
-  }
-  #composer .doc-content .callout {
-    padding: 12px;
-  }
-  #composer .doc-page:has([dir='rtl'].blocks) {
-    padding-right: 55px;
-    padding-left: 16px;
-  }
-  #composer .doc-page:has([dir='rtl'].blocks) .doc-title {
-    margin-left: 0 !important;
-  }
-}
-
-#composer .doc-tip {
-  margin-left: 22px;
-  font-size: 13px;
-  color: #666;
-}
-#composer .doc-content .lab input[type='range'] {
-  padding: 0;
-  min-height: 44px;
-  border: 0;
-}
-@media (max-width: 780px) {
-  #composer .doc-tip {
-    display: none;
-  }
-}
-#composer.reading-doc .doc-title {
-  margin-inline: 0 !important;
-  width: 100% !important;
-}
-#composer .doc-help {
-  font-size: 13px;
-  color: #67676d;
-  display: none;
-}
-#composer .doc-content li:has(input) p {
-  display: inline;
-}
-#composer .doc-tools .doc-code-shortcut {
-  font-size: 15px;
-  letter-spacing: -0.7px;
-}
-#composer .doc-menu .doc-interactive {
-  color: #823b16;
-  background: #fff1e8;
-}
-#composer.reading-doc li:has(> input) > p {
-  display: inline;
-}
-#composer.reading-doc .blocks li:has(> input) {
-  margin-bottom: 6px;
-}
-#composer .doc-content input[type='file'][hidden] {
-  display: none !important;
-}
-@media (max-width: 780px) {
-  #composer:not(.reading-doc) .doc-help {
-    display: block;
-    margin: -10px 0 23px -34px;
-  }
-  #composer .doc-tools .doc-code-shortcut {
-    min-width: 36px;
-  }
-}
-@media (max-width: 370px) {
-  #composer .doc-tools .doc-code-shortcut {
-    display: none;
-  }
 }
 /* Portfolio navigation and document lists share the drawer and sidebar. */
 [data-portfolio] body #tabs button:nth-child(n) {

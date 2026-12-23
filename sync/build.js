@@ -22,7 +22,14 @@ if (admin) {
     }
   }
   if (portal)
-    for (const file of ['native.js', 'rich.js', 'skills.js', 'composer.js', 'composer.css'])
+    for (const file of [
+      'native.js',
+      'rich.js',
+      'skills.js',
+      'guide.js',
+      'composer.js',
+      'composer.css',
+    ])
       await copyFile(new URL('./' + file, import.meta.url), new URL('designer/' + file, folder));
   if (portal && (await readdir(new URL('./', import.meta.url))).includes('entries.json'))
     await copyFile(

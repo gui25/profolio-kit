@@ -30,12 +30,10 @@ const catalogs = new Map();
 const rich = native ? await import('./rich.js') : null;
 const compose = native ? (await import('./composer.js')).compose : null;
 if (native) {
-  for (const href of [new URL('/reader.css', siteOrigin).href, './composer.css']) {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = href;
-    document.head.append(link);
-  }
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = './composer.css';
+  document.head.append(link);
 }
 async function catalog(lang) {
   if (catalogs.has(lang)) return catalogs.get(lang);
@@ -88,8 +86,24 @@ async function prepareSite(model) {
   return normalize(model);
 }
 
-async function template(lang, blog = false) {
-  const key = lang + (blog ? '/blog' : '');
+let previewTheme;
+function setPreviewTheme(doc, theme) {
+  const root = doc.documentElement;
+  previewTheme = theme;
+  root.dataset.theme = theme;
+  if (theme === 'light') root.style.removeProperty('--hot');
+  else root.style.setProperty('--hot', currentPage().accent);
+  const button = doc.querySelector('.theme-button');
+  if (button)
+    button.setAttribute(
+      'aria-label',
+      theme === 'light' ? button.dataset.dark : button.dataset.light,
+    );
+}
+
+async function template(lang, blog = false, route = '') {
+  if (blog) route = 'blog';
+  const key = lang + (route ? '/' + route : '');
   if (!templates.has(key)) {
     if (!Object.hasOwn(languages, lang)) throw Error('Language unavailable');
     const canonical = new URL('/' + key + '/', siteOrigin);
@@ -102,19 +116,23 @@ async function template(lang, blog = false) {
       });
       if (!res.ok) throw Error();
     } catch {
-      if (source === 'self' || lang !== 'pt-BR') throw Error('Portfolio unavailable');
-      res = await fetch(blog ? './blog.html' : './portfolio.html');
+      if ((route && route !== 'blog') || source === 'self' || lang !== 'pt-BR')
+        throw Error('Portfolio unavailable');
+      res = await fetch(route === 'blog' ? './blog.html' : './portfolio.html');
       if (!res.ok) throw Error('Portfolio unavailable');
     }
     const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
     doc
-      .querySelectorAll('script,link:not([rel=stylesheet]),noscript,.studio-gallery')
+      .querySelectorAll(
+        'script,link:not([rel=stylesheet]),noscript,.studio-gallery,base,meta[http-equiv],object,embed',
+      )
       .forEach((el) => el.remove());
     for (const node of doc.querySelectorAll('[src],link[href]')) {
       const key = node.hasAttribute('src') ? 'src' : 'href';
       node.setAttribute(key, new URL(node.getAttribute(key), canonical).href);
     }
-    if (!doc.querySelector(blog ? '.listing' : '.hero-copy')) throw Error('Unexpected page');
+    const required = !route ? '.hero-copy' : route.includes('/') ? '.reading .prose' : '.listing';
+    if (!doc.querySelector(required)) throw Error('Unexpected page');
     templates.set(key, doc);
   }
   return templates.get(key);
@@ -271,6 +289,23 @@ function adopt(post) {
   data.posts ??= [];
   if (!data.posts.includes(post)) data.posts.push(post);
 }
+// Use the same localized page, styles and DOM bindings as the public reader.
+async function documentPage(entry, isPost, original) {
+  const page = currentPage();
+  const section = isPost ? 'blog' : 'portfolio';
+  const slug = isPost ? entry.page : original?.slug || entry.page;
+  const route = slug ? section + '/' + slug : section;
+  const path = '/' + page.lang + '/' + route + '/';
+  const doc = (await template(page.lang, false, route)).cloneNode(true);
+  if (previewTheme) doc.documentElement.dataset.theme = previewTheme;
+  native.applyPage(doc, page, data.posts, path, true, slug ? null : entry, rich, siteOrigin);
+  const paper = doc.querySelector('.prose');
+  if (!paper) throw Error('Page unavailable');
+  // Recreate editable blocks from the draft after mounting the page.
+  paper.replaceChildren();
+  doc.documentElement.dataset.root = siteOrigin + '/';
+  return doc;
+}
 function editDocument(item, isPost = false, previewOnly = false) {
   const lang = currentPage().lang;
   const slug = !isPost && native.pageSlug(item);
@@ -290,6 +325,7 @@ function editDocument(item, isPost = false, previewOnly = false) {
   const returnTab = tab;
   const entryTitle = entry.title;
   const entryBody = entry.body || '';
+  const initialDescription = entry.description || '';
   const initialDraft = item.draft;
   const initialBody = item.body;
   const id = item.id || crypto.randomUUID();
@@ -299,6 +335,10 @@ function editDocument(item, isPost = false, previewOnly = false) {
   compose({
     entry,
     previewOnly,
+    loadPage: () => documentPage(entry, isPost, original),
+    loadHome: (lang) => template(lang),
+    theme: previewTheme || templates.get(lang)?.documentElement.dataset.theme || 'dark',
+    setPreviewTheme,
     lang,
     t,
     origin: siteOrigin,
@@ -311,7 +351,11 @@ function editDocument(item, isPost = false, previewOnly = false) {
     onEdit(doc) {
       remember(key);
       // Undoing the entire edit should also remove a newly created override.
-      if (doc.title === entryTitle && doc.body === entryBody) {
+      if (
+        doc.title === entryTitle &&
+        doc.description === initialDescription &&
+        doc.body === entryBody
+      ) {
         if (!wasStored && data.posts?.includes(item))
           data.posts.splice(data.posts.indexOf(item), 1);
         for (const k of Object.keys(item)) delete item[k];
@@ -321,6 +365,9 @@ function editDocument(item, isPost = false, previewOnly = false) {
       }
       if (isPost) adopt(item);
       item.title = doc.title;
+      if (originalItem.description !== undefined || doc.description)
+        item.description = doc.description;
+      else delete item.description;
       item.body = doc.body;
       if (doc.mdx) item.mdx = true;
       else delete item.mdx;
@@ -579,6 +626,7 @@ function paint(reset = false, showIndex = false) {
       return;
     }
     const doc = templates.get(key).cloneNode(true);
+    if (previewTheme) doc.documentElement.dataset.theme = previewTheme;
     native.applyPage(doc, view, data.posts, '/' + key + '/', true, post, rich, siteOrigin);
     frame.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
     return;
@@ -689,8 +737,7 @@ frame.onload = () => {
   if (native) {
     rich.mountLabs(doc);
     doc.querySelector('.theme-button')?.addEventListener('click', () => {
-      doc.documentElement.dataset.theme =
-        doc.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      setPreviewTheme(doc, doc.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
     });
     for (const el of doc.querySelectorAll('button[data-dialog]'))
       el.onclick = () => doc.getElementById(el.dataset.dialog)?.showModal?.();
