@@ -22,6 +22,12 @@
 
 ## Deploy to Vercel
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgui25%2Fprofolio-kit%2Ftree%2Fmain%2Fone-click&env=STUDIO_PASSWORD&envDescription=Use%20a%20random%20Studio%20password%20of%20at%20least%2020%20characters.%20Save%20it%20to%20sign%20in%20at%20%2Fdesigner%2F.&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%2C%22envVarPrefix%22%3A%22DRAFT%22%7D%2C%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22public%22%2C%22envVarPrefix%22%3A%22LIVE%22%7D%5D)
+
+**Synced Studio without a terminal.** Choose a unique random password of at least 20 characters, save it in your password manager and confirm the private and public Blob stores. Keep the suggested prefixes. After deployment, open `/designer/` on your production domain, sign in and select **Save and publish on Vercel**. Only share the password with trusted editors. Use a private repository and keep secrets away from untrusted branches. The public reader loads the latest published content. The Studio API requires the password. This standalone version uses a production Function and does not require a separate Preview.
+
+## Deploy the static MDX edition
+
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgui25%2Fprofolio-kit&demo-title=Profolio%20Kit&demo-description=A%20multilingual%20portfolio%20with%20an%20MDX%20blog%20and%20a%20visual%20editor.&demo-url=https%3A%2F%2Fprofolio-kit.vercel.app%2F)
 
 Choose a Git account and name your new repository. Vercel copies the template and deploys the **public website** from the repository root. The first build needs no API keys or database. Already have a copy? [Import that repository](docs/deployment.md#vercel) to keep your edits.
@@ -37,7 +43,7 @@ The example introduces Profolio Kit itself. Its **Studio ↗** button opens a st
 
 ## Sync with Vercel
 
-For private autosave across devices, use [synced Studio setup](sync/SETUP.md). Sign in with the Vercel CLI, then run `npm run studio:setup -- my-portfolio team_REPLACE_ME --apply` in your copy. Omit `--apply` for an offline check. This creates a dedicated Hobby project, two Blob stores, a protected editor and a static public site. No GitHub App is needed.
+For a separate Vercel-authenticated Preview instead of a Studio password, use [synced Studio setup](sync/SETUP.md). Sign in with the Vercel CLI, then run `npm run studio:setup -- my-portfolio team_REPLACE_ME --apply` in your copy. Omit `--apply` for an offline check. This creates a dedicated Hobby project, two Blob stores, a protected editor and a static public site. No GitHub App is needed.
 
 Edit profiles and projects in up to 30 languages. Each blog article starts as a private draft. Mark it for publication and choose **Save and publish on Vercel**. The [migration and deployment guide](sync/README.md) covers existing copies and how to point an existing static deployment at the published site.
 
