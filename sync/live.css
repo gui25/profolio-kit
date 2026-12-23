@@ -1,0 +1,89 @@
+.live-article {
+  max-width: 43rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.live-article p,
+.bio p,
+.description > p,
+.intro {
+  white-space: pre-line;
+}
+.live-article h1 {
+  margin: 1.5rem 0;
+  font-size: clamp(2rem, 5vw, 4rem);
+}
+.hero h1,
+.position h3,
+.position h4,
+.story h3,
+.intro,
+.bio p {
+  overflow-wrap: anywhere;
+}
+@media screen and (max-width: 795px) {
+  .hero .hero-copy {
+    padding-block: 2.35rem 0;
+  }
+  .hero .hero-inner {
+    padding-bottom: 2rem;
+  }
+  .hero .intro {
+    font-size: 1.04rem;
+    line-height: 1.58;
+    max-width: 37rem;
+  }
+  .hero .actions {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .hero .button,
+  .icon-button,
+  .list-links a,
+  .list-filter button,
+  .section-link,
+  .read-more a,
+  .language-list a {
+    min-height: 46px;
+  }
+  .list-filter input,
+  .list-filter select {
+    font-size: 16px;
+    min-height: 46px;
+  }
+  .hero .hero-project {
+    transform: none;
+    margin: 1.7rem 0 0;
+  }
+  .hero .hero-project .art {
+    aspect-ratio: 2;
+  }
+  .hero .hero-project > div:last-child {
+    padding: 0.85rem 0.35rem 0.4rem;
+  }
+  .story-list .story {
+    min-width: 0;
+  }
+  .list-links {
+    gap: 0.7rem;
+  }
+  .prose pre {
+    max-width: 100%;
+    overflow: auto;
+  }
+  .reading .deck,
+  .reading .prose {
+    line-height: 1.7;
+  }
+  .reading .read-more {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .technologies li {
+    overflow-wrap: anywhere;
+  }
+  .contact-actions .button {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}

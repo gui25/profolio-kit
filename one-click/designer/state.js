@@ -171,6 +171,10 @@ function profile(data, budget) {
     'projects',
     'skills',
     'labels',
+    'jobs',
+    'about',
+    'contactTitle',
+    'contactText',
   ]);
   const { lang, theme, accent, labels: headings, projects, skills } = data;
   assert(typeof lang === 'string' && Object.hasOwn(languages, lang), 'Unknown language.');
@@ -207,7 +211,25 @@ function profile(data, budget) {
     assert(budget.size <= totalLimit, 'Keep encoded images under 12 MiB in total.');
     return result;
   }
+  let sections = {};
+  if (data.jobs !== undefined) {
+    assert(Array.isArray(data.jobs) && data.jobs.length <= 36, 'Invalid experience');
+    sections = {
+      about: text(data.about, 2500, 'about'),
+      contactTitle: text(data.contactTitle, 180, 'contact title'),
+      contactText: text(data.contactText, 800, 'contact text'),
+      jobs: data.jobs.map((job) => {
+        record(job, ['title', 'company', 'description']);
+        return {
+          company: text(job.company, 120, 'company'),
+          title: text(job.title, 120, 'title'),
+          description: text(job.description, 1200, 'description'),
+        };
+      }),
+    };
+  }
   return {
+    ...sections,
     name: text(data.name, 100, 'name'),
     role: text(data.role, 160, 'role'),
     bio: text(data.bio, 1200, 'bio'),

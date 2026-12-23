@@ -22,6 +22,28 @@ const panel = $('panel'),
   frame = $('preview'),
   dialog = $('dialog'),
   sheet = $('sheet');
+const source = document.documentElement.dataset.portfolio;
+const native = source ? await import('./native.js') : null;
+const templates = new Map();
+async function template(lang) {
+  if (!templates.has(lang)) {
+    const res = await fetch(
+      new URL('/' + lang + '/', source === 'self' ? location.origin : source),
+      { credentials: 'omit' },
+    );
+    if (!res.ok) throw Error('Portfolio unavailable');
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    doc
+      .querySelectorAll('script,link:not([rel=stylesheet]),noscript,.studio-gallery')
+      .forEach((el) => el.remove());
+    for (const node of doc.querySelectorAll('[src],link[href]')) {
+      const key = node.hasAttribute('src') ? 'src' : 'href';
+      node.setAttribute(key, new URL(node.getAttribute(key), res.url).href);
+    }
+    templates.set(lang, doc);
+  }
+  return templates.get(lang);
+}
 const tools = [t('Design', 'Design'), t('Profile', 'Perfil'), t('Projects', 'Projetos'), 'Blog'];
 const palette = [
   'ff743d',
@@ -42,6 +64,10 @@ const palette = [
   '202124',
 ];
 const fieldNames = {
+  about: t('About', 'Sobre'),
+  contactTitle: t('Contact heading', 'Título do contato'),
+  contactText: t('Contact text', 'Texto do contato'),
+  company: t('Organization', 'Organização'),
   name: t('Name', 'Nome'),
   role: t('Headline', 'Título'),
   bio: t('Introduction', 'Apresentação'),
@@ -52,6 +78,10 @@ const fieldNames = {
   skills: t('Skills, separated by commas', 'Habilidades separadas por vírgula'),
 };
 const max = {
+  about: 2500,
+  contactTitle: 180,
+  contactText: 800,
+  company: 120,
   name: 100,
   role: 160,
   bio: 1200,
@@ -115,7 +145,7 @@ function error(e) {
   status(t('Not saved · ', 'Não salvo · ') + e.message, true);
 }
 let data = sample(),
-  tab = 0,
+  tab = native ? 1 : 0,
   past = [],
   future = [],
   rev = 0,
@@ -231,6 +261,28 @@ if (cloud) {
   base = lastBase();
   await pullDraft(true);
 }
+let seeded = false;
+if (native) {
+  if (data.translations?.[requested]) edition = requested;
+  const lang = currentPage().lang;
+  try {
+    const doc = await template(lang);
+    if (!currentPage().jobs) {
+      const prev = currentPage();
+      const seed = native.fromExample(doc, prev);
+      const demo =
+        prev.name === 'Profolio Kit' &&
+        ['Um estúdio para portfólios multilíngues', 'A multilingual portfolio studio'].includes(
+          prev.role,
+        );
+      if (!demo) Object.assign(seed, prev);
+      Object.assign(prev, seed);
+      if (cloud) seeded = true;
+    }
+  } catch {
+    syncMessage(t('Cannot load the portfolio.', 'Falha ao abrir o portfólio.'), true);
+  }
+}
 const requestedTheme = cloud ? null : new URLSearchParams(location.search).get('theme');
 if (themes.includes(requestedTheme)) {
   if (data.theme !== requestedTheme) {
@@ -332,6 +384,21 @@ function paint(reset = false, showIndex = false) {
   clearTimeout(timer);
   if (!reset) scroll = frame.contentWindow?.scrollY || 0;
   else scroll = 0;
+  if (native && tab !== 3 && currentPage().jobs) {
+    const lang = currentPage().lang;
+    if (!templates.has(lang)) {
+      template(lang)
+        .then(() => {
+          if (currentPage().lang === lang) paint(true);
+        })
+        .catch(() => status('Portfolio offline', true));
+      return;
+    }
+    const doc = templates.get(lang).cloneNode(true);
+    native.applyPage(doc, currentPage(), data.posts, '/' + lang + '/', true);
+    frame.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
+    return;
+  }
   if (reader && (tab === 3 || data.posts?.length || data.translations)) {
     const post = tab === 3 && !showIndex ? postsHere()[postIndex] : null;
     const query = {
@@ -388,7 +455,7 @@ frame.onload = () => {
       remember(e);
       currentPage()[k] = e.innerText.slice(0, max[k]);
       if (e.innerText.length > max[k]) e.textContent = currentPage()[k];
-      if (k === 'name') doc.querySelector('.brand').textContent = currentPage().name;
+      if (!native && k === 'name') doc.querySelector('.brand').textContent = currentPage().name;
       const field = $('input-' + k);
       if (field) field.value = currentPage()[k];
       update(false, false);
@@ -400,7 +467,10 @@ frame.onload = () => {
 };
 function input(parent, model, key) {
   const wrap = el('label', parent, fieldNames[key]);
-  const e = el(['bio', 'description'].includes(key) ? 'textarea' : 'input', wrap);
+  const e = el(
+    ['bio', 'about', 'contactText', 'description'].includes(key) ? 'textarea' : 'input',
+    wrap,
+  );
   e.maxLength = max[key];
   if (model === currentPage()) e.id = 'input-' + key;
   if (key === 'email' || key === 'url') e.type = key;
@@ -516,45 +586,58 @@ function scrollToSection(id) {
 }
 
 function designs() {
-  el('h2', panel, t('Visual identity', 'Identidade visual'));
-  el(
-    'p',
-    panel,
-    t('Switch layouts without losing your work.', 'Troque o layout sem perder seu conteúdo.'),
-  );
-  const grid = el('div', panel);
-  grid.className = 'grid';
-  for (const id of themes) {
-    const tile = act(
-      grid,
-      '',
-      () => {
-        change(() => {
-          currentPage().theme = id;
-        }, false);
-        for (const b of grid.children) b.setAttribute('aria-pressed', String(b === tile));
-        paint(true);
-      },
-      'tile',
+  if (native) {
+    el('h2', panel, t('Experience', 'Experiência'));
+    for (const job of currentPage().jobs || []) {
+      const group = el('details', panel);
+      group.className = 'project-edit';
+      el('summary', group, job.company);
+      for (const k of ['company', 'title', 'description']) input(group, job, k);
+    }
+    el('h2', panel, t('About', 'Sobre')).style.marginTop = '24px';
+    if (currentPage().jobs)
+      for (const k of ['about', 'contactTitle', 'contactText']) input(panel, currentPage(), k);
+  } else {
+    el('h2', panel, t('Visual identity', 'Identidade visual'));
+    el(
+      'p',
+      panel,
+      t('Switch layouts without losing your work.', 'Troque o layout sem perder seu conteúdo.'),
     );
-    tile.setAttribute('aria-pressed', String(id === currentPage().theme));
-    const thumb = el('div', tile);
-    thumb.className = 'thumb';
-    thumb.setAttribute('aria-hidden', 'true');
-    const f = el('iframe', thumb);
-    f.setAttribute('sandbox', '');
-    f.tabIndex = -1;
-    f.title = id;
-    f.inert = true;
-    f.srcdoc = renderSite({
-      ...defaults(),
-      theme: id,
-      accent: currentPage().accent,
-      motion: false,
-    });
-    el('span', tile, id[0].toUpperCase() + id.slice(1));
+    const grid = el('div', panel);
+    grid.className = 'grid';
+    for (const id of themes) {
+      const tile = act(
+        grid,
+        '',
+        () => {
+          change(() => {
+            currentPage().theme = id;
+          }, false);
+          for (const b of grid.children) b.setAttribute('aria-pressed', String(b === tile));
+          paint(true);
+        },
+        'tile',
+      );
+      tile.setAttribute('aria-pressed', String(id === currentPage().theme));
+      const thumb = el('div', tile);
+      thumb.className = 'thumb';
+      thumb.setAttribute('aria-hidden', 'true');
+      const f = el('iframe', thumb);
+      f.setAttribute('sandbox', '');
+      f.tabIndex = -1;
+      f.title = id;
+      f.inert = true;
+      f.srcdoc = renderSite({
+        ...defaults(),
+        theme: id,
+        accent: currentPage().accent,
+        motion: false,
+      });
+      el('span', tile, id[0].toUpperCase() + id.slice(1));
+    }
+    composition();
   }
-  composition();
   el('h2', panel, t('Accent color', 'Cor de destaque'));
   const row = el('div', panel);
   row.className = 'row';
@@ -608,7 +691,7 @@ function designs() {
 }
 function profile() {
   el('h2', panel, t('Your profile', 'Seu perfil'));
-  if (!edition) {
+  if (!edition && !native) {
     const chooser = el(
       'select',
       el('label', panel, t('Page labels', 'Idioma dos títulos de seção')),
@@ -659,7 +742,15 @@ function projects() {
   add.disabled = currentPage().projects.length >= 12;
   let source;
   currentPage().projects.forEach((p, i) => {
-    const box = el('fieldset', panel);
+    const groupBox = el('details', panel);
+    groupBox.className = 'project-edit';
+    groupBox.open = i === 0;
+    const summary = el('summary', groupBox);
+    el('span', summary, String(i + 1).padStart(2, '0'));
+    const label = el('b', summary, p.title || t('Untitled project', 'Projeto sem título'));
+    const box = el('fieldset', groupBox);
+    box.oninput = () =>
+      (label.textContent = p.title || t('Untitled project', 'Projeto sem título'));
     const row = el('div', box);
     row.className = 'row';
     const handle = el('strong', row, '⠿ ' + (i + 1));
@@ -693,7 +784,10 @@ function projects() {
         delta < 0 ? t('Move up', 'Mover para cima') : t('Move down', 'Mover para baixo'),
       );
     }
-    act(row, t('Remove', 'Remover'), () => change(() => currentPage().projects.splice(i, 1)));
+    act(row, t('Remove', 'Remover'), () => {
+      if (confirm(t('Remove this project?', 'Remover este projeto?')))
+        change(() => currentPage().projects.splice(i, 1));
+    });
     for (const k of ['title', 'description', 'url']) input(box, p, k);
     upload(box, p);
   });
@@ -918,6 +1012,7 @@ function draw() {
   [designs, profile, projects, blog][tab]();
   panel.scrollTop = y;
 }
+if (native) tools[0] = t('Sections', 'Seções');
 tools.forEach((name, i) =>
   act($('tabs'), name, () => {
     const repaint = tab === 3 || i === 3;
@@ -925,7 +1020,11 @@ tools.forEach((name, i) =>
     draw();
     if (repaint) paint(true);
     panel.scrollTop = 0;
-    frame.contentDocument?.getElementById(i === 2 ? 'projects' : 'home')?.scrollIntoView();
+    frame.contentDocument
+      ?.getElementById(
+        i === 2 ? (native ? 'portfolio' : 'projects') : native && i === 0 ? 'experience' : 'home',
+      )
+      ?.scrollIntoView();
   }),
 );
 let device = window.innerWidth <= 780 ? '390px' : '100%';
@@ -933,7 +1032,13 @@ function resizePreview() {
   const box = frame.parentElement;
   const css = getComputedStyle(box);
   const available = box.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
-  const width = device === '100%' ? Math.max(1000, available) : parseInt(device);
+  if (available <= 0) return;
+  const width =
+    device === '100%'
+      ? Math.max(1000, available)
+      : device === '390px'
+        ? Math.min(390, available)
+        : parseInt(device);
   const ratio = Math.min(1, Math.max(1, available) / width);
   frame.style.width = width + 'px';
   frame.style.height = (box.clientHeight - parseFloat(css.paddingBottom)) / ratio + 'px';
@@ -952,13 +1057,31 @@ for (const [name, size] of [
   });
   btn.setAttribute('aria-pressed', String(size === device));
 }
+
 const full = $('fullscreen');
-full.textContent = t('Expand ↗', 'Ampliar ↗');
-full.onclick = () => {
-  full.textContent = document.body.classList.toggle('wide')
-    ? t('← Edit', '← Editar')
-    : t('Expand ↗', 'Ampliar ↗');
-};
+const narrow = matchMedia('(max-width: 780px)');
+const switchView = el('button', document.querySelector('.tools'));
+switchView.id = 'view-mode';
+const eye =
+  '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+$('publish').before(switchView);
+function mode(wide) {
+  document.body.classList.toggle('wide', wide);
+  full.textContent = wide ? t('← Edit', '← Editar') : t('Expand', 'Ampliar');
+  switchView.innerHTML = wide ? t('← Edit', '← Editar') : eye + t('Preview', 'Prévia');
+  switchView.setAttribute('aria-expanded', String(wide));
+  switchView.setAttribute('aria-controls', 'stage');
+  switchView.hidden = !narrow.matches;
+  requestAnimationFrame(resizePreview);
+}
+mode(false);
+narrow.addEventListener('change', () => mode(false));
+full.onclick = switchView.onclick = () => mode(!document.body.classList.contains('wide'));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !dialog.open) mode(false);
+});
+$('dialog').querySelector('.close').setAttribute('aria-label', t('Close', 'Fechar'));
+$('tabs').setAttribute('aria-label', t('Editor sections', 'Seções do editor'));
 function open(title) {
   sheet.replaceChildren();
   el('h2', sheet, title);
@@ -1039,6 +1162,7 @@ files.onclick = () => {
         });
       },
     );
+  if (native) return;
   act(sheet, t('Start over with sample', 'Voltar ao exemplo'), () => {
     dialog.close();
     change(() => {
@@ -1062,7 +1186,7 @@ $('restore').onchange = async (e) => {
   }
 };
 const publish = $('publish');
-publish.textContent = t('Publish ↗', 'Publicar ↗');
+publish.textContent = t('Publish', 'Publicar');
 publish.onclick = () =>
   validated((documentData) => {
     const d = profileOnly(documentData);
@@ -1086,7 +1210,7 @@ publish.onclick = () =>
             await queue;
             await transfer;
             if (sending || !cloudReady || conflict || dirty) throw Error('busy');
-            if (needsUpload || !remoteTag) await pushDraft(true);
+            if (needsUpload || !remoteTag || seeded) await pushDraft(true);
             if (needsUpload || !remoteTag || conflict || dirty || !cloudReady) throw Error('busy');
             const result = await studioRequest('publish', remoteTag);
             if (!result.published) throw Error('failed');
@@ -1108,6 +1232,7 @@ publish.onclick = () =>
       );
       send.disabled = conflict || !cloudReady;
     }
+    if (native) return;
     el(
       'p',
       sheet,
@@ -1329,6 +1454,7 @@ async function pushDraft(force = false) {
     const result = await studioRequest('save', remoteTag, current);
     if (!result.revision) throw Error('missing revision');
     remoteTag = result.revision;
+    seeded = false;
     published = current;
     base = await fingerprint(current);
     if (id === rev) {
@@ -1373,5 +1499,17 @@ if (cloud) {
     'outline',
   );
   manual.id = 'syncButton';
+  const state = $('status');
+  state.setAttribute('role', 'button');
+  state.setAttribute('aria-live', 'polite');
+  state.tabIndex = 0;
+  state.title = manual.textContent;
+  state.onclick = () => manual.click();
+  state.onkeydown = (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      manual.click();
+    }
+  };
   $('files').before(manual);
 }

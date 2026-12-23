@@ -148,3 +148,9 @@ await Promise.all(
   }),
 );
 console.log(`Generated ${locales.length} localized profiles and ${rendered.size} MDX entries.`);
+
+if (
+  process.env.PROFOLIO_LIVE_STORE ||
+  (process.env.STUDIO_PASSWORD && process.env.VERCEL_ENV === 'production')
+)
+  execFileSync(process.execPath, ['sync/finish.mjs'], { stdio: 'inherit' });

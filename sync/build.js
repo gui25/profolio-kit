@@ -5,9 +5,17 @@ await mkdir(folder, { recursive: true });
 const write = (path, source) => writeFile(new URL(path, folder), source);
 const source = new URL('./designer/', import.meta.url);
 if (admin) {
+  const portal = (await readdir(new URL('./', import.meta.url))).includes('portfolio-origin.txt')
+    ? (await readFile(new URL('./portfolio-origin.txt', import.meta.url), 'utf8')).trim()
+    : '';
+  if (portal && !/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(portal))
+    throw Error('Invalid public domain');
+
   if (!process.env.BLOB_STORE_ID || !process.env.PUBLISHED_STORE_ID)
     throw Error('Connect BLOB and PUBLISHED stores in Preview');
   await mkdir(new URL('designer/', folder), { recursive: true });
+  if (portal)
+    await copyFile(new URL('./native.js', import.meta.url), new URL('designer/native.js', folder));
   await copyFile(new URL('./reader.js', import.meta.url), new URL('designer/reader.js', folder));
   for (const path of [
     'app.js',
@@ -20,6 +28,12 @@ if (admin) {
   ]) {
     let content = await readFile(new URL(path, source), 'utf8');
     if (path === 'index.html') content = content.replace('<html ', '<html data-cloud="true" ');
+    if (path === 'index.html' && portal)
+      content = content
+        .replace('<html ', '<html data-portfolio="' + portal + '" ')
+        .replace("connect-src 'self'", "connect-src 'self' " + portal)
+        .replace("img-src 'self'", "font-src 'self' " + portal + "; img-src 'self' " + portal)
+        .replace("style-src 'self'", "style-src 'self' " + portal);
     if (path === 'style.css') content = content.replace(/@font-face\s*\{[^}]*\}/, '');
     await write('designer/' + path, content);
   }
