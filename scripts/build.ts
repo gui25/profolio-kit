@@ -121,6 +121,27 @@ await Promise.all(
       blog: selectEntries(documents, locale.id, 'blog'),
       portfolio: selectEntries(documents, locale.id, 'portfolio'),
     };
+    if (
+      process.env.PROFOLIO_LIVE_STORE ||
+      (process.env.STUDIO_PASSWORD && process.env.VERCEL_ENV === 'production')
+    ) {
+      // Use only the same visible, localized entries as the public reader.
+      const catalog = Object.fromEntries(
+        availableCollections(site, shelf)
+          .filter((kind) => kind !== 'experience')
+          .map((kind) => [
+            kind,
+            shelf[kind].map(({ slug, title, description, date, body }) => ({
+              slug,
+              title,
+              description,
+              date,
+              body,
+            })),
+          ]),
+      );
+      await writeFile(dir + '/entries.json', JSON.stringify(catalog));
+    }
     const context = { locale, locales, boot, shelf };
     const labels = hasGuides
       ? JSON.parse(await readFile('studio/i18n/' + locale.id + '.json', 'utf8'))

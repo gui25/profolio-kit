@@ -153,6 +153,41 @@ function checkImage(value) {
   return value;
 }
 
+// A document owns its attachments. Only named WebP/JPEG/PNG files used by its body survive.
+function documentFields(item, budget) {
+  const result = {};
+  if (item.body !== undefined) result.body = text(item.body, item.mdx ? 240000 : 30000, 'body');
+  if (item.mdx !== undefined) {
+    assert(item.mdx === true && typeof result.body === 'string', 'Invalid document.');
+    result.mdx = true;
+  }
+  if (item.page !== undefined) {
+    assert(
+      typeof item.page === 'string' &&
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.page) &&
+        item.page.length <= 90,
+      'Invalid page.',
+    );
+    result.page = item.page;
+  }
+  if (item.media !== undefined) {
+    assert(
+      item.mdx && item.media && typeof item.media === 'object' && !Array.isArray(item.media),
+      'Invalid attachments.',
+    );
+    const media = {};
+    for (const [key, value] of Object.entries(item.media)) {
+      assert(/^\/media\/studio-[a-f0-9-]{36}\.webp$/.test(key), 'Invalid attachment.');
+      if (!result.body.includes('](' + key + ')')) continue;
+      media[key] = checkImage(value);
+      budget.size += media[key].length;
+      assert(budget.size <= totalLimit, 'Keep encoded images under 12 MiB in total.');
+    }
+    if (Object.keys(media).length) result.media = media;
+  }
+  return result;
+}
+
 // Reconstruct the schema explicitly. Imported text is plain text, never trusted HTML.
 function profile(data, budget) {
   record(data, [
@@ -170,6 +205,7 @@ function profile(data, budget) {
     'image',
     'projects',
     'skills',
+    'skillIcons',
     'labels',
     'jobs',
     'about',
@@ -205,6 +241,23 @@ function profile(data, budget) {
   assert(Array.isArray(projects) && projects.length <= 12, 'Use up to 12 projects.');
   assert(Array.isArray(skills) && skills.length <= 32, 'Use up to 32 skills.');
 
+  if (data.skillIcons !== undefined) {
+    assert(
+      Array.isArray(data.skillIcons) &&
+        data.skillIcons.length === skills.length &&
+        data.skillIcons.every((id) => typeof id === 'string' && /^[a-z0-9-]{0,60}$/.test(id)),
+      'Invalid skill icons.',
+    );
+  }
+  const ids = new Set();
+  function projectID(id) {
+    assert(
+      typeof id === 'string' && /^[a-f0-9-]{36}$/.test(id) && !ids.has(id),
+      'Invalid project ID.',
+    );
+    ids.add(id);
+    return id;
+  }
   function image(value) {
     const result = checkImage(value);
     budget.size += result.length;
@@ -243,14 +296,27 @@ function profile(data, budget) {
     accent,
     image: image(data.image),
     projects: Array.from(projects, (project) => {
-      record(project, ['title', 'description', 'url', 'image']);
+      record(project, [
+        'title',
+        'description',
+        'url',
+        'image',
+        'body',
+        'mdx',
+        'media',
+        'page',
+        'id',
+      ]);
       return {
-        title: text(project.title, 120, 'project title'),
+        ...documentFields(project, budget),
+        ...(project.id !== undefined ? { id: projectID(project.id) } : {}),
+        title: text(project.title, 140, 'project title'),
         description: text(project.description, 600, 'project description'),
         url: projectURL(project.url),
         image: image(project.image),
       };
     }),
+    ...(data.skillIcons ? { skillIcons: [...data.skillIcons] } : {}),
     skills: Array.from(skills, (skill) => text(skill, 60, 'skill')),
     labels: {
       projects: text(headings.projects, 80, 'projects label'),
@@ -280,7 +346,18 @@ export function normalize(data) {
     assert(Array.isArray(posts) && posts.length <= 100, 'Use up to 100 posts.');
     const seen = new Set();
     page.posts = Array.from(posts, (post) => {
-      record(post, ['lang', 'slug', 'title', 'body', 'date', 'draft']);
+      record(post, [
+        'lang',
+        'slug',
+        'title',
+        'body',
+        'date',
+        'draft',
+        'mdx',
+        'media',
+        'page',
+        'description',
+      ]);
       const { lang, slug, date, draft } = post;
       assert(
         typeof lang === 'string' &&
@@ -288,7 +365,9 @@ export function normalize(data) {
         'Add the post language first.',
       );
       assert(
-        typeof slug === 'string' && slug.length <= 80 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug),
+        typeof slug === 'string' &&
+          slug.length <= (post.page ? 90 : 80) &&
+          /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug),
         'Invalid post slug.',
       );
       const key = lang + '/' + slug;
@@ -302,10 +381,14 @@ export function normalize(data) {
         'Invalid post date.',
       );
       assert(typeof draft === 'boolean', 'Set an explicit post status.');
-      const title = text(post.title, 120, 'post title');
-      const body = text(post.body, 30000, 'post body');
+      const title = text(post.title, 140, 'post title');
+      const doc = documentFields(post, budget);
+      const { body } = doc;
+      assert(typeof body === 'string' && (!doc.page || doc.page === slug), 'Invalid article.');
+      if (post.description !== undefined)
+        doc.description = text(post.description, 600, 'description');
       assert(draft || (title.trim() && body.trim()), 'Published posts require a title and body.');
-      return { lang, slug, title, body, date, draft };
+      return { lang, slug, title, body, date, draft, ...doc };
     });
   }
   return page;

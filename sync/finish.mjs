@@ -1,5 +1,6 @@
 import { copyFile, readFile, writeFile, cp, mkdir, readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
+import { bundleDocuments } from './bundle.mjs';
 import { build } from 'esbuild';
 const env = process.env;
 const clone = !!env.STUDIO_PASSWORD && env.VERCEL_ENV === 'production';
@@ -15,6 +16,7 @@ if (clone) {
 }
 if (!id || !/^[a-z0-9]+$/i.test(id)) throw Error('Invalid public store');
 const url = 'https://' + id.toLowerCase() + '.public.blob.vercel-storage.com/portfolio.json';
+await bundleDocuments('dist');
 await copyFile('sync/native.js', 'dist/native.js');
 await copyFile('sync/live.css', 'dist/live.css');
 await copyFile('sync/live.js', 'dist/live.js');
@@ -33,10 +35,13 @@ for (const item of await readdir('dist', { recursive: true })) {
       /<div class="setup-command">[\s\S]*?<\/div>/,
       '<a href="/designer/" class="button primary">Studio ↗</a>',
     );
+  if (/^dist\/[^/]+\/(blog|portfolio)\/index.html$/.test(file))
+    html = html.replace('</head>', '<link rel="stylesheet" href="/reader.css"></head>');
   await writeFile(file, html);
 }
 if (clone) {
   const dir = 'dist/designer/';
+  await bundleDocuments(dir, true);
   await copyFile('sync/native.js', dir + 'native.js');
   await copyFile('sync/reader.js', dir + 'reader.js');
   await copyFile('one-click/login.js', dir + 'login.js');

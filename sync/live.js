@@ -7,7 +7,12 @@ try {
   if (res.ok) {
     const data = normalize(await res.json());
     const view = lang === data.lang ? data : data.translations?.[lang];
-    if (view?.jobs) applyPage(document, view, data.posts, location.pathname);
+    if (view?.jobs) {
+      const detail =
+        document.querySelector('.prose') || /[?&](post|project)=/.test(location.search);
+      const rich = detail ? await import('./rich.js') : null;
+      applyPage(document, view, data.posts, location.pathname, false, null, rich);
+    }
   }
 } catch {
   /* The generated site stays usable if the store is unreachable. */

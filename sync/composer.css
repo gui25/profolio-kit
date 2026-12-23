@@ -1,0 +1,830 @@
+#composer {
+  --hot: #cc4b18;
+  --line: #dedfe1;
+  --soft: #f6f6f5;
+  --strip: #f6f6f5;
+  --hover: #f3f3f3;
+  --text: #1c1d21;
+  --muted: #353637;
+  --mono: ui-monospace, monospace;
+  width: min(910px, 97vw);
+  height: min(94dvh, 1060px);
+  max-height: 100dvh;
+  max-width: 100vw;
+  padding: 0;
+  margin: auto;
+  border-radius: 18px;
+  overflow: hidden;
+  flex-direction: column;
+  background: white;
+  color: var(--text);
+  font:
+    16px/1.58 Inter,
+    system-ui,
+    sans-serif;
+}
+#composer[open] {
+  display: flex;
+}
+#composer [hidden] {
+  display: none !important;
+}
+#composer button {
+  margin: 0;
+  width: auto;
+  min-height: 40px;
+  min-width: 38px;
+  padding: 5px 11px;
+  border: 1px solid transparent;
+  font-size: 14px;
+}
+#composer button:not(.main):hover,
+#composer .chosen {
+  background: #f1f1f0;
+}
+#composer .doc-top,
+#composer .doc-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid #e8e8e9;
+  padding: 9px 22px;
+  flex: none;
+}
+#composer .doc-tools {
+  padding-block: 4px;
+  gap: 0;
+}
+#composer .doc-top strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 580;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#composer .doc-top .main {
+  padding-inline: 17px;
+}
+#composer .doc-tools button {
+  font-size: 19px;
+  line-height: 1;
+  padding: 0;
+}
+#composer .doc-tools .doc-bold {
+  font-weight: 750;
+  font-size: 17px;
+}
+#composer .doc-italic {
+  font:
+    italic 700 20px Georgia,
+    serif;
+}
+#composer .doc-undo {
+  margin-left: 8px;
+}
+#composer .doc-status {
+  margin-left: auto;
+  font-size: 12px;
+  color: #666;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#composer .doc-status[data-error],
+#composer .doc-warn:not(:empty) {
+  color: #a52f14;
+  white-space: normal;
+}
+#composer .doc-warn:not(:empty) {
+  padding: 8px 14px;
+  background: #fff2eb;
+  font-size: 13px;
+}
+#composer .doc-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  min-height: 0;
+  scroll-padding-block: 28px 100px;
+}
+#composer .doc-page {
+  max-width: 840px;
+  margin: 0 auto;
+  padding: clamp(32px, 5vw, 64px) 68px 30vh 90px;
+}
+#composer textarea.doc-title {
+  width: 100%;
+  padding: 0;
+  margin: 0 0 24px;
+  background: none;
+  border: 0;
+  font:
+    700 clamp(30px, 4vw, 46px) / 1.14 Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.043em;
+  resize: none;
+  min-height: 0;
+  overflow: hidden;
+  outline: none;
+}
+#composer .blocks {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  line-height: 1.68;
+  letter-spacing: -0.01em;
+}
+#composer .blocks :is(p, li) {
+  font: inherit;
+  color: inherit;
+}
+#composer .doc-block {
+  position: relative;
+  padding: 5px 0;
+  min-height: 38px;
+}
+#composer .doc-block:has(h2, h3) {
+  margin-top: 17px;
+}
+#composer .doc-block.drop {
+  box-shadow: 0 -2px #e75f29;
+}
+#composer .doc-gutter {
+  position: absolute;
+  display: flex;
+  top: 2px;
+  inset-inline-start: -67px;
+  opacity: 0;
+  transition: opacity 0.14s;
+}
+#composer .doc-block:is(:focus-within, :hover) .doc-gutter {
+  opacity: 1;
+}
+#composer .doc-gutter button {
+  min-width: 30px;
+  min-height: 36px;
+  font: 20px/1 system-ui;
+  padding: 0;
+  color: #76777b;
+}
+#composer .doc-gutter button[draggable] {
+  cursor: grab;
+}
+#composer .doc-content {
+  min-width: 0;
+}
+#composer .doc-content :is(p, ul, ol, blockquote, table, .callout, .lab, h2, h3) {
+  margin: 0;
+}
+#composer .doc-content h2,
+#composer .doc-content h3 {
+  line-height: 1.25;
+  font-weight: 690;
+  letter-spacing: -0.035em;
+}
+#composer .doc-content h2 {
+  font-size: 1.55em;
+}
+#composer .doc-content h3 {
+  font-size: 1.25em;
+}
+#composer .doc-content li + li {
+  margin-top: 5px;
+}
+#composer .doc-content :is(ol, ul) {
+  padding-inline-start: 1.25em;
+}
+#composer .blocks li:has(> input) {
+  list-style: none;
+  position: relative;
+}
+#composer .blocks li > input {
+  min-height: 0;
+  padding: 0;
+  width: 17px;
+  height: 17px;
+  position: absolute;
+  inset-inline-start: -23px;
+  top: 6px;
+  margin: 0;
+  accent-color: #26262a;
+}
+#composer .blocks hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 16px 0;
+}
+#composer [contenteditable] {
+  white-space: pre-wrap;
+  outline: none;
+  min-height: 1.55em;
+  cursor: text;
+}
+#composer [contenteditable]:empty:before {
+  content: attr(data-placeholder);
+  color: #8a8a90;
+  pointer-events: none;
+}
+#composer .doc-content:is(.doc-code) {
+  padding: 10px 16px;
+  background: #f5f5f4;
+  border-radius: 9px;
+  direction: ltr;
+}
+#composer .doc-code :is(textarea, input) {
+  background: none;
+  padding: 5px 0;
+  margin: 0;
+  border: none;
+  outline: none;
+  font:
+    14px/1.6 ui-monospace,
+    monospace;
+  resize: none;
+}
+#composer .doc-code .doc-language {
+  color: #6d5a52;
+  font-size: 13px;
+}
+#composer .doc-content table {
+  overflow-x: auto;
+  display: block;
+  max-width: 100%;
+  border-collapse: collapse;
+}
+#composer .doc-content :is(th, td) {
+  min-width: 105px;
+  padding: 8px 12px;
+  border: 1px solid #d6d6d6;
+}
+#composer th {
+  background: #f7f7f7;
+  text-align: start;
+}
+#composer .doc-table-tools button,
+#composer .doc-append {
+  color: #69696e;
+  font-weight: 500;
+}
+#composer .doc-append {
+  margin-top: 16px;
+  font-size: 15px;
+}
+#composer .doc-content img {
+  max-width: 100%;
+  max-height: 55dvh;
+  object-fit: contain;
+}
+#composer .lab input {
+  margin: 0;
+  min-width: 84px;
+}
+#composer .lab label {
+  margin: 0;
+}
+#composer .doc-menu {
+  position: absolute;
+  width: min(300px, calc(100% - 14px));
+  overflow: auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow:
+    0 10px 35px #15161a24,
+    0 1px 3px #0001;
+  z-index: 5;
+  overscroll-behavior: contain;
+}
+#composer .doc-menu button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 7px;
+}
+#composer .doc-menu span {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e0e1e4;
+  background: white;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  letter-spacing: -0.5px;
+}
+#composer .doc-menu b {
+  font-size: 14px;
+  font-weight: 560;
+}
+#composer .doc-menu small {
+  display: block;
+  padding: 10px;
+}
+#composer.reading-doc .doc-page {
+  padding-inline: clamp(20px, 5vw, 55px);
+}
+#composer.reading-doc .blocks p {
+  margin: 1em 0;
+}
+#panel .edit-document {
+  width: 100%;
+  margin: 0 0 15px;
+  padding: 10px 14px;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #202124;
+  color: white;
+  border-radius: 10px;
+  font-size: 14px;
+}
+#edit-drawer #panel button.edit-document:not(.close) {
+  width: 100%;
+  margin: 0 0 15px;
+}
+#panel .edit-document:after {
+  content: '↗';
+  font-size: 18px;
+}
+#panel .edit-document:hover {
+  background: #36373a;
+}
+@media (hover: none), (max-width: 780px) {
+  #composer .doc-gutter {
+    opacity: 1;
+  }
+}
+@media (max-width: 780px) {
+  #composer {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top);
+  }
+  #composer .doc-top,
+  #composer .doc-tools {
+    padding: 6px 10px;
+    gap: 0;
+  }
+  #composer .doc-top {
+    padding-left: 16px;
+  }
+  #composer .doc-top .main {
+    padding-inline: 13px;
+  }
+  #composer .doc-top strong {
+    font-size: 13px;
+    letter-spacing: -0.2px;
+  }
+  #composer .doc-tools {
+    padding: 3px 8px;
+  }
+  #composer .doc-tools button {
+    min-width: 37px;
+    min-height: 41px;
+  }
+  #composer .doc-undo {
+    margin-left: 0;
+  }
+  #composer .doc-page {
+    padding: 30px 17px 45vh 55px;
+  }
+  #composer .doc-title {
+    margin-left: -34px !important;
+    width: calc(100% + 34px) !important;
+  }
+  #composer .doc-gutter {
+    inset-inline-start: -54px;
+    top: 0;
+  }
+  #composer .doc-gutter button {
+    min-width: 25px;
+    min-height: 39px;
+    font-size: 19px;
+  }
+  #composer .doc-status {
+    font-size: 11px;
+  }
+  #composer .blocks {
+    font-size: 16px;
+  }
+  #composer .doc-code :is(textarea, input) {
+    font-size: 16px;
+  }
+  #composer .doc-content .lab label {
+    padding: 12px;
+  }
+  #composer .doc-content .lab-canvas {
+    padding: 16px 10px;
+  }
+  #composer .doc-content [data-lab='motion'] .lab-canvas {
+    padding-inline: 0;
+  }
+  #composer .doc-content .callout {
+    padding: 12px;
+  }
+  #composer .doc-page:has([dir='rtl'].blocks) {
+    padding-right: 55px;
+    padding-left: 16px;
+  }
+  #composer .doc-page:has([dir='rtl'].blocks) .doc-title {
+    margin-left: 0 !important;
+  }
+}
+
+#composer .doc-tip {
+  margin-left: 22px;
+  font-size: 13px;
+  color: #666;
+}
+#composer .doc-content .lab input[type='range'] {
+  padding: 0;
+  min-height: 44px;
+  border: 0;
+}
+@media (max-width: 780px) {
+  #composer .doc-tip {
+    display: none;
+  }
+}
+#composer.reading-doc .doc-title {
+  margin-inline: 0 !important;
+  width: 100% !important;
+}
+#composer .doc-help {
+  font-size: 13px;
+  color: #67676d;
+  display: none;
+}
+#composer .doc-content li:has(input) p {
+  display: inline;
+}
+#composer .doc-tools .doc-code-shortcut {
+  font-size: 15px;
+  letter-spacing: -0.7px;
+}
+#composer .doc-menu .doc-interactive {
+  color: #823b16;
+  background: #fff1e8;
+}
+#composer.reading-doc li:has(> input) > p {
+  display: inline;
+}
+#composer.reading-doc .blocks li:has(> input) {
+  margin-bottom: 6px;
+}
+#composer .doc-content input[type='file'][hidden] {
+  display: none !important;
+}
+@media (max-width: 780px) {
+  #composer:not(.reading-doc) .doc-help {
+    display: block;
+    margin: -10px 0 23px -34px;
+  }
+  #composer .doc-tools .doc-code-shortcut {
+    min-width: 36px;
+  }
+}
+@media (max-width: 370px) {
+  #composer .doc-tools .doc-code-shortcut {
+    display: none;
+  }
+}
+/* Portfolio navigation and document lists share the drawer and sidebar. */
+[data-portfolio] body #tabs button:nth-child(n) {
+  order: 0;
+}
+.collection-caption,
+#edit-drawer .collection-name {
+  display: none;
+}
+#edit-drawer .collection-caption {
+  display: inline;
+  color: var(--muted);
+  font-size: 14px;
+}
+[data-portfolio] .collection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.collection-head h2 {
+  margin: 0;
+  font-size: 19px;
+}
+[data-portfolio] #panel .collection-head button {
+  font-size: 13px;
+  padding: 8px 12px;
+  min-height: 42px;
+}
+[data-portfolio] #panel .profile-part:first-of-type {
+  margin-top: 0;
+}
+[data-portfolio] #panel .profile-part > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+}
+[data-portfolio] #panel .profile-part > summary > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 9px;
+  background: #f3f3f5;
+}
+[data-portfolio] #panel .profile-part > summary b {
+  font-weight: 550;
+}
+#panel .job-item summary {
+  font-size: 14px;
+  padding: 12px 0;
+  cursor: pointer;
+}
+#panel .job-item + .job-item {
+  border-top: 1px solid var(--edge);
+}
+#panel .section-guide {
+  margin-bottom: 12px;
+}
+#panel .page-filter {
+  margin: 0 0 13px;
+  border: 1px solid #e9e9eb;
+  background: #f6f6f7;
+  border-radius: 10px;
+  padding: 12px;
+  min-height: 44px;
+}
+#panel .page-row,
+#panel .skill-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border-bottom: 1px solid #ececee;
+  padding-block: 6px;
+}
+#panel .page-row[hidden] {
+  display: none;
+}
+#panel .page-row:last-child,
+#panel .skill-row:last-child {
+  border-bottom: none;
+}
+#panel button.open-page,
+#panel button.skill-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  text-align: start;
+  gap: 12px;
+  padding: 10px 3px !important;
+  min-height: 50px;
+  border: 0;
+}
+#panel button.open-page:hover,
+#panel button.skill-name:hover {
+  background: #f6f6f7;
+}
+#panel .open-page img,
+#panel .page-sign {
+  width: 54px;
+  height: 50px;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: #f3f3f4;
+  flex-shrink: 0;
+  border-radius: 8px;
+}
+.open-page > span:last-child {
+  min-width: 0;
+}
+.open-page b,
+.open-page small {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.35;
+}
+.open-page b {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.25px;
+}
+.open-page small {
+  font-size: 12px;
+  font-weight: 430;
+  color: var(--muted);
+  margin-top: 6px;
+  -webkit-line-clamp: 1;
+}
+.open-page small.draft-label {
+  color: #9f450b;
+}
+#panel button.back-list {
+  margin: 0 0 12px !important;
+  padding-inline: 0;
+  color: #484952;
+}
+#panel .remove-page {
+  color: #a82119;
+}
+#panel .skill-name svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+#panel .skill-name span {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.35;
+}
+#panel button.icon-action,
+#skill-picker button.icon-action {
+  padding: 0;
+  min-width: 38px;
+  min-height: 44px;
+  width: 38px;
+  display: grid;
+  place-items: center;
+  color: #585961;
+  border: 0;
+  background: none;
+  margin: 0;
+}
+#panel button.icon-action:hover,
+#skill-picker button.icon-action:hover {
+  background: #f2f2f3;
+}
+#panel button.icon-action[disabled] {
+  opacity: 0.24;
+}
+#panel .skill-row button.icon-action:last-child:hover {
+  color: #a82119;
+}
+#panel .page-row .icon-action svg {
+  width: 19px;
+}
+#skill-picker[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 20px;
+  max-height: 90dvh;
+  overflow: hidden;
+}
+#skill-picker .collection-head,
+#skill-picker h2 {
+  margin: 0;
+}
+#skill-picker .picked-skill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#skill-picker .picked-skill > span {
+  display: grid;
+  place-items: center;
+  background: #f3f3f4;
+  border-radius: 10px;
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+#skill-picker svg {
+  width: 24px;
+  height: 24px;
+}
+#skill-picker input {
+  margin: 0;
+  font-size: 16px;
+  min-height: 45px;
+}
+#skill-picker .symbol-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: 40dvh;
+  min-height: 68px;
+  padding: 4px;
+}
+#skill-picker .symbol-grid p {
+  grid-column: 1/-1;
+}
+#skill-picker .symbol-grid button {
+  padding: 9px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 70px;
+  min-width: 0;
+  margin: 0;
+  border-color: #efeff0;
+}
+#skill-picker .symbol-grid span {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+#skill-picker .symbol-grid [aria-pressed='true'] {
+  background: #fff3ed;
+  color: #913506;
+  border-color: #e57846;
+}
+#skill-picker .main {
+  margin: 0;
+  border: 0;
+}
+#skill-picker small {
+  color: var(--muted);
+}
+@media (min-width: 781px) {
+  [data-portfolio] body:not(.wide) main {
+    grid-template-columns: minmax(350px, 27vw) minmax(0, 1fr);
+  }
+  [data-portfolio] #tabs {
+    padding-inline: 7px;
+  }
+  [data-portfolio] #tabs button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 12px;
+    padding: 8px 3px;
+  }
+  [data-portfolio] #tabs button svg {
+    display: block;
+  }
+}
+@media (max-width: 780px) {
+  [data-portfolio] body.visual-mobile #tabs {
+    padding-inline: 6px;
+    gap: 0;
+  }
+  [data-portfolio] body.visual-mobile #tabs button {
+    font-size: clamp(11px, 3vw, 13px);
+    font-weight: 550;
+    min-width: 0;
+  }
+  [data-portfolio] body.visual-mobile #tabs button[aria-pressed='true'] {
+    background: #fff2e9;
+    color: #903506;
+  }
+  [data-portfolio] #edit-drawer #panel {
+    padding-top: 14px;
+  }
+  [data-portfolio] #edit-drawer #panel .skill-row button.icon-action {
+    min-width: 40px;
+  }
+  [data-portfolio] #edit-drawer .drawer-bar strong {
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-portfolio] #edit-drawer .collection-head {
+    margin-bottom: 10px;
+  }
+  [data-portfolio] #edit-drawer #panel .profile-part > summary {
+    min-height: 56px;
+  }
+  #skill-picker[open] {
+    padding: 12px 16px calc(18px + env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+}
+@media (max-width: 360px) {
+  #panel .open-page img,
+  #panel .page-sign {
+    width: 44px;
+    height: 44px;
+  }
+  #panel button.open-page {
+    gap: 9px;
+  }
+  #skill-picker .symbol-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
