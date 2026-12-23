@@ -12,8 +12,16 @@ import {
   withPreview,
   previewTypes,
 } from '../sync/rich.js';
-import { symbols, symbolFor, projectLink, articleLink } from '../sync/native.js';
+import {
+  symbols,
+  symbolFor,
+  projectLink,
+  articleLink,
+  pageSlug,
+  applyField,
+} from '../sync/native.js';
 import { normalize, publicContent, defaults } from './state.js';
+import { renderSite } from './render.js';
 import { normalize as oneClick } from '../one-click/designer/state.js';
 
 test('Studio preserves the public sources, including nested components, code and GFM tables', async () => {
@@ -234,4 +242,118 @@ test('Standalone Web Audio blocks preserve quoted labels independently of the ho
     { track3: 100 },
   ])
     assert.equal(readPreview(previewNode('web-audio', '', state)), null);
+});
+
+test('changing or clearing email leaves all other fields and language editions intact', () => {
+  const profile = {
+    ...defaults(),
+    contactTitle: 'Work together',
+    contactText: 'Send a message',
+    about: 'About',
+    jobs: [{ company: 'Example', title: 'Designer', description: 'First project' }],
+    webAudio: { title: 'Playlist' },
+  };
+  const pt = {
+    ...profile,
+    lang: 'pt-BR',
+    contactTitle: 'Vamos conversar?',
+    email: 'outra@example.org',
+  };
+  const original = normalize({ ...profile, translations: { 'pt-BR': pt } });
+  for (const email of ['first@example.org', 'person+other@example.com', '']) {
+    const changed = { ...original, email };
+    const html = renderSite(changed);
+    if (email) {
+      assert.ok(html.includes('<h2>Work together</h2><p>Send a message</p>'));
+      assert.ok(html.includes('mailto:' + email));
+    } else assert.ok(!html.includes('mailto:'));
+    for (const read of [normalize, oneClick, publicContent])
+      assert.deepEqual(read(changed), changed);
+  }
+});
+
+test('the email binding only changes the mail action, even on repeated edits', () => {
+  const setup = { hidden: false, dataset: {} };
+  const social = { href: 'https://social.example.org' };
+  const actions = {
+    children: [setup, social],
+    hasAttribute: () => true,
+    toggleAttribute(_, value) {
+      this.setup = value;
+    },
+    querySelector(selector) {
+      if (selector.includes('placeholder') || selector.includes('setup-command')) return setup;
+      return this.children.find((item) => item.href?.startsWith('mailto:'));
+    },
+    prepend(item) {
+      this.children.unshift(item);
+    },
+  };
+  const doc = {
+    querySelectorAll(selector) {
+      assert.ok(selector.includes('.contact-actions'));
+      return [actions];
+    },
+    createElement(tag) {
+      assert.equal(tag, 'a');
+      return {
+        dataset: {},
+        querySelector: () => null,
+        closest: () => null,
+        remove() {
+          actions.children.splice(actions.children.indexOf(this), 1);
+        },
+      };
+    },
+  };
+  for (const email of ['first@example.org', 'another@example.org', '', 'again@example.org', '']) {
+    applyField(doc, { email }, 'email');
+    assert.equal(setup.hidden, !!email);
+    assert.equal(actions.setup, !email);
+    assert.deepEqual(
+      actions.children
+        .filter((n) => n !== setup && n !== social)
+        .map((n) => [n.href, n.textContent]),
+      email ? [['mailto:' + email, email]] : [],
+    );
+    assert.deepEqual(actions.children.slice(-2), [setup, social]);
+  }
+});
+
+test('matching a last path segment cannot give an external project a local document', () => {
+  const origin = 'https://portfolio.example';
+  const url = origin + '/pt-BR/portfolio/studio/';
+  const slug = (item) => pageSlug(item, origin, 'pt-BR');
+  assert.equal(slug({ url }), 'studio');
+  assert.equal(slug({ url: '/pt-BR/portfolio/studio/' }), 'studio');
+  assert.equal(slug({ url, id: 'custom' }), undefined);
+  assert.equal(slug({ url, page: 'themes' }), 'themes');
+  for (const external of [
+    'https://another.example/pt-BR/portfolio/studio/',
+    url + '?preview=1',
+    url + '#other',
+    url.replace('pt-BR', 'en'),
+    url.replace('pt-BR', 'archive/pt-BR'),
+    'https://',
+  ]) {
+    assert.equal(slug({ url: external }), undefined);
+  }
+});
+
+test('source article overrides and stand-alone posts have independent route identities', () => {
+  const post = {
+    title: 'Original',
+    lang: 'en',
+    body: 'Content',
+    slug: 'demo',
+    date: '2026-11-03',
+    draft: false,
+  };
+  const page = { ...post, page: 'demo' };
+  const draft = { ...post, title: 'Draft', draft: true };
+  const data = { ...defaults(), posts: [page, draft] };
+  assert.notEqual(articleLink(page), articleLink(post));
+  assert.deepEqual(normalize(data).posts, [page, draft]);
+  assert.deepEqual(publicContent(data).posts, [page]);
+  for (const same of [page, post]) assert.throws(() => normalize({ ...data, posts: [same, same] }));
 });

@@ -449,7 +449,7 @@ function editPage(
   function emit(key) {
     let body;
     try {
-      body = joinBlocks(blocks);
+      body = key === title || key === description ? previous.body : joinBlocks(blocks);
     } catch {
       warn(t('Check this block.', 'Confira este bloco.'));
       return;
@@ -460,7 +460,7 @@ function editPage(
       );
     const current = {
       body,
-      mdx: true,
+      mdx: body === previous.body ? previous.mdx : true,
       title: title.textContent,
       description: description.textContent,
       media,

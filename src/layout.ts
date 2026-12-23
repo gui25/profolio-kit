@@ -284,13 +284,12 @@ export function setupCommand(locale: PageContext['locale']) {
 function contact(locale: PageContext['locale']) {
   const { copy: t } = locale;
   if (!showContact(locale.site)) return '';
-  const example = hasContact(locale.site) ? undefined : exampleGuide(locale.id);
   return `<section class="contact section" id="contact" aria-labelledby="contact-heading">
     <div class="wrap">
-     <h2 id="contact-heading">${esc(example?.title ?? t.conversation)}</h2>
-     <p>${esc(example?.invitation ?? t.invitation)}</p>
+     <h2 id="contact-heading">${esc(t.conversation)}</h2>
+     <p>${esc(t.invitation)}</p>
      ${
-       example
+       !hasContact(locale.site)
          ? `<div class="contact-actions" data-setup>${setupCommand(locale)}</div>`
          : contactLinks(locale)
      }

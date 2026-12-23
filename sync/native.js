@@ -3,7 +3,7 @@ export { skillIcon, symbolFor, symbols } from './skills.js';
 // Shared DOM bindings for the generated portfolio and its sandboxed editor preview.
 const all = (d, s) => Array.from(d.querySelectorAll(s));
 function write(el, value) {
-  if (el && value !== undefined && value !== null) el.textContent = value;
+  if (el && value != null && el.textContent !== value) el.textContent = value;
 }
 export function fromExample(doc, page) {
   const get = (s) => doc.querySelector(s)?.textContent.trim() || '';
@@ -34,15 +34,25 @@ export function fromExample(doc, page) {
   };
   return view;
 }
-export function pageSlug(project) {
-  return (
-    project.page || project.url.match(/\/[a-z]{2}(?:-[A-Z]{2})?\/portfolio\/([a-z0-9-]+)\/?$/)?.[1]
-  );
+// Only a site's own detail URL can identify a legacy card. Newer entries
+// keep their page identity separate from an optional external link.
+export function pageSlug(project, origin = globalThis.location?.origin, lang) {
+  if (project.page) return project.page;
+  if (project.id || !origin || !URL.canParse(project.url, origin)) return;
+  const url = new URL(project.url, origin);
+  if (url.origin !== new URL(origin).origin || url.search || url.hash) return;
+  const match = url.pathname.match(/^\/([a-z]{2}(?:-[A-Z]{2})?)\/portfolio\/([a-z0-9-]+)\/?$/);
+  if (match && (!lang || match[1] === lang)) return match[2];
+}
+function externalURL(value) {
+  if (!URL.canParse(value)) return;
+  const url = new URL(value);
+  if (url.protocol === 'https:' && !url.username && !url.password) return url;
 }
 export function projectLink(project, lang) {
   if (project.page) return '/' + lang + '/portfolio/' + project.page + '/';
   if (project.id && project.body?.trim()) return '/' + lang + '/portfolio/?project=' + project.id;
-  return project.url;
+  return externalURL(project.url)?.href || '';
 }
 export function articleLink(post) {
   return (
@@ -95,6 +105,103 @@ export function audioSlots(doc) {
   ];
 }
 
+// Keep editable text, actions and structural markup independent. Only the
+// mail control belongs to the email field, even when other links share its row.
+function applyEmail(doc, email) {
+  for (const actions of all(doc, '#contact .contact-actions, #reach .contact-actions')) {
+    const placeholder =
+      actions.querySelector('[data-studio-placeholder]') ||
+      (actions.hasAttribute('data-setup') &&
+        actions.querySelector('.setup-command, a[href^="/designer/"]'));
+    if (placeholder) {
+      placeholder.dataset.studioPlaceholder = '';
+      placeholder.hidden = !!email;
+      actions.toggleAttribute('data-setup', !email);
+    }
+    let mail = actions.querySelector('a[href^="mailto:"], a[data-contact-email]');
+    const pair = mail?.closest('.mail-pair');
+    const copy = pair?.querySelector('[data-copy]');
+    if (pair && !mail.dataset.label) {
+      const label = mail.getAttribute('aria-label');
+      const previous = mail.getAttribute('href')?.slice(7);
+      if (previous && label?.endsWith(previous))
+        mail.dataset.label = label.slice(0, -previous.length);
+    }
+    if (!email) {
+      if (pair) {
+        pair.hidden = true;
+        mail.dataset.contactEmail = '';
+        mail.removeAttribute('href');
+        mail.removeAttribute('aria-label');
+        write(mail.querySelector('bdi'), '');
+        if (copy) copy.dataset.copy = '';
+      } else mail?.remove();
+      continue;
+    }
+    if (!mail) {
+      mail = doc.createElement('a');
+      mail.className = 'button primary';
+      mail.dataset.contactEmail = '';
+      mail.dir = 'ltr';
+      actions.prepend(mail);
+    }
+    if (pair) {
+      pair.hidden = false;
+      if (copy) copy.dataset.copy = email;
+      if (mail.dataset.label) mail.setAttribute('aria-label', mail.dataset.label + email);
+    }
+    mail.href = 'mailto:' + email;
+    write(mail.querySelector('bdi') || mail, email);
+  }
+}
+
+const profileFields = {
+  name: '.hero-copy #name',
+  role: '.hero-copy .eyebrow > span',
+  bio: '.hero-copy .intro',
+  about: '#about .bio > p',
+  contactTitle: '#contact #contact-heading',
+  contactText: '#contact .wrap > p',
+};
+export function applyField(doc, page, key, preview = false) {
+  if (key === 'email') return applyEmail(doc, page.email);
+  const node = doc.querySelector(profileFields[key]);
+  if (node) {
+    const cursor = key === 'name' && node.querySelector('.cursor');
+    write(node, page[key]);
+    if (cursor && !node.contains(cursor)) node.append(cursor);
+    if (preview) node.dataset.edit = key;
+  }
+  if (key === 'name') {
+    write(doc.querySelector('footer .footer-inner > span'), '© ' + page.name);
+    const brand = doc.querySelector('header .brand');
+    if (brand) {
+      const label = brand.getAttribute('aria-label');
+      if (label?.includes(' · '))
+        brand.setAttribute('aria-label', page.name + label.slice(label.lastIndexOf(' · ')));
+    }
+  }
+  if ((key === 'name' || key === 'role') && doc.querySelector('.hero-copy #name'))
+    doc.title = page.name + ' — ' + page.role;
+  if (key === 'contactTitle') write(doc.querySelector('#reach-title'), page.contactTitle);
+  if (key === 'contactText') write(doc.querySelector('#reach .modal > p'), page.contactText);
+}
+
+export function applyJob(item, job, key) {
+  if (!job || !item) return;
+  const company = item.querySelector('.company');
+  if (!key || key === 'icon') {
+    company?.querySelector('.custom-icon')?.remove();
+    if (job.icon) company?.prepend(skillIcon(item.ownerDocument, job.company, job.icon));
+  }
+  if (!key || key === 'company') {
+    write(company?.querySelector('bdi'), job.company);
+    write(item.querySelector('.description summary .sr-only'), ' · ' + job.company);
+  }
+  if (!key || key === 'title') write(item.querySelector('.description > :is(h3,h4)'), job.title);
+  if (!key || key === 'description') write(item.querySelector('.description > p'), job.description);
+}
+
 export function applyPage(
   doc,
   page,
@@ -122,31 +229,8 @@ export function applyPage(
   doc.documentElement.style.setProperty('--accent', page.accent);
   if (doc.documentElement.dataset.theme !== 'light')
     doc.documentElement.style.setProperty('--hot', page.accent);
-  for (const [key, sel] of [
-    ['name', '#name'],
-    ['role', '.hero-copy .eyebrow span'],
-    ['bio', '.hero-copy .intro'],
-    ['about', '.bio p'],
-    ['contactTitle', '#contact-heading'],
-    ['contactText', '#contact .wrap > p'],
-  ]) {
-    const el = q(sel);
-    if (!el) continue;
-    if (key === 'name') {
-      const cursor = el.querySelector('.cursor');
-      write(el, page.name);
-      if (cursor) el.append(cursor);
-    } else write(el, page[key]);
-    if (preview) el.dataset.edit = key;
-  }
-  if (q('#name')) doc.title = page.name + ' — ' + page.role;
-  if (page.email && q('.contact-actions')) {
-    const mail = doc.createElement('a');
-    mail.className = 'button primary';
-    mail.href = 'mailto:' + page.email;
-    mail.textContent = page.email;
-    q('.contact-actions').replaceChildren(mail);
-  }
+  for (const key of Object.keys(profileFields)) applyField(doc, page, key, preview);
+  applyField(doc, page, 'email');
   const stack = q('.technologies');
   if (stack) {
     const items = all(stack, 'li');
@@ -164,16 +248,7 @@ export function applyPage(
     );
     stack.parentElement.hidden = !page.skills.length;
   }
-  all(doc, '.position').forEach((item, i) => {
-    const job = page.jobs?.[i];
-    if (!job) return;
-    const company = item.querySelector('.company');
-    company?.querySelector('.custom-icon')?.remove();
-    if (job.icon) company?.prepend(skillIcon(doc, job.company, job.icon));
-    write(item.querySelector('.company bdi'), job.company);
-    write(item.querySelector('.description :is(h3,h4)'), job.title);
-    write(item.querySelector('.description > p'), job.description);
-  });
+  all(doc, '.position').forEach((item, i) => applyJob(item, page.jobs?.[i]));
   const art = (node, p) => {
     if (!node) return;
     if (p.image) {
@@ -188,44 +263,82 @@ export function applyPage(
           if (child.nodeType === 3 && child.textContent.trim()) child.textContent = p.title;
     }
   };
+  const list = q('#portfolio .story-list') || (path === root + 'portfolio/' ? q('#results') : null);
+  const cards = list ? all(list, '.story') : [];
+  const site = origin || location.origin;
+  const projectPath = (p) => {
+    const slug = pageSlug(p, site, lang);
+    return slug ? root + 'portfolio/' + slug + '/' : null;
+  };
+  const cardFor = (p) => cards.find((c) => c.getAttribute('href') === projectPath(p));
+  const cover = (node, source, project) => {
+    const target = node.querySelector('.art');
+    if (!target) return;
+    const panel = source?.querySelector('.art')?.cloneNode(true) || doc.createElement('div');
+    if (!panel.classList.contains('art')) {
+      panel.className = 'art';
+      panel.setAttribute('aria-hidden', 'true');
+      const label = doc.createElement('span');
+      label.className = 'art-title';
+      label.dir = 'auto';
+      label.textContent = project.title || '';
+      panel.append(label);
+    }
+    art(panel, project);
+    target.replaceWith(panel);
+  };
   const feature = q('.hero-project');
   const first = page.projects[0];
   if (feature) {
     feature.hidden = !first && !page.image;
-    if (first) {
-      write(feature.querySelector('bdi'), first.title);
-      if (projectLink(first, lang)) feature.href = projectLink(first, lang);
-      else feature.removeAttribute('href');
-    }
-    art(feature.querySelector('.art'), { ...first, image: page.image || first?.image });
+    const caption = feature.querySelector(':scope > div:last-child:not(.art)');
+    if (caption) caption.hidden = !first;
+    write(feature.querySelector('bdi'), first?.title || '');
+    const target = first && projectLink(first, lang);
+    if (target) feature.href = target;
+    else feature.removeAttribute('href');
+    cover(feature, first && cardFor(first), { ...first, image: page.image || first?.image });
+    const img = feature.querySelector('.art img');
+    if (img) img.loading = 'eager';
   }
-  const list = q('#portfolio .story-list') || (path === root + 'portfolio/' ? q('#results') : null);
-  if (list) {
-    const cards = all(list, '.story');
-    if (cards.length)
-      list.replaceChildren(
-        ...page.projects.map((p, i) => {
-          const target = projectLink(p, lang);
-          const old = cards.find((c) => target.endsWith(c.getAttribute('href')));
-          const node = (old || cards[i % cards.length]).cloneNode(true);
-          if (!old) {
-            node.querySelector('.byline')?.remove();
-            node.querySelector('.story-tags')?.remove();
-            node.dataset.tags = '[]';
-          }
-          if (target) node.href = target;
-          else node.removeAttribute('href');
-          write(node.querySelector('h2,h3'), p.title);
-          write(node.querySelector('p'), p.description);
-          art(node.querySelector('.art'), p);
-          if (preview) node.dataset.project = String(i);
-          return node;
-        }),
-      );
+  if (cards.length) {
+    list.replaceChildren(
+      ...page.projects.map((p, i) => {
+        const target = projectLink(p, lang);
+        const old = cardFor(p);
+        const node = (old || cards[0]).cloneNode(true);
+        if (!old) {
+          node.querySelector('.byline')?.remove();
+          node.querySelector('.story-tags')?.remove();
+          node.dataset.tags = '[]';
+          cover(node, null, p);
+        } else art(node.querySelector('.art'), p);
+        if (target) node.href = target;
+        else node.removeAttribute('href');
+        write(node.querySelector('h2,h3'), p.title);
+        write(node.querySelector('p'), p.description);
+        if (preview) node.dataset.project = String(i);
+        return node;
+      }),
+    );
   }
   const entries = (posts || [])
     .filter((p) => p.lang === lang && !p.draft)
     .sort((a, b) => b.date.localeCompare(a.date));
+  function dateLabel(node, date) {
+    if (!node || node.dateTime === date || !Number.isFinite(Date.parse(date))) return;
+    node.dateTime = date;
+    write(
+      node,
+      new Intl.DateTimeFormat(lang, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+        calendar: 'gregory',
+      }).format(new Date(date)),
+    );
+  }
   const blog = q('#blog .story-list') || (path === root + 'blog/' ? q('#results') : null);
   if (blog)
     for (const entry of [...entries].reverse()) {
@@ -240,8 +353,7 @@ export function applyPage(
           card.append(doc.createElement(tag));
         blog.prepend(card);
       }
-      write(card.querySelector('time'), entry.date);
-      if (card.querySelector('time')) card.querySelector('time').dateTime = entry.date;
+      dateLabel(card.querySelector('time'), entry.date);
       write(card.querySelector('h2,h3'), entry.title);
       write(
         card.querySelector('p'),
@@ -250,15 +362,7 @@ export function applyPage(
     }
   const params = new URLSearchParams(location.search);
   const project =
-    path.startsWith(root + 'portfolio/') &&
-    page.projects.find((p) =>
-      p.page
-        ? path === root + 'portfolio/' + p.page + '/'
-        : p.url &&
-          URL.canParse(p.url, location.origin) &&
-          new URL(p.url, location.origin).pathname === path &&
-          !!q('#entry-title'),
-    );
+    path.startsWith(root + 'portfolio/') && page.projects.find((p) => projectPath(p) === path);
   const article = entries.find((p) => p.page && path === articleLink(p));
   const detail = project || article;
   const paintBody = (body, item) => {
@@ -273,18 +377,18 @@ export function applyPage(
     write(q('.deck'), detail.description);
     if (project) {
       art(q('.reading > .art'), project);
-      if (project.page && project.url && new URL(project.url).pathname !== path) {
+      const external = externalURL(project.url);
+      if (project.page && external && pageSlug({ url: project.url }, site, lang) !== project.page) {
         const link = doc.createElement('a');
         link.className = 'button secondary';
         link.href = project.url;
         link.rel = 'noopener noreferrer';
-        link.textContent = new URL(project.url).hostname + ' ↗';
+        link.textContent = external.hostname + ' ↗';
         q('.deck')?.after(link);
       }
     }
     if (article) {
-      write(q('.entry-top time'), article.date);
-      if (q('.entry-top time')) q('.entry-top time').dateTime = article.date;
+      dateLabel(q('.entry-top time'), article.date);
     }
     if (detail.blockPreviews) {
       for (const el of all(doc, '.reading > .workshop, .reading > #source, .reading > .ws-links'))
@@ -300,7 +404,7 @@ export function applyPage(
     const href = next.getAttribute('href');
     const sibling =
       entries.find((p) => articleLink(p) === href) ||
-      page.projects.find((p) => projectLink(p, lang).endsWith(href));
+      page.projects.find((p) => projectPath(p) === href);
     if (sibling) write(next.querySelector('bdi'), sibling.title);
   }
   const portfolio = path === root + 'portfolio/';
@@ -308,7 +412,7 @@ export function applyPage(
     ? previewPost
     : portfolio
       ? page.projects.find((p) => p.id && p.id === params.get('project'))
-      : entries.find((p) => p.slug === params.get('post'));
+      : entries.find((p) => !p.page && p.slug === params.get('post'));
   if (selected && (portfolio || path === root + 'blog/') && q('.listing')) {
     const pane = q('.listing');
     const back = doc.createElement('a');
@@ -327,7 +431,7 @@ export function applyPage(
       deck.textContent = selected.description;
       pane.append(deck);
     }
-    if (portfolio && selected.url) {
+    if (portfolio && externalURL(selected.url)) {
       const link = doc.createElement('a');
       link.href = selected.url;
       link.rel = 'noopener noreferrer';

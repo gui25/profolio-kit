@@ -135,6 +135,7 @@ export function Field({
     dir: (code ? 'ltr' : 'auto') as 'ltr' | 'auto',
     lang: language,
     required: !optional,
+    autoComplete: type === 'email' ? 'section-portfolio-contact email' : 'off',
     maxLength: max,
     onInput: (e: Event) => set((e.currentTarget as HTMLInputElement).value),
   };
