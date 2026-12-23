@@ -524,6 +524,10 @@ frame.onload = () => {
       .querySelector('[data-print]')
       ?.addEventListener('click', () => window.open(publicURL(), '_blank', 'noopener'));
   }
+  if (touchMode()) {
+    if (!document.body.classList.contains('wide')) enableVisualEditing(doc);
+    return;
+  }
   if (tab === 3) return;
   for (const e of doc.querySelectorAll('[data-edit]')) {
     const k = e.dataset.edit;
@@ -582,6 +586,20 @@ function input(parent, model, key) {
   };
 }
 function upload(parent, model) {
+  if (native) {
+    const current =
+      model.image ||
+      (model === currentPage()
+        ? currentPage().projects[0]?.image ||
+          templates.get(model.lang)?.querySelector('.hero-project img')?.src
+        : '');
+    if (current) {
+      const thumb = el('img', parent);
+      thumb.src = current;
+      thumb.alt = '';
+      thumb.className = 'current-image';
+    }
+  }
   const wrap = el('label', parent, t('Image · JPEG, PNG or WebP', 'Imagem · JPEG, PNG ou WebP'));
   const file = el('input', wrap);
   file.type = 'file';
@@ -860,10 +878,25 @@ function projects() {
   currentPage().projects.forEach((p, i) => {
     const groupBox = el('details', panel);
     groupBox.className = 'project-edit';
-    groupBox.open = i === 0;
+    groupBox.open = i === 0 && (!touchMode() || !p.title);
     const summary = el('summary', groupBox);
-    el('span', summary, String(i + 1).padStart(2, '0'));
+    if (native) {
+      const cover =
+        p.image ||
+        templates.get(currentPage().lang)?.querySelectorAll('#portfolio .story img')[i]?.src;
+      if (cover) {
+        const thumb = el('img', summary);
+        thumb.alt = '';
+        thumb.src = cover;
+        thumb.className = 'project-thumb';
+      }
+    } else el('span', summary, String(i + 1).padStart(2, '0'));
     const label = el('b', summary, p.title || t('Untitled project', 'Projeto sem título'));
+    if (native) {
+      const edit = el('span', summary);
+      edit.className = 'edit-label';
+      edit.innerHTML = lineIcon(penPath);
+    }
     const box = el('fieldset', groupBox);
     box.oninput = () =>
       (label.textContent = p.title || t('Untitled project', 'Projeto sem título'));
@@ -893,7 +926,12 @@ function projects() {
       });
     }
     for (const delta of [-1, 1]) {
-      const b = act(row, delta < 0 ? '↑' : '↓', () => move(i, i + delta), 'outline');
+      const b = act(
+        row,
+        delta < 0 ? t('Move up', 'Subir') : t('Move down', 'Descer'),
+        () => move(i, i + delta),
+        'outline',
+      );
       b.disabled = !currentPage().projects[i + delta];
       b.setAttribute(
         'aria-label',
@@ -1140,6 +1178,10 @@ if (native) {
 }
 tools.forEach((name, i) =>
   act($('tabs'), name, () => {
+    if (touchMode()) {
+      showFields(i);
+      return;
+    }
     const repaint = tab === 3 || i === 3;
     tab = i;
     draw();
@@ -1192,14 +1234,148 @@ switchView.id = 'view-mode';
 const eye =
   '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
 $('publish').before(switchView);
-function mode(wide) {
-  document.body.classList.toggle('wide', wide);
-  if (native && wide && narrow.matches) {
-    device = '390px';
-    anchor = tab === 2 ? 'portfolio' : tab === 0 ? 'experience' : 'home';
-    paint(true);
+const touchMode = () => native && narrow.matches;
+const editorDrawer = el('dialog', document.body);
+editorDrawer.id = 'edit-drawer';
+const drawerBar = el('div', editorDrawer);
+drawerBar.className = 'drawer-bar';
+const drawerTitle = el('strong', drawerBar);
+drawerTitle.id = 'drawer-title';
+editorDrawer.setAttribute('aria-labelledby', 'drawer-title');
+const historyTools = el('div', drawerBar);
+historyTools.className = 'history-actions';
+const done = act(drawerBar, t('Done', 'Concluir'), () => editorDrawer.close(), 'main');
+done.autofocus = true;
+const aside = document.querySelector('aside');
+const hint = el(
+  'span',
+  document.querySelector('.studio-header'),
+  t('Tap a pencil to edit', 'Toque no lápis para editar'),
+);
+hint.className = 'tap-hint';
+const navIcons = [
+  'M4 5h16v14H4z M4 10h16 M10 10v9',
+  'M3 11 12 3l9 8v10h-6v-7H9v7H3z',
+  'M3 6h7l2 2h9v12H3z',
+  'M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h4',
+];
+const penPath = 'M4 20l4-1L21 6l-3-3L5 16z M15 6l3 3';
+function lineIcon(path) {
+  return (
+    '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="' +
+    path +
+    '"/></svg>'
+  );
+}
+if (native) {
+  Array.from($('tabs').children).forEach((button, i) =>
+    button.insertAdjacentHTML('afterbegin', lineIcon(navIcons[i])),
+  );
+}
+function placeEditor() {
+  const phone = touchMode();
+  document.body.classList.toggle('visual-mobile', !!phone);
+  if (phone) {
+    editorDrawer.append(panel);
+    historyTools.append($('undo'), $('redo'));
+  } else {
+    if (editorDrawer.open) editorDrawer.close();
+    aside.append(panel);
+    $('files').before($('undo'), $('redo'));
   }
-  $('stage').inert = narrow.matches && !wide;
+}
+function showFields(index, section = '', item = 0) {
+  if (!touchMode()) return;
+  const previous = tab;
+  tab = index;
+  draw();
+  if (previous !== tab && (previous === 3 || tab === 3)) paint(true);
+  drawerTitle.textContent = tools[index];
+  if (!editorDrawer.open) editorDrawer.showModal();
+  panel.scrollTop = 0;
+  let target;
+  const groups = [...panel.querySelectorAll('details.project-edit')];
+  if (section === 'cover' || section === 'skills' || section === 'email') {
+    target = groups[{ cover: 0, skills: 1, email: 2 }[section]];
+  } else if (section === 'project' || section === 'job') target = groups[item];
+  else if (section === 'about') target = $('input-about')?.parentElement;
+  else if (section === 'contact') target = $('input-contactTitle')?.parentElement;
+  if (target) {
+    if (target.tagName === 'DETAILS') {
+      for (const group of groups) group.open = group === target;
+      if (target.parentElement === panel) {
+        for (const sibling of panel.children) if (sibling !== target) sibling.hidden = true;
+        drawerTitle.textContent =
+          target.querySelector('summary').textContent.trim() || tools[index];
+        target.classList.add('focused-item');
+      }
+    }
+    requestAnimationFrame(() => {
+      panel.scrollTop = target.offsetTop - 10;
+    });
+  }
+}
+editorDrawer.onclick = (e) => {
+  if (e.target === editorDrawer && e.clientY < editorDrawer.getBoundingClientRect().top)
+    editorDrawer.close();
+};
+editorDrawer.onclose = () => {
+  if (!touchMode()) return;
+  if (tab === 3) paint(true, true);
+  if (conflict) files.click();
+};
+function enableVisualEditing(doc) {
+  const css = el('style', doc.head);
+  css.textContent =
+    '.studio-target{position:relative;cursor:pointer}.studio-pencil{position:absolute!important;inset-inline-end:6px;top:6px;z-index:5;display:grid!important;place-items:center;background:#fff!important;color:#181819!important;border:1px solid #1112!important;box-shadow:0 2px 10px #0003;width:40px;height:40px;border-radius:50%;padding:0!important;line-height:1}.studio-pencil svg{width:19px;height:19px}.studio-target:focus-visible{outline:2px solid #ff743d}.hero-copy>.studio-pencil{top:18px}.hero-copy .eyebrow{padding-inline-end:42px}.hero-project>.studio-pencil{inset-inline-end:16px;top:16px}.studio-pencil:before{content:"";position:absolute;inset:-4px}';
+  function bind(selector, index, section, label) {
+    doc.querySelectorAll(selector).forEach((node, i) => {
+      node.classList.add('studio-target');
+      const pen = doc.createElement('span');
+      pen.className = 'studio-pencil';
+      pen.tabIndex = 0;
+      pen.setAttribute('role', 'button');
+      pen.setAttribute('aria-label', t('Edit ', 'Editar ') + label);
+      pen.innerHTML = lineIcon(penPath);
+      node.prepend(pen);
+      const edit = (e) => {
+        if (
+          e.target.closest('button,a,summary') &&
+          !e.target.closest('.studio-pencil') &&
+          node.tagName !== 'A'
+        )
+          return;
+        e.preventDefault();
+        e.stopPropagation();
+        showFields(index, section, i);
+      };
+      pen.onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          showFields(index, section, i);
+        }
+      };
+      node.addEventListener('click', edit, true);
+    });
+  }
+  bind('.hero-copy', 1, 'profile', t('introduction', 'apresentação'));
+  bind('.hero-project', 1, 'cover', t('featured image', 'imagem de destaque'));
+  bind('#portfolio .story', 2, 'project', t('project', 'projeto'));
+  bind('.position', 0, 'job', t('experience', 'experiência'));
+  bind('.bio', 0, 'about', t('about', 'sobre'));
+  bind('#contact .wrap', 0, 'contact', t('contact', 'contato'));
+  bind('#tech', 1, 'skills', t('skills', 'habilidades'));
+  bind('#blog', 3, 'blog', 'blog');
+}
+
+function mode(wide) {
+  placeEditor();
+  document.body.classList.toggle('wide', wide);
+  if (native && narrow.matches && frame.srcdoc) {
+    device = '390px';
+    paint(false, true);
+  }
+  $('stage').inert = !native && narrow.matches && !wide;
   document.querySelector('aside').inert = wide;
   full.textContent = wide ? t('← Edit', '← Editar') : t('Expand', 'Ampliar');
   switchView.innerHTML = wide ? t('← Edit', '← Editar') : eye + t('Preview', 'Prévia');
@@ -1557,7 +1733,15 @@ function scheduleCloud() {
   if (needsUpload && !conflict) cloudTimer = setTimeout(() => pushDraft(), 5000);
 }
 async function pullDraft(initial = false) {
-  if (sending || dirty || dialog.open || document.hidden || conflict) return;
+  if (
+    sending ||
+    dirty ||
+    dialog.open ||
+    document.hidden ||
+    conflict ||
+    (!initial && editorDrawer.open)
+  )
+    return;
   startTransfer();
   const id = rev;
   try {
@@ -1578,8 +1762,7 @@ async function pullDraft(initial = false) {
     cloudReady = true;
     published = fresh;
     if (!fresh) {
-      if (!needsUpload && !hasDraft)
-        status(t('Connected · New draft', 'Conectado · Novo rascunho'));
+      if (!needsUpload && !hasDraft) status(t('Connected · New draft', 'Novo rascunho'));
       if (hasDraft || needsUpload) {
         needsUpload = true;
         scheduleCloud();
