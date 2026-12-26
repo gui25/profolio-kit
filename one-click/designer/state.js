@@ -311,8 +311,14 @@ function profile(data, budget) {
       contactTitle: text(data.contactTitle, 180, 'contact title'),
       contactText: text(data.contactText, 800, 'contact text'),
       jobs: data.jobs.map((job) => {
-        record(job, ['title', 'company', 'description', 'icon']);
+        record(job, ['title', 'company', 'description', 'icon', 'source']);
+        assert(
+          job.source == null ||
+            (Number.isInteger(job.source) && job.source >= 0 && job.source < 36),
+          'Invalid experience source.',
+        );
         return {
+          ...(job.source !== undefined ? { source: job.source } : {}),
           ...(job.icon !== undefined ? { icon: image(job.icon) } : {}),
           company: text(job.company, 120, 'company'),
           title: text(job.title, 120, 'title'),

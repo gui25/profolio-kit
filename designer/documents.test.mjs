@@ -357,3 +357,19 @@ test('source article overrides and stand-alone posts have independent route iden
   assert.deepEqual(publicContent(data).posts, [page]);
   for (const same of [page, post]) assert.throws(() => normalize({ ...data, posts: [same, same] }));
 });
+
+test('experience order retains the original source, including new rows and older drafts', () => {
+  const job = { company: 'One', title: 'Developer', description: 'Design systems' };
+  const data = {
+    ...defaults(),
+    about: '',
+    contactTitle: 'Contact',
+    contactText: '',
+    jobs: [{ ...job, source: null }, { ...job, source: 2 }, job],
+  };
+  for (const read of [normalize, oneClick, publicContent]) {
+    assert.deepEqual(read(data).jobs, data.jobs);
+    for (const source of [-1, '1', 1.5, 36])
+      assert.throws(() => read({ ...data, jobs: [{ ...job, source }] }));
+  }
+});

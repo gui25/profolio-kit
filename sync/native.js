@@ -155,6 +155,36 @@ function applyEmail(doc, email) {
   }
 }
 
+// Keep the original CTA mounted so clearing an address or undoing a rename
+// restores the starter without rebuilding the page or losing the caret.
+function profileActions(doc, page) {
+  if (page.name === undefined) return;
+  const starter = doc.querySelector('.hero-copy .actions a[href^="/designer/"]');
+  if (!starter) return;
+  const custom = page.name.trim() !== 'Profolio Kit' || !!page.email;
+  const section = page.email ? 'contact' : page.projects?.length ? 'portfolio' : '';
+  const destination = section && doc.querySelector('header nav a[href="#' + section + '"]');
+  let action = starter.parentElement.querySelector('[data-profile-action]');
+  starter.hidden = custom;
+  if (custom && destination) {
+    if (!action) {
+      action = doc.createElement('a');
+      action.className = 'button primary';
+      action.dataset.profileAction = '';
+      starter.after(action);
+    }
+    action.href = '#' + section;
+    write(action, destination.textContent);
+  } else action?.remove();
+  const location = doc.querySelector('.hero-copy .location');
+  if (location) location.hidden = custom;
+  const credits = doc.querySelector('#about .credentials');
+  if (credits?.querySelector('h3[translate=no]')?.textContent === 'Profolio Kit')
+    credits.hidden = custom;
+  const setup = doc.querySelector('#contact .contact-actions a[href^="/designer/"]');
+  if (setup) setup.hidden = custom;
+}
+
 const profileFields = {
   name: '.hero-copy #name',
   role: '.hero-copy .eyebrow > span',
@@ -164,7 +194,11 @@ const profileFields = {
   contactText: '#contact .wrap > p',
 };
 export function applyField(doc, page, key, preview = false) {
-  if (key === 'email') return applyEmail(doc, page.email);
+  if (key === 'email') {
+    applyEmail(doc, page.email);
+    profileActions(doc, page);
+    return;
+  }
   const node = doc.querySelector(profileFields[key]);
   if (node) {
     const cursor = key === 'name' && node.querySelector('.cursor');
@@ -173,6 +207,7 @@ export function applyField(doc, page, key, preview = false) {
     if (preview) node.dataset.edit = key;
   }
   if (key === 'name') {
+    profileActions(doc, page);
     write(doc.querySelector('footer .footer-inner > span'), '© ' + page.name);
     const brand = doc.querySelector('header .brand');
     if (brand) {
@@ -187,8 +222,50 @@ export function applyField(doc, page, key, preview = false) {
   if (key === 'contactText') write(doc.querySelector('#reach .modal > p'), page.contactText);
 }
 
+// A row's optional "source" identifies its layout and original details, not its
+// current position. Older drafts are still in the order of their source page.
+function jobSource(job, index) {
+  return job.source === undefined ? index : job.source;
+}
+
+function matchesJob(item, job) {
+  return (
+    item.querySelector('.company bdi')?.textContent === job.company &&
+    item.querySelector('.description > :is(h3,h4)')?.textContent === job.title &&
+    item.querySelector('.description > p')?.textContent === job.description
+  );
+}
+
+function clearJobExtras(item, fresh = false) {
+  // Preserve real dated records when changing only a title or summary.
+  if (!fresh && !item.querySelector('.company .dates:not(:has(time))')) return;
+  item.querySelector('.company .dates')?.remove();
+  item.querySelector('.description details')?.remove();
+  if (item.hasAttribute('data-tags')) item.dataset.tags = '[]';
+}
+
+function renderJobs(doc, jobs) {
+  const timeline = doc.querySelector('#experience .timeline, .listing .timeline');
+  if (!timeline || !jobs) return;
+  const originals = all(timeline, '.position');
+  const home = !!timeline.closest('#experience');
+  if (!originals.length) return;
+  timeline.replaceChildren(
+    ...jobs.map((job, index) => {
+      const source = jobSource(job, index);
+      const original = source === null ? null : originals[source];
+      const item = (original || originals[0]).cloneNode(true);
+      if (!original || !matchesJob(item, job)) clearJobExtras(item, !original);
+      item.toggleAttribute('data-print-only', home && index >= 3);
+      applyJob(item, job);
+      return item;
+    }),
+  );
+}
+
 export function applyJob(item, job, key) {
   if (!job || !item) return;
+  if (key && key !== 'icon' && !matchesJob(item, job)) clearJobExtras(item);
   const company = item.querySelector('.company');
   if (!key || key === 'icon') {
     company?.querySelector('.custom-icon')?.remove();
@@ -248,7 +325,23 @@ export function applyPage(
     );
     stack.parentElement.hidden = !page.skills.length;
   }
-  all(doc, '.position').forEach((item, i) => applyJob(item, page.jobs?.[i]));
+  renderJobs(doc, page.jobs);
+  // Removing the final row must not leave dead links or template content.
+  for (const [id, rows] of [
+    ['experience', page.jobs],
+    ['portfolio', page.projects],
+  ]) {
+    if (!rows || rows.length) continue;
+    const section = doc.getElementById(id);
+    if (section) section.hidden = true;
+    for (const link of all(doc, 'nav a, .list-back')) {
+      const href = link.getAttribute('href');
+      if (href === '#' + id || href === root + '#' + id || href === root + id + '/') {
+        if (link.classList.contains('list-back')) link.href = root;
+        else link.hidden = true;
+      }
+    }
+  }
   const art = (node, p) => {
     if (!node) return;
     if (p.image) {
@@ -291,10 +384,13 @@ export function applyPage(
   const first = page.projects[0];
   if (feature) {
     feature.hidden = !first && !page.image;
+    feature.closest('.hero-inner')?.classList.toggle('no-player', feature.hidden);
     const caption = feature.querySelector(':scope > div:last-child:not(.art)');
     if (caption) caption.hidden = !first;
     write(feature.querySelector('bdi'), first?.title || '');
     const target = first && projectLink(first, lang);
+    const action = caption?.querySelector(':scope > span:last-child');
+    if (action) action.hidden = !target;
     if (target) feature.href = target;
     else feature.removeAttribute('href');
     cover(feature, first && cardFor(first), { ...first, image: page.image || first?.image });
@@ -416,15 +512,26 @@ export function applyPage(
   if (selected && (portfolio || path === root + 'blog/') && q('.listing')) {
     const pane = q('.listing');
     const back = doc.createElement('a');
+    back.className = 'list-back';
     back.href = root + (portfolio ? 'portfolio/' : 'blog/');
-    back.textContent = '← ' + (portfolio ? page.labels.projects : 'Blog');
+    back.textContent =
+      '← ' + (q('#list-title')?.textContent || (portfolio ? page.labels.projects : 'Blog'));
     const title = doc.createElement('h1');
     title.id = 'list-title';
     title.textContent = selected.title;
     const body = doc.createElement('div');
     body.className = 'prose';
     paintBody(body, selected);
-    pane.replaceChildren(back, title);
+    const top = doc.createElement('div');
+    top.className = 'entry-top';
+    top.append(back);
+    if (!portfolio && selected.date) {
+      const time = doc.createElement('time');
+      time.className = 'byline';
+      dateLabel(time, selected.date);
+      top.append(time);
+    }
+    pane.replaceChildren(top, title);
     if (selected.description) {
       const deck = doc.createElement('p');
       deck.className = 'deck';
@@ -433,10 +540,17 @@ export function applyPage(
     }
     if (portfolio && externalURL(selected.url)) {
       const link = doc.createElement('a');
+      link.className = 'button secondary';
       link.href = selected.url;
       link.rel = 'noopener noreferrer';
       link.textContent = new URL(selected.url).hostname + ' ↗';
       pane.append(link);
+    }
+    if (portfolio && selected.image) {
+      const cover = doc.createElement('div');
+      cover.className = 'art';
+      art(cover, selected);
+      pane.append(cover);
     }
     pane.append(body);
     pane.classList.add('live-article');

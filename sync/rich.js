@@ -1,3 +1,4 @@
+export { mountFilter } from '../src/ui/filter.ts';
 import { mountPreview, previewNode, readPreview } from './previews.js';
 export {
   mountPreview,

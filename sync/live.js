@@ -17,4 +17,6 @@ try {
 } catch {
   /* The generated site stays usable if the store is unreachable. */
 }
-if (document.querySelector('#results')) import('./listing.js');
+// Query-based articles use the listing shell after its results have been
+// replaced. The theme and navigation controls still need to be mounted.
+if (document.querySelector('.listing')) import('./listing.js');

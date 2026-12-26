@@ -19,6 +19,19 @@ export function mountFilter(doc: Document, view?: Window) {
     const tags: string[] = JSON.parse(node.dataset.tags!);
     return { node, tags, words: normalize([node.textContent, ...tags].join(' ')) };
   });
+  if (!items.length) {
+    // No documents exist. A search reset cannot change this state.
+    controls.hidden = true;
+    empty.hidden = false;
+    get('button', empty).hidden = true;
+    return;
+  }
+  if (filter) {
+    const available = new Set(items.flatMap((item) => item.tags));
+    for (const option of Array.from(filter.options))
+      if (option.value && !available.has(option.value)) option.remove();
+    filter.hidden = !available.size;
+  }
   function sync() {
     const terms = normalize(query.value).trim().split(/\s+/);
     let shown = 0;
