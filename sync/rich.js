@@ -1,3 +1,4 @@
+import hljs from 'highlight.js/lib/common';
 export { mountFilter } from '../src/ui/filter.ts';
 import { mountPreview, previewNode, readPreview } from './previews.js';
 export {
@@ -13,6 +14,7 @@ export function withPreview(body, type, plain = false) {
   return [serialize(previewNode(type)), body].filter(Boolean).join('\n\n');
 }
 export function mountPreviews(doc, origin) {
+  mountComparisons(doc);
   for (const host of doc.querySelectorAll('[data-pending-preview]')) {
     const config = JSON.parse(host.dataset.pendingPreview);
     delete host.dataset.pendingPreview;
@@ -97,6 +99,231 @@ export function safeTarget(value, image = false) {
     ? /^\/(?:portfolio|covers|media)\/[a-z0-9-]+\.(?:webp|jpg|png|avif|svg)$/.test(value)
     : /^(?:mailto:|#|\/(?!\/)).+/i.test(value);
 }
+// Structured MDX blocks are plain data, never executable component props.
+// Keep attachments in Markdown image nodes so existing draft pruning still works.
+export const blockKinds = {
+  gallery: ['Gallery', 'Galeria', '▧', 'fotos photos slides imagens'],
+  video: ['Video', 'Vídeo', '▷', 'youtube vimeo mp4 player'],
+  demo: ['Project demo', 'Demo do projeto', '↗', 'demonstração projeto live link site'],
+  columns: ['Columns', 'Colunas', '◫', 'layout side lado'],
+  compare: ['Before and after', 'Antes e depois', '◧', 'comparison comparação slider'],
+  timeline: ['Timeline', 'Linha do tempo', '⋮', 'cronologia etapas história roadmap'],
+  figma: ['Figma', 'Figma', 'F', 'design protótipo prototype'],
+  github: ['GitHub', 'GitHub', 'GH', 'repositório repository repo'],
+  toc: ['Table of contents', 'Sumário automático', '☰', 'indice index sumário contents'],
+  metrics: ['Metrics', 'Métricas', '%', 'estatísticas números indicadores stats'],
+  accordion: ['Accordion', 'Acordeão', '⌄', 'perguntas faq detalhes pergunta'],
+};
+
+export function blockUrl(kind, value) {
+  if (!safeTarget(value) || value.length > 2048 || !/^https:\/\//i.test(value)) return false;
+  const url = new URL(value);
+  if (kind === 'figma' || kind === 'github') {
+    const base = kind === 'figma' ? 'figma.com' : 'github.com';
+    return [base, 'www.' + base].includes(url.hostname) && !url.port && url.pathname !== '/';
+  }
+  return true;
+}
+
+function validBlock(kind, title, rows) {
+  if (
+    !Object.hasOwn(blockKinds, kind) ||
+    typeof title !== 'string' ||
+    title.length > 120 ||
+    !Array.isArray(rows) ||
+    rows.length > 12
+  )
+    return false;
+  if (kind === 'toc') return rows.length === 0;
+  if (!rows.length) return false;
+  if (kind === 'compare' && rows.length !== 2) return false;
+  if (kind === 'columns' && (rows.length < 2 || rows.length > 3)) return false;
+  const link = ['video', 'demo', 'github', 'figma'].includes(kind);
+  if (link && rows.length !== 1) return false;
+  return rows.every((pair) => {
+    if (
+      !Array.isArray(pair) ||
+      pair.length !== 2 ||
+      !pair.every((s) => typeof s === 'string' && s.length <= 2048)
+    )
+      return false;
+    const [label, value] = pair;
+    if (label.length > 160 || !value.trim()) return false;
+    if (link) return blockUrl(kind, value);
+    if (['gallery', 'compare'].includes(kind))
+      return /^\/media\/studio-[a-f0-9-]{36}\.webp$/.test(value);
+    return !!label.trim();
+  });
+}
+
+export function portfolioNode(kind, title, rows) {
+  if (!validBlock(kind, title, rows)) throw new TypeError('Invalid portfolio block');
+  const images = kind === 'gallery' || kind === 'compare';
+  const settings = encodeURIComponent(
+    JSON.stringify([title, images ? rows.map(([alt]) => alt) : rows]),
+  );
+  return {
+    type: 'mdxJsxFlowElement',
+    name: 'PortfolioBlock',
+    attributes: [
+      { type: 'mdxJsxAttribute', name: 'kind', value: kind },
+      { type: 'mdxJsxAttribute', name: 'data', value: settings },
+    ],
+    children: images
+      ? rows.map(([, url]) => ({ type: 'paragraph', children: [{ type: 'image', url, alt: '' }] }))
+      : [],
+  };
+}
+export function readPortfolio(node) {
+  if (
+    node.type !== 'mdxJsxFlowElement' ||
+    node.name !== 'PortfolioBlock' ||
+    node.attributes.length !== 2
+  )
+    return null;
+  const values = Object.create(null);
+  for (const attr of node.attributes) {
+    if (
+      attr.type !== 'mdxJsxAttribute' ||
+      typeof attr.value !== 'string' ||
+      !['kind', 'data'].includes(attr.name) ||
+      attr.name in values
+    )
+      return null;
+    values[attr.name] = attr.value;
+  }
+  try {
+    const { kind, data } = values;
+    if (data.length > 240000) return null;
+    const pair = JSON.parse(decodeURIComponent(data));
+    if (!Array.isArray(pair) || pair.length !== 2) return null;
+    let [title, rows] = pair;
+    if (kind === 'gallery' || kind === 'compare') {
+      if (rows.length !== node.children.length) return null;
+      rows = rows.map((label, i) => {
+        const p = node.children[i],
+          im = p.children[0];
+        if (p.type !== 'paragraph' || p.children.length !== 1 || im.type !== 'image') return null;
+        return [label, im.url];
+      });
+    } else if (node.children.length) return null;
+    return validBlock(kind, title, rows) ? { kind, title, rows } : null;
+  } catch {
+    return null;
+  }
+}
+
+function part(parent, tag, text) {
+  const el = parent.ownerDocument.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  parent.append(el);
+  return el;
+}
+
+export function updateContents(paper) {
+  const menus = paper.querySelectorAll('.story-block[data-kind=toc]');
+  if (!menus.length) return;
+  const pt = paper.ownerDocument.documentElement.lang.startsWith('pt');
+  const headings = Array.from(
+    paper.querySelectorAll(
+      ':scope > :is(h2,h3,h4),:scope > .doc-block > .doc-content > :is(h2,h3,h4)',
+    ),
+  ).filter((h) => h.textContent.trim());
+  for (const menu of menus) {
+    const list = menu.querySelector('nav');
+    list.replaceChildren();
+    if (!headings.length)
+      part(
+        list,
+        'small',
+        pt
+          ? 'Adicione títulos ao texto para montar o sumário.'
+          : 'Add headings to build the table of contents.',
+      );
+    headings.forEach((heading, i) => {
+      heading.id = 'story-heading-' + (i + 1);
+      const link = part(list, 'a', heading.textContent);
+      link.href = '#' + heading.id;
+      link.dataset.depth = heading.localName;
+    });
+  }
+}
+
+function renderPortfolio(host, config, env) {
+  const { kind, title, rows } = config;
+  host.className = 'story-block';
+  host.dataset.kind = kind;
+  const pt = host.ownerDocument.documentElement.lang.startsWith('pt');
+  const name = title || blockKinds[kind][pt ? 1 : 0];
+  if (title || kind === 'toc') part(host, 'strong', name);
+  const grid = part(host, kind === 'toc' ? 'nav' : 'div');
+  grid.className = 'story-items';
+  if (kind === 'toc') {
+    grid.setAttribute('aria-label', name);
+    return host;
+  }
+  if (kind === 'gallery' || kind === 'compare') {
+    rows.forEach(([alt, url], i) => {
+      const figure = part(grid, 'figure');
+      renderNode(figure, { type: 'image', url, alt }, env);
+      const label =
+        alt || (kind === 'compare' ? (pt ? ['Antes', 'Depois'] : ['Before', 'After'])[i] : '');
+      if (label) part(figure, 'figcaption', label);
+    });
+    if (kind === 'compare') {
+      const slider = part(host, 'input');
+      slider.type = 'range';
+      slider.min = '0';
+      slider.max = '100';
+      slider.value = '50';
+      slider.setAttribute(
+        'aria-label',
+        pt ? 'Comparar antes e depois' : 'Compare before and after',
+      );
+    }
+  } else if (['video', 'demo', 'figma', 'github'].includes(kind)) {
+    const href = rows[0][1];
+    const url = new URL(href);
+    const link = part(grid, 'a');
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const label = part(link, 'span');
+    part(label, 'b', rows[0][0] || blockKinds[kind][pt ? 1 : 0]);
+    part(label, 'small', url.hostname + url.pathname);
+    part(link, 'span', '↗').setAttribute('aria-hidden', 'true');
+    if (
+      kind === 'video' &&
+      /\.(mp4|webm|ogv)$/i.test(url.pathname) &&
+      !host.ownerDocument.documentElement.hasAttribute('data-editing')
+    ) {
+      const play = part(grid, 'button', pt ? 'Reproduzir vídeo' : 'Play video');
+      play.type = 'button';
+      play.onclick = () => {
+        const video = part(grid, 'video');
+        video.controls = true;
+        video.playsInline = true;
+        video.src = href;
+        play.replaceWith(video);
+        video.play().catch(() => video.focus());
+      };
+    }
+  } else
+    for (const [label, value] of rows) {
+      const item = part(grid, kind === 'accordion' ? 'details' : 'div');
+      part(item, kind === 'accordion' ? 'summary' : 'b', label);
+      part(item, 'span', value);
+    }
+  mountComparisons(host);
+  return host;
+}
+
+function mountComparisons(scope) {
+  for (const slider of scope.querySelectorAll('.story-block[data-kind=compare] > input')) {
+    slider.oninput = () => slider.parentElement.style.setProperty('--reveal', slider.value + '%');
+  }
+}
+
 const names = {
   paragraph: 'p',
   strong: 'strong',
@@ -127,6 +354,8 @@ export function renderNode(parent, node, env = {}) {
   if (node.type === 'heading') tag = 'h' + Math.max(2, Math.min(6, node.depth));
   if (node.type === 'list') tag = node.ordered ? 'ol' : 'ul';
   if (node.type === 'tableCell' && env.heading) tag = 'th';
+  const block = readPortfolio(node);
+  if (block) return renderPortfolio(add('section'), block, env);
   const config = readPreview(node);
   if (config) {
     const host = add('div');
@@ -163,7 +392,7 @@ export function renderNode(parent, node, env = {}) {
   }
   if (tag === 'pre') {
     const code = doc.createElement('code');
-    code.textContent = node.value;
+    highlight(code, node.value, node.lang);
     if (node.lang) code.dataset.language = node.lang;
     code.translate = false;
     el.dir = 'ltr';
@@ -199,10 +428,17 @@ export function renderNode(parent, node, env = {}) {
   return el;
 }
 
+export function highlight(code, value, language) {
+  code.textContent = value;
+  if (!language || value.length > 40000 || !hljs.getLanguage(language)) return;
+  // Only escaped token markup from the bundled highlighter is used.
+  code.innerHTML = hljs.highlight(value, { language, ignoreIllegals: true }).value;
+}
 export function renderBody(container, entry, origin = '') {
   container.replaceChildren();
   for (const { node, raw } of parse(entry.body, !entry.mdx))
     renderNode(container, node, { raw, origin, media: entry.media });
+  updateContents(container);
   mountLabs(container);
   const doc = container.ownerDocument;
   const pt = doc.documentElement.lang.startsWith('pt');

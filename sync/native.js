@@ -1,4 +1,5 @@
-import { skillIcon } from './skills.js';
+import { skillIcon, palettes, contrast } from './skills.js';
+export { palettes } from './skills.js';
 export { skillIcon, symbolFor, symbols } from './skills.js';
 // Shared DOM bindings for the generated portfolio and its sandboxed editor preview.
 const all = (d, s) => Array.from(d.querySelectorAll(s));
@@ -162,7 +163,13 @@ function profileActions(doc, page) {
   const starter = doc.querySelector('.hero-copy .actions a[href^="/designer/"]');
   if (!starter) return;
   const custom = page.name.trim() !== 'Profolio Kit' || !!page.email;
-  const section = page.email ? 'contact' : page.projects?.length ? 'portfolio' : '';
+  const visible = (id) => !page.sections?.some((item) => item.id === id && item.hidden);
+  const section =
+    page.email && visible('contact')
+      ? 'contact'
+      : page.projects?.length && visible('portfolio')
+        ? 'portfolio'
+        : '';
   const destination = section && doc.querySelector('header nav a[href="#' + section + '"]');
   let action = starter.parentElement.querySelector('[data-profile-action]');
   starter.hidden = custom;
@@ -279,6 +286,246 @@ export function applyJob(item, job, key) {
   if (!key || key === 'description') write(item.querySelector('.description > p'), job.description);
 }
 
+const typefaces = {
+  inter: 'Inter, Arial, sans-serif',
+  serif: 'Georgia, Cambria, "Times New Roman", serif',
+  system: 'system-ui, sans-serif',
+  mono: '"DM Mono", ui-monospace, monospace',
+};
+export function defaultAppearance(accent = palettes[0].dark.accent) {
+  function mode(name) {
+    const { bg, text } = palettes[0][name];
+    return {
+      bg,
+      text,
+      accent: accent.toLowerCase() === palettes[0].dark.accent ? palettes[0][name].accent : accent,
+      heading: 'inter',
+      body: 'inter',
+      scale: 100,
+      space: 100,
+      radius: 9,
+      border: 1,
+      shadow: 2,
+    };
+  }
+  return { initial: 'dark', dark: mode('dark'), light: mode('light') };
+}
+
+function blend(a, b, k) {
+  return (
+    '#' +
+    [1, 3, 5]
+      .map((i) => {
+        const x = parseInt(a.slice(i, i + 2), 16);
+        const y = parseInt(b.slice(i, i + 2), 16);
+        return Math.round(x + (y - x) * k)
+          .toString(16)
+          .padStart(2, '0');
+      })
+      .join('')
+  );
+}
+
+// Adapt text against all surfaces in the same mode. User-selected brand colors
+// stay untouched for decoration and can be recovered after a background edit.
+export function appearanceColors(spec, mode) {
+  const { bg, accent } = spec;
+  const ink = contrast('#ffffff', bg, mode) > contrast('#000000', bg, mode) ? '#ffffff' : '#000000';
+  const ratio = (color, background) => contrast(color, background, mode);
+  const surface = (weight) => {
+    const candidate = blend(bg, ink, weight);
+    return ratio(ink, candidate) >= 4.5 ? candidate : bg;
+  };
+  const panel = surface(0.055),
+    strip = surface(0.025),
+    subtle = surface(0.042);
+  const score = (color) =>
+    Math.min(...[bg, panel, strip, subtle].map((surface) => ratio(color, surface)));
+  function legible(color) {
+    if (score(color) >= 4.5) return color;
+    for (let i = 1; i < 32; i++) {
+      const candidate = blend(color, ink, i / 32);
+      if (score(candidate) >= 4.5) return candidate;
+    }
+    return ink;
+  }
+  const text = legible(spec.text);
+  const hot = legible(accent);
+  const colors = {
+    bg,
+    text,
+    panel,
+    strip,
+    subtle,
+    accent,
+    hot,
+    muted: legible(blend(bg, text, 0.75)),
+    dim: legible(blend(bg, text, 0.64)),
+    line: blend(bg, text, 0.14),
+    outline: blend(bg, text, 0.24),
+    'head-bg': bg + 'f2',
+    soft: hot + '1a',
+    hover: text + '12',
+    grid: hot + '13',
+    selection: hot,
+    'on-selection': bg,
+    glow: accent + '22',
+  };
+  return {
+    colors,
+    ratio: Math.min(score(text), score(hot)),
+    adjusted: text !== spec.text || hot !== accent,
+  };
+}
+
+export function appearanceStyle(spec, mode) {
+  const { colors } = appearanceColors(spec, mode);
+  const vars = Object.entries(colors)
+    .map(([key, value]) => '--' + key + ':' + value)
+    .join(';');
+  const depth = spec.shadow;
+  const shadow = depth
+    ? '0 ' +
+      depth * 5 +
+      'px ' +
+      depth * 14 +
+      'px -' +
+      depth * 4 +
+      'px rgb(0 0 0 / ' +
+      (mode === 'dark' ? 0.15 : 0.055) * depth +
+      ')'
+    : 'none';
+  return (
+    vars +
+    ';--radius:' +
+    spec.radius +
+    'px;--section-scale:' +
+    spec.space / 100 +
+    ';--page-border:' +
+    spec.border +
+    'px;--page-shadow:' +
+    shadow +
+    ';--page-heading:' +
+    typefaces[spec.heading] +
+    ';font-family:' +
+    typefaces[spec.body] +
+    ';font-size:' +
+    spec.scale +
+    '%'
+  );
+}
+function modeCSS(spec, mode) {
+  return ':root[data-theme="' + mode + '"]{' + appearanceStyle(spec, mode) + '}';
+}
+
+// The same two CSS rules are used by the public page, the preview and MDX
+// editor. Changing modes therefore works without a repaint or a network call.
+export function applyAppearance(doc, page) {
+  const root = doc.documentElement;
+  if (!root || !doc.head) return;
+  let style = doc.getElementById('portfolio-appearance');
+  if (!page.appearance) {
+    style?.remove();
+    root.removeAttribute('data-styled');
+    root.style.setProperty('--accent', page.accent);
+    if (root.dataset.theme === 'light') root.style.removeProperty('--hot');
+    else root.style.setProperty('--hot', page.accent);
+    return;
+  }
+  root.style.removeProperty('--accent');
+  root.style.removeProperty('--hot');
+  root.dataset.styled = '';
+  if (!style) {
+    style = doc.createElement('style');
+    style.id = 'portfolio-appearance';
+    doc.head.append(style);
+  }
+  write(style, modeCSS(page.appearance.dark, 'dark') + modeCSS(page.appearance.light, 'light'));
+  const mode = root.dataset.theme === 'light' ? 'light' : 'dark';
+  doc.querySelector('meta[name="theme-color"]')?.setAttribute('content', page.appearance[mode].bg);
+}
+
+function initialMode(doc, appearance) {
+  let mode = appearance.initial;
+  try {
+    const stored = localStorage.getItem(
+      'profolio:' + (doc.documentElement.dataset.root || '/') + 'theme',
+    );
+    if (stored === 'dark' || stored === 'light') mode = stored;
+  } catch {}
+  doc.documentElement.dataset.theme = mode;
+  const button = doc.querySelector('.theme-button');
+  if (button)
+    button.setAttribute(
+      'aria-label',
+      mode === 'light' ? button.dataset.dark : button.dataset.light,
+    );
+}
+
+function arrangeSections(doc, page) {
+  if (!page.sections) return;
+  const home = doc.querySelector('main > .hero');
+  let last = home;
+  const hidden = new Set();
+  for (const { id, title, body, hidden: hide } of page.sections) {
+    if (hide) hidden.add(id);
+    if (!home) continue;
+    let section = doc.getElementById(id);
+    if (id.startsWith('text-')) {
+      if (hide) continue;
+      section = doc.createElement('section');
+      section.id = id;
+      section.className = 'section studio-text-section';
+      const wrap = doc.createElement('div');
+      wrap.className = 'wrap';
+      const heading = doc.createElement('h2');
+      heading.id = id + '-title';
+      heading.textContent = title;
+      const text = doc.createElement('p');
+      text.textContent = body;
+      for (const node of [heading, text]) node.dir = 'auto';
+      wrap.append(heading, text);
+      section.append(wrap);
+      section.setAttribute('aria-labelledby', heading.id);
+    }
+    if (!section) continue;
+    if (hide) {
+      section.hidden = true;
+      continue;
+    }
+    if (last.nextElementSibling !== section) last.after(section);
+    last = section;
+  }
+  for (const nav of all(doc, 'header nav, #navigation nav')) {
+    const links = all(nav, 'a');
+    let prev = links.find((link) => link.hash === '#home');
+    for (const { id, hidden } of page.sections) {
+      const link = links.find((link) => link.hash === '#' + id);
+      if (!link) continue;
+      if (hidden) link.hidden = true;
+      if (prev && prev.parentNode === link.parentNode && prev.nextElementSibling !== link)
+        prev.after(link);
+      prev = link;
+    }
+  }
+  if (hidden.has('portfolio')) {
+    const feature = doc.querySelector('.hero-project');
+    if (feature) feature.hidden = true;
+    doc.querySelector('.hero-inner')?.classList.add('no-player');
+  }
+  if (hidden.has('contact')) {
+    doc.querySelector('#reach')?.remove();
+    for (const link of all(doc, 'a[data-dialog="reach"]')) link.hidden = true;
+  }
+  if (home) {
+    const audio = doc.querySelector('main > .sample-demo');
+    const slot = audioSlots(doc).find(
+      (node) => (node.id || 'home') === (page.webAudio?.after || 'portfolio'),
+    );
+    if (audio && slot && slot.nextElementSibling !== audio) slot.after(audio);
+  }
+}
+
 export function applyPage(
   doc,
   page,
@@ -303,9 +550,8 @@ export function applyPage(
     }
   }
   const root = '/' + lang + '/';
-  doc.documentElement.style.setProperty('--accent', page.accent);
-  if (doc.documentElement.dataset.theme !== 'light')
-    doc.documentElement.style.setProperty('--hot', page.accent);
+  if (!preview && page.appearance) initialMode(doc, page.appearance);
+  applyAppearance(doc, page);
   for (const key of Object.keys(profileFields)) applyField(doc, page, key, preview);
   applyField(doc, page, 'email');
   const stack = q('.technologies');
@@ -556,4 +802,5 @@ export function applyPage(
     pane.classList.add('live-article');
     doc.title = selected.title + ' — ' + page.name;
   }
+  arrangeSections(doc, page);
 }

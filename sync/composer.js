@@ -1,5 +1,11 @@
 import {
   parse,
+  blockKinds,
+  blockUrl,
+  portfolioNode,
+  readPortfolio,
+  updateContents,
+  highlight,
   previewNode,
   readPreview,
   mountPreview,
@@ -223,7 +229,12 @@ export async function compose(options) {
       const link = e.target.closest('a');
       if (!link) return;
       e.preventDefault();
-      if (link.closest('.prose') && !root.classList.contains('reading-doc')) return;
+      if (
+        link.closest('.prose') &&
+        !root.classList.contains('reading-doc') &&
+        !link.closest('[data-kind=toc]')
+      )
+        return;
       if (link.hash && link.getAttribute('href')?.startsWith('#')) {
         doc.getElementById(link.hash.slice(1))?.scrollIntoView();
       } else if (link.matches('.section-link,.list-back,.brand,.live-article > a:first-child')) {
@@ -435,7 +446,13 @@ function editPage(
     ['MotionLab', '◉', t('Interactive motion', 'Animação interativa'), 'motion lab'],
     ['ButtonLab', 'Aa', t('Interactive button', 'Botão interativo'), 'button lab'],
     ['GridLab', '⊞', t('Interactive grid', 'Grade interativa'), 'grid lab'],
-    ['code', '</>', t('Code', 'Código'), 'code snippet'],
+    ['code', '</>', t('Code', 'Código'), 'code snippet syntax destaque highlight'],
+    ...Object.entries(blockKinds).map(([key, [en, pt, symbol, terms]]) => [
+      key,
+      symbol,
+      t(en, pt),
+      en + ' ' + pt + ' ' + terms,
+    ]),
     ['image', '▧', t('Image', 'Imagem'), 'foto upload photo'],
     ['bullet', '•', t('Bulleted list', 'Lista'), 'bullet marcadores'],
     ['ordered', '1.', t('Numbered list', 'Lista numerada'), 'number'],
@@ -457,6 +474,7 @@ function editPage(
     next.disabled = !redo.length;
   }
   function emit(key) {
+    if (key?.matches?.('h2,h3,h4')) updateContents(paper);
     let body;
     try {
       body = key === title || key === description ? previous.body : joinBlocks(blocks);
@@ -643,6 +661,9 @@ function editPage(
         });
       }
     } else if (actions) {
+      const info = readPortfolio(block.node);
+      if (info)
+        option(t('Edit block', 'Editar bloco'), '✎', () => editPortfolio(info.kind, null, block));
       if (readPreview(block.node))
         option(t('Edit preview', 'Editar prévia'), '◫', () => configure(block));
       if (
@@ -676,17 +697,24 @@ function editPage(
         const literal = slash?.textContent || '';
         const query = fold((search ? search.value : literal.slice(1)).trim());
         const rank = ([key, , label, terms]) =>
-          fold(label).startsWith(query)
-            ? 0
-            : fold(key + ' ' + terms)
-                  .split(' ')
-                  .some((word) => word.startsWith(query))
-              ? 1
-              : 2;
+          query && (fold(key) === query || fold(label) === query)
+            ? -1
+            : fold(label).startsWith(query)
+              ? 0
+              : fold(key + ' ' + terms)
+                    .split(' ')
+                    .some((word) => word.startsWith(query))
+                ? 1
+                : 2;
         for (const [key, icon, label, terms] of [...choices].sort((a, b) => rank(a) - rank(b))) {
           if (!fold(label + ' ' + key + ' ' + terms).includes(query)) continue;
           const button = option(label, icon, () => insert(block, key));
-          if (key.endsWith('Lab') || key === 'LivePreview' || key === 'WebAudio')
+          if (
+            key.endsWith('Lab') ||
+            Object.hasOwn(blockKinds, key) ||
+            key === 'LivePreview' ||
+            key === 'WebAudio'
+          )
             button.firstChild.className = 'doc-interactive';
         }
         if (!pop.querySelector('button') && search) {
@@ -828,7 +856,302 @@ function editPage(
     sheet.onclose = () => sheet.remove();
     sheet.showModal();
   }
+  function editPortfolio(kind, after, existing) {
+    const initial = existing && readPortfolio(existing.node);
+    const kindLabel = t(...blockKinds[kind]);
+    const sheet = el(doc.body, 'dialog', 'preview-settings story-settings');
+    sheet.setAttribute('aria-label', kindLabel);
+    sheet.dataset.kind = kind;
+    const heading = el(sheet, 'div', 'story-head');
+    el(heading, 'h2', '', kindLabel);
+    btn(heading, t('Close', 'Fechar'), () => sheet.close(), 'story-close', '×');
+    const panel = el(sheet, 'div', 'story-panel');
+    const images = kind === 'gallery' || kind === 'compare';
+    const link = ['video', 'figma', 'github', 'demo'].includes(kind);
+    const labels = {
+      columns: [t('Heading', 'Título'), t('Text', 'Texto')],
+      timeline: [t('Date or stage', 'Data ou etapa'), t('Event', 'Acontecimento')],
+      metrics: [t('Value', 'Valor'), t('Label', 'Indicador')],
+      accordion: [t('Question', 'Pergunta'), t('Answer', 'Resposta')],
+    };
+    const min = kind === 'toc' ? 0 : ['compare', 'columns'].includes(kind) ? 2 : 1;
+    const max = link
+      ? 1
+      : kind === 'toc'
+        ? 0
+        : kind === 'columns'
+          ? 3
+          : kind === 'compare'
+            ? 2
+            : 12;
+    const staged = {};
+    const field = (box, label, value, limit, multiline = false) => {
+      const input = el(el(box, 'label', '', label), multiline ? 'textarea' : 'input');
+      input.value = value;
+      input.autocomplete = 'off';
+      input.maxLength = limit;
+      if (multiline) input.rows = 3;
+      return input;
+    };
+    const label = field(
+      panel,
+      t('Section title (optional)', 'Título da seção (opcional)'),
+      initial?.title || '',
+      120,
+    );
+    label.placeholder = kindLabel;
+    if (link)
+      el(
+        panel,
+        'p',
+        'story-info',
+        kind === 'video'
+          ? t(
+              'Paste a video link. Direct MP4 and WebM videos play on demand on the published page.',
+              'Cole o link do vídeo. Arquivos MP4 e WebM têm reprodução sob demanda na página publicada.',
+            )
+          : t(
+              'The destination opens only when a visitor follows the link.',
+              'O destino só abre quando o visitante acessa o link.',
+            ),
+      );
+    if (kind === 'toc')
+      el(
+        panel,
+        'p',
+        'story-info',
+        t(
+          'Headings and subheadings update this list automatically.',
+          'Títulos e subtítulos do texto entram na lista automaticamente.',
+        ),
+      );
+    const list = el(panel, 'div', 'story-rows');
+    const more = btn(
+      panel,
+      t('Add item', 'Adicionar item'),
+      () => {
+        addRow();
+        list.lastElementChild.querySelector('input:not([type=file]),button.story-upload')?.focus();
+      },
+      'story-add',
+      t('+ Add item', '+ Adicionar item'),
+    );
+    const error = el(panel, 'p', 'story-error');
+    error.setAttribute('role', 'alert');
+    const footer = el(sheet, 'div', 'preview-footer');
+    btn(footer, t('Cancel', 'Cancelar'), () => sheet.close());
+    const confirm = btn(
+      footer,
+      existing ? t('Save', 'Salvar') : t('Insert', 'Inserir'),
+      save,
+      'confirm-preview',
+    );
+    function syncRows() {
+      more.hidden = list.children.length >= max;
+      for (const [i, row] of Array.from(list.children).entries()) {
+        const number = row.querySelector('.story-number');
+        if (number)
+          number.textContent =
+            kind === 'compare'
+              ? i
+                ? t('After', 'Depois')
+                : t('Before', 'Antes')
+              : String(i + 1).padStart(2, '0');
+        const del = row.querySelector('.story-delete');
+        if (del) del.disabled = list.children.length <= min;
+        const up = row.querySelector('.story-up');
+        if (up) up.disabled = i === 0;
+        const down = row.querySelector('.story-down');
+        if (down) down.disabled = i === list.children.length - 1;
+      }
+      confirm.disabled = !!list.querySelector('[aria-busy=true]');
+    }
+    function addRow([name, value] = ['', '']) {
+      const row = el(list, 'div', 'story-row');
+      if (!link) {
+        const bar = el(row, 'div', 'story-order');
+        el(bar, 'b', 'story-number');
+        for (const [before, caption] of [
+          [true, t('Move up', 'Mover para cima')],
+          [false, t('Move down', 'Mover para baixo')],
+        ]) {
+          btn(
+            bar,
+            caption,
+            () => {
+              const sibling = before ? row.previousElementSibling : row.nextElementSibling;
+              if (!sibling) return;
+              if (before) sibling.before(row);
+              else sibling.after(row);
+              syncRows();
+              row.scrollIntoView({ block: 'nearest' });
+            },
+            before ? 'story-up' : 'story-down',
+            before ? '↑' : '↓',
+          );
+        }
+        if (max > min)
+          btn(
+            bar,
+            t('Remove item', 'Remover item'),
+            () => {
+              row.remove();
+              syncRows();
+              more.focus();
+            },
+            'story-delete',
+            '×',
+          );
+      }
+      if (images) {
+        const upload = el(row, 'div', 'story-file');
+        const img = el(upload, 'img');
+        img.alt = '';
+        const file = el(upload, 'input');
+        file.type = 'file';
+        file.hidden = true;
+        file.accept = 'image/jpeg,image/png,image/webp';
+        const choose = btn(
+          upload,
+          t('Choose image', 'Escolher imagem'),
+          () => file.click(),
+          'story-upload',
+        );
+        const refresh = () => {
+          row.dataset.path = value;
+          img.hidden = !value;
+          if (value) img.src = staged[value] || media[value] || origin + value;
+          if (value) choose.textContent = choose.title = t('Replace image', 'Trocar imagem');
+          choose.setAttribute('aria-label', choose.title);
+        };
+        refresh();
+        file.onchange = async () => {
+          const selected = file.files[0];
+          if (!selected) return;
+          row.setAttribute('aria-busy', 'true');
+          choose.disabled = true;
+          error.textContent = '';
+          syncRows();
+          try {
+            const result = await readImage(new Blob([selected], { type: selected.type }));
+            if (!sheet.open || !row.isConnected) return;
+            if (value) delete staged[value];
+            value = '/media/studio-' + crypto.randomUUID() + '.webp';
+            staged[value] = result;
+            refresh();
+          } catch {
+            error.textContent = t(
+              'Choose a smaller JPEG, PNG or WebP.',
+              'Escolha um JPEG, PNG ou WebP menor.',
+            );
+          } finally {
+            file.value = '';
+            row.removeAttribute('aria-busy');
+            choose.disabled = false;
+            syncRows();
+          }
+        };
+        field(row, t('Image description', 'Descrição da imagem'), name, 160).className =
+          'story-name';
+      } else {
+        const caption = field(
+          row,
+          link ? t('Link label (optional)', 'Nome do link (opcional)') : labels[kind][0],
+          name,
+          160,
+        );
+        caption.className = 'story-name';
+        if (link) caption.placeholder = kindLabel;
+        const content = field(
+          row,
+          link ? 'URL' : labels[kind][1],
+          value,
+          2048,
+          !link && kind !== 'metrics',
+        );
+        content.className = 'story-value';
+        if (link) {
+          content.type = 'url';
+          content.autocapitalize = 'off';
+          content.dir = 'ltr';
+          content.spellcheck = false;
+          content.placeholder =
+            kind === 'figma'
+              ? 'https://www.figma.com/design/…'
+              : kind === 'github'
+                ? 'https://github.com/…'
+                : 'https://';
+        }
+        if (kind === 'metrics') {
+          caption.placeholder = '+32%';
+          content.placeholder = t('Conversion', 'Conversão');
+        }
+      }
+      syncRows();
+    }
+    function save() {
+      const rows = [];
+      for (const row of list.children) {
+        const name = row.querySelector('.story-name');
+        const field = row.querySelector('.story-value');
+        const value = images ? row.dataset.path : field.value.trim();
+        if (!images && !link && !name.value.trim()) {
+          fail(name, t('Fill in the title or value.', 'Preencha o título ou valor.'));
+          return;
+        }
+        if (!value || (link && !blockUrl(kind, value))) {
+          fail(
+            field || row.querySelector('.story-upload'),
+            images
+              ? t('Choose an image.', 'Escolha uma imagem.')
+              : link
+                ? t('Use a valid HTTPS link', 'Use um link HTTPS válido') +
+                  (['figma', 'github'].includes(kind) ? ' · ' + kind + '.com' : '')
+                : t('Fill in this field.', 'Preencha este campo.'),
+          );
+          return;
+        }
+        rows.push([name.value.trim(), value]);
+      }
+      const node = portfolioNode(kind, label.value.trim(), rows);
+      // Count only referenced images. Replacing a large one should release its budget.
+      const other = blocks.filter((b) => b !== existing);
+      const body = joinBlocks([...other, { node }]);
+      if (body.length > 240000)
+        return fail(label, t('Shorten this document.', 'Reduza o tamanho do documento.'));
+      if (images) {
+        const updated = Object.fromEntries(
+          Object.entries({ ...media, ...staged }).filter(([path]) =>
+            body.includes('](' + path + ')'),
+          ),
+        );
+        if (!canAttach(updated))
+          return fail(label, t('Use smaller images.', 'Use imagens menores.'));
+        media = updated;
+      }
+      sheet.close();
+      if (existing) {
+        existing.node = node;
+        delete existing.raw;
+        redraw(existing);
+      } else insert(after, kind, node);
+    }
+    function fail(field, message) {
+      error.textContent = message;
+      field.setAttribute('aria-invalid', 'true');
+      field.focus();
+    }
+    sheet.oninput = (e) => {
+      error.textContent = '';
+      e.target.removeAttribute('aria-invalid');
+    };
+    sheet.onclose = () => sheet.remove();
+    for (const row of initial?.rows || Array.from({ length: min }, () => ['', ''])) addRow(row);
+    syncRows();
+    sheet.showModal();
+  }
   function insert(after, kind, node) {
+    if (!node && Object.hasOwn(blockKinds, kind)) return editPortfolio(kind, after);
     if (kind === 'WebAudio') return configure(null, after, 'web-audio');
     if (kind === 'LivePreview' && !node) return configure(null, after);
     const block = { node: node || make(kind) };
@@ -1094,6 +1417,29 @@ function editPage(
       delete block.raw;
       emit(key);
     }
+    const info = readPortfolio(node);
+    if (info) {
+      line.classList.add('preview-row', 'story-edit-row');
+      const bar = el(wrap, 'div', 'preview-actions');
+      bar.append(grip);
+      el(bar, 'span', 'story-type', t(...blockKinds[info.kind]));
+      btn(
+        bar,
+        t('Edit block', 'Editar bloco'),
+        () => editPortfolio(info.kind, null, block),
+        'preview-edit',
+        t('Edit', 'Editar'),
+      );
+      btn(
+        bar,
+        t('Remove block', 'Remover bloco'),
+        () => remove(block),
+        'preview-remove',
+        t('Remove', 'Remover'),
+      );
+      renderNode(wrap, node, { origin, media });
+      return;
+    }
     const config = readPreview(node);
     if (config) {
       line.classList.add('preview-row');
@@ -1133,9 +1479,24 @@ function editPage(
       language.value = node.lang || '';
       language.oninput = () => {
         node.lang = language.value.replace(/[^a-z0-9_+.#-]/gi, '');
+        language.value = node.lang;
         changed(language);
+        tint();
       };
-      const code = el(el(wrap, 'pre'), 'textarea');
+      const pre = el(wrap, 'pre');
+      const mirror = el(pre, 'code', 'story-highlight');
+      mirror.setAttribute('aria-hidden', 'true');
+      const code = el(pre, 'textarea');
+      function tint() {
+        highlight(mirror, node.value, node.lang);
+        mirror.hidden = !mirror.children.length;
+        pre.classList.toggle('syntax-on', !mirror.hidden);
+      }
+      code.onscroll = () => {
+        mirror.scrollLeft = code.scrollLeft;
+        mirror.scrollTop = code.scrollTop;
+      };
+      tint();
       btn(bar, t('Copy code', 'Copiar código'), async (e) => {
         const button = e.currentTarget;
         try {
@@ -1163,6 +1524,7 @@ function editPage(
         size();
         node.value = code.value;
         changed(code);
+        tint();
       };
       requestAnimationFrame(size);
       return;
@@ -1255,6 +1617,7 @@ function editPage(
     }
     if (!blocks.length) blocks.push({ node: paragraph() });
     blocks.forEach(drawBlock);
+    updateContents(paper);
     mountLabs(paper);
     availability();
   }

@@ -40,3 +40,5 @@ export function skillIcon(doc, name, id) {
   svg.dataset.symbol = icon.id;
   return svg;
 }
+
+export { palettes, contrast } from '../src/site/theme.ts';

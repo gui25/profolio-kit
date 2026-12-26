@@ -4,6 +4,10 @@ import { readEntries } from '../src/publishing/content.ts';
 import { renderMdx } from '../src/publishing/mdx.ts';
 import {
   parse,
+  blockKinds,
+  portfolioNode,
+  readPortfolio,
+  blockUrl,
   joinBlocks,
   paragraph,
   safeTarget,
@@ -19,8 +23,12 @@ import {
   articleLink,
   pageSlug,
   applyField,
+  defaultAppearance,
+  appearanceColors,
+  palettes,
 } from '../sync/native.js';
-import { normalize, publicContent, defaults } from './state.js';
+import { contrast } from '../src/site/theme.ts';
+import { normalize, publicContent, defaults, themeFile, readThemeFile } from './state.js';
 import { renderSite } from './render.js';
 import { normalize as oneClick } from '../one-click/designer/state.js';
 
@@ -372,4 +380,152 @@ test('experience order retains the original source, including new rows and older
     for (const source of [-1, '1', 1.5, 36])
       assert.throws(() => read({ ...data, jobs: [{ ...job, source }] }));
   }
+});
+
+test('Section order survives editing, hidden data stays in the draft', () => {
+  const original = defaults();
+  assert.equal(normalize(original).sections, undefined);
+  const id = 'text-12345678-1234-1234-1234-123456789abc';
+  const sections = ['portfolio', 'experience', 'tech', 'blog', 'about', 'contact'].map((id) => ({
+    id,
+    hidden: true,
+  }));
+  const profile = {
+    ...original,
+    about: 'private',
+    email: 'private@example.org',
+    contactTitle: 'private',
+    contactText: 'private',
+    jobs: [{ company: 'private', title: 'private', description: 'private' }],
+    sections: [...sections, { id, title: 'private', body: 'private', hidden: true }],
+    posts: [
+      {
+        title: 'private',
+        slug: 'private',
+        body: 'private',
+        lang: 'en',
+        date: '2026-01-01',
+        draft: false,
+      },
+    ],
+  };
+  assert.deepEqual(normalize(profile).sections, profile.sections);
+  assert.deepEqual(oneClick(profile), normalize(profile));
+  const visible = publicContent(profile);
+  assert.deepEqual(visible.projects, []);
+  assert.deepEqual(visible.skills, []);
+  assert.equal(JSON.stringify(visible).includes('private'), false);
+  assert.equal(profile.email, 'private@example.org');
+  assert.deepEqual(publicContent(visible), visible);
+  for (const invalid of [
+    [...sections, sections[0]],
+    [...sections, { id: 'name' }],
+    [],
+    [...sections, { id, title: 'title', body: 'hello', hidden: 1 }],
+  ]) {
+    assert.throws(() => normalize({ ...profile, sections: invalid }));
+  }
+});
+test('Themes transfer both modes independently without site data or arbitrary style rules', () => {
+  const original = defaults();
+  assert.equal('appearance' in normalize(original), false);
+  const appearance = defaultAppearance(original.accent);
+  Object.assign(appearance.light, { heading: 'serif', radius: 15, scale: 115, accent: '#188798' });
+  const data = { ...original, appearance, email: 'never-export@example.test' };
+  assert.deepEqual(oneClick(data), normalize(data));
+  assert.deepEqual(normalize(data).appearance, appearance);
+  const file = JSON.parse(JSON.stringify(themeFile(appearance)));
+  assert.deepEqual(file, { format: 'profolio-theme', version: 1, appearance });
+  assert.deepEqual(readThemeFile(file), appearance);
+  assert.throws(() => readThemeFile({ ...file, email: data.email }));
+  assert.throws(() => readThemeFile({ ...file, version: 2 }));
+  for (const patch of [
+    { heading: 'url(fake)' },
+    { bg: '#000000;--stolen:1' },
+    { accent: '#000' },
+    { scale: 1.2 },
+    { radius: 500 },
+    { border: -1 },
+    { data: 'unexpected' },
+  ]) {
+    const invalid = { ...appearance, dark: { ...appearance.dark, ...patch } };
+    assert.throws(() => normalize({ ...data, appearance: invalid }));
+    assert.throws(() => readThemeFile({ ...file, appearance: invalid }));
+  }
+});
+
+test('Palette and arbitrary color choices retain readable text across page surfaces', () => {
+  for (const mode of ['light', 'dark']) {
+    const choices = [
+      ...palettes.map((p) => p[mode]),
+      ...['#777777', '#ffffff', '#123456', '#ab00ee'].map((bg) => ({ bg, text: bg, accent: bg })),
+    ];
+    for (const spec of choices) {
+      const { colors } = appearanceColors(spec, mode);
+      for (const foreground of ['hot', 'text', 'muted', 'dim'])
+        for (const background of ['bg', 'panel', 'subtle', 'strip'])
+          assert.ok(contrast(colors[foreground], colors[background], mode) >= 4.5);
+    }
+  }
+});
+test('portfolio blocks preserve validated data and local attachments through save and publish', () => {
+  const a = '/media/studio-11111111-1111-1111-1111-111111111111.webp';
+  const b = '/media/studio-21111111-1111-1111-1111-111111111111.webp';
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB';
+  const pair = [
+    ['A', a],
+    ['B', b],
+  ];
+  const example = {
+    gallery: pair,
+    compare: pair,
+    video: [['Demo', 'https://example.org/demo.webm']],
+    demo: [['Demo', 'https://example.org/']],
+    figma: [['Figma', 'https://www.figma.com/design/sample']],
+    github: [['Code', 'https://github.com/gui25/profolio-kit']],
+    toc: [],
+    timeline: [['2025', 'Discovery']],
+    columns: [
+      ['One', 'First'],
+      ['Two', 'Second'],
+    ],
+    metrics: [['+45%', 'Visits']],
+    accordion: [['Question', 'Answer']],
+  };
+  const title = 'A "quote" <b> & 😄';
+  const nodes = Object.keys(blockKinds).map((kind) => ({
+    node: portfolioNode(kind, title, example[kind]),
+  }));
+  const body = joinBlocks(nodes);
+  const parsed = parse(body);
+  assert.equal(parsed.length, nodes.length);
+  assert.equal(joinBlocks(parsed), body);
+  for (const [i, kind] of Object.keys(blockKinds).entries())
+    assert.deepEqual(readPortfolio(parsed[i].node), { kind, title, rows: example[kind] });
+  const draft = defaults();
+  Object.assign(draft.projects[0], { body, mdx: true, media: { [a]: png, [b]: png } });
+  assert.deepEqual(publicContent(draft).projects[0].media, draft.projects[0].media);
+  assert.deepEqual(oneClick(draft), normalize(draft));
+});
+
+test('portfolio blocks reject unknown types, extra attributes, off-domain destinations and remote gallery images', () => {
+  for (const url of [
+    'javascript:alert(1)',
+    'http://github.com/a',
+    'https://user@github.com/a',
+    'https://github.com.invalid/a',
+    'https://notgithub.com/a',
+  ])
+    assert.equal(blockUrl('github', url), false);
+  assert.equal(blockUrl('figma', 'https://figma.com:8888/a'), false);
+  assert.throws(() => portfolioNode('gallery', '', [['Unsafe', 'https://example.org/file.png']]));
+  assert.throws(() => portfolioNode('constructor', '', []));
+  assert.throws(() => portfolioNode('compare', '', []));
+  assert.throws(() => portfolioNode('columns', '', [['One', 'Only']]));
+  for (const item of [
+    '<PortfolioBlock kind="toc" data="broken" />',
+    '<PortfolioBlock kind="toc" data="%5B%22%22%2C%5B%5D%5D" onload="run" />',
+    '<PortfolioBlock kind={x} data="x" />',
+  ])
+    assert.equal(readPortfolio(parse(item)[0].node), null);
 });

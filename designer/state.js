@@ -227,7 +227,83 @@ export function validateAudio(value, home = false) {
   return result;
 }
 
+// Built-in section IDs are stable across locales. Custom text is always plain text.
+export const homeSections = ['tech', 'experience', 'portfolio', 'blog', 'about', 'contact'];
+function readSections(items) {
+  assert(Array.isArray(items) && items.length <= homeSections.length + 12, 'Invalid sections.');
+  const seen = new Set();
+  const result = items.map((item) => {
+    record(item, ['id', 'title', 'body', 'hidden']);
+    const { id, hidden } = item;
+    assert(typeof id === 'string' && !seen.has(id), 'Invalid section ID.');
+    seen.add(id);
+    assert(hidden === undefined || typeof hidden === 'boolean', 'Invalid section visibility.');
+    const section = { id, ...(hidden === undefined ? {} : { hidden }) };
+    if (homeSections.includes(id)) {
+      assert(item.title === undefined && item.body === undefined, 'Invalid section fields.');
+      return section;
+    }
+    assert(/^text-[a-f0-9-]{36}$/.test(id), 'Unknown section.');
+    return {
+      ...section,
+      title: text(item.title, 140, 'section title'),
+      body: text(item.body, 5000, 'section text'),
+    };
+  });
+  assert(
+    homeSections.every((id) => seen.has(id)),
+    'Incomplete section order.',
+  );
+  return result;
+}
+
 // Reconstruct the schema explicitly. Imported text is plain text, never trusted HTML.
+// Portable themes use a fixed vocabulary. Neither CSS nor portfolio content is
+// accepted by the appearance importer or the shared draft validator.
+export const appearanceRanges = {
+  scale: [90, 120],
+  space: [60, 150],
+  radius: [0, 24],
+  border: [0, 3],
+  shadow: [0, 4],
+};
+export const appearanceFonts = ['inter', 'serif', 'system', 'mono'];
+
+export function normalizeAppearance(value) {
+  const modes = ['dark', 'light'];
+  record(value, ['initial', ...modes]);
+  assert(modes.includes(value.initial), 'Invalid initial color mode.');
+  const result = { initial: value.initial };
+  for (const mode of modes) {
+    const spec = value[mode];
+    const colors = ['bg', 'text', 'accent'];
+    record(spec, [...colors, 'heading', 'body', ...Object.keys(appearanceRanges)]);
+    for (const key of colors)
+      assert(
+        typeof spec[key] === 'string' && /^#[a-f\d]{6}$/i.test(spec[key]),
+        'Invalid theme color.',
+      );
+    for (const key of ['heading', 'body'])
+      assert(appearanceFonts.includes(spec[key]), 'Invalid theme font.');
+    for (const [key, [min, max]] of Object.entries(appearanceRanges))
+      assert(
+        Number.isInteger(spec[key]) && spec[key] >= min && spec[key] <= max,
+        'Invalid theme dimension.',
+      );
+    result[mode] = { ...spec };
+  }
+  return result;
+}
+
+export function themeFile(appearance) {
+  return { format: 'profolio-theme', version: 1, appearance: normalizeAppearance(appearance) };
+}
+export function readThemeFile(data) {
+  record(data, ['format', 'version', 'appearance']);
+  assert(data.format === 'profolio-theme' && data.version === 1, 'Unsupported theme file.');
+  return normalizeAppearance(data.appearance);
+}
+
 function profile(data, budget) {
   record(data, [
     'name',
@@ -241,17 +317,21 @@ function profile(data, budget) {
     'motion',
     'skillsFirst',
     'accent',
+    'appearance',
     'image',
     'projects',
     'skills',
     'skillIcons',
     'webAudio',
+    'sections',
     'labels',
     'jobs',
     'about',
     'contactTitle',
     'contactText',
+    'seo',
   ]);
+  if (data.seo !== undefined) record(data.seo, ['title', 'description']);
   const { lang, theme, accent, labels: headings, projects, skills } = data;
   assert(typeof lang === 'string' && Object.hasOwn(languages, lang), 'Unknown language.');
   assert(themes.includes(theme), 'Unknown theme.');
@@ -329,7 +409,16 @@ function profile(data, budget) {
   }
   return {
     ...sections,
+    ...(data.sections !== undefined ? { sections: readSections(data.sections) } : {}),
     ...(data.webAudio !== undefined ? { webAudio: validateAudio(data.webAudio, true) } : {}),
+    ...(data.seo
+      ? {
+          seo: {
+            title: text(data.seo.title, 120, 'SEO title'),
+            description: text(data.seo.description, 320, 'SEO description'),
+          },
+        }
+      : {}),
     name: text(data.name, 100, 'name'),
     role: text(data.role, 160, 'role'),
     bio: text(data.bio, 1200, 'bio'),
@@ -341,6 +430,7 @@ function profile(data, budget) {
     motion,
     skillsFirst,
     accent,
+    ...(data.appearance !== undefined ? { appearance: normalizeAppearance(data.appearance) } : {}),
     image: image(data.image),
     projects: Array.from(projects, (project) => {
       record(project, [
@@ -447,6 +537,32 @@ export function normalize(data) {
 export function publicContent(data) {
   const page = normalize(data);
   for (const view of [page, ...Object.values(page.translations ?? {})]) {
+    // The reader never receives editable data for hidden sections.
+    if (view.sections) {
+      const hidden = new Set(view.sections.filter((item) => item.hidden).map((item) => item.id));
+      view.sections = view.sections.filter(
+        ({ id }) => !hidden.has(id) || homeSections.includes(id),
+      );
+      if (hidden.has('tech')) {
+        view.skills = [];
+        view.labels.skills = '';
+        delete view.skillIcons;
+      }
+      if (hidden.has('experience') && view.jobs) view.jobs = [];
+      if (hidden.has('about') && view.jobs) view.about = '';
+      if (hidden.has('contact')) {
+        view.email = '';
+        view.labels.contact = '';
+        if (view.jobs) view.contactText = view.contactTitle = '';
+      }
+      if (hidden.has('portfolio')) {
+        view.projects = [];
+        view.image = '';
+        view.labels.projects = '';
+      }
+      if (hidden.has('blog') && page.posts)
+        page.posts = page.posts.filter((post) => post.lang !== view.lang);
+    }
     if (view.webAudio?.hidden) view.webAudio = { hidden: true };
     if (view.hero === 'text') view.image = '';
     if (view.grid === 'compact') for (const project of view.projects) project.image = '';
@@ -543,4 +659,51 @@ export async function readImage(file, maxSide = 1600) {
   } finally {
     bitmap.close();
   }
+}
+
+// Only merge the selected public record into the previous release. Indexes in
+// an editable list are not identities and can change on each reorder.
+export function publishItem(live, draft, selection) {
+  const release = publicContent(live),
+    candidate = publicContent(draft);
+  const { lang, kind, key } = selection;
+  assert(
+    typeof lang === 'string' && Object.hasOwn(languages, lang) && typeof key === 'string' && key,
+    'Invalid selection',
+  );
+  const edition = (doc) => (lang === doc.lang ? doc : doc.translations?.[lang]);
+  const from = edition(candidate),
+    to = edition(release);
+  assert(from && to, 'Publish the language first');
+  assert(
+    !to.sections?.some(
+      (section) => section.hidden && section.id === (kind === 'project' ? 'portfolio' : 'blog'),
+    ),
+    'Publish the section first',
+  );
+  let source, target, identity;
+  if (kind === 'project') {
+    source = from.projects;
+    target = to.projects;
+    identity = (item) => item.id || item.page || item.url;
+  } else {
+    assert(kind === 'post', 'Invalid selection');
+    source = candidate.posts || [];
+    target = release.posts ??= [];
+    identity = (item) => (item.lang === lang ? (item.page ? 'page/' : 'post/') + item.slug : null);
+  }
+  const matches = source.filter((item) => identity(item) === key);
+  assert(
+    matches.length === 1 && target.filter((item) => identity(item) === key).length <= 1,
+    'Unknown or ambiguous record',
+  );
+  let i = target.findIndex((item) => identity(item) === key);
+  if (i === -1 && kind === 'project' && matches[0].page && matches[0].url) {
+    const legacy = target.filter((item) => !item.id && !item.page && item.url === matches[0].url);
+    assert(legacy.length <= 1, 'Ambiguous project URL');
+    if (legacy.length) i = target.indexOf(legacy[0]);
+  }
+  if (i === -1) target.unshift(matches[0]);
+  else target[i] = matches[0];
+  return publicContent(release);
 }

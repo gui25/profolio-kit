@@ -1,5 +1,5 @@
 import { allowed, stores } from './access.js';
-import { normalize, publicContent } from './designer/state.js';
+import { normalize, publicContent, publishItem } from './designer/state.js';
 const reply = (value, status = 200) =>
   Response.json(value, {
     status,
@@ -53,6 +53,16 @@ export async function handle(req, storage, env) {
       (typeof revision !== 'string' || !revision || revision.length > 200 || revision.includes('*'))
     )
       return reply({ error: 'revision' }, 400);
+    async function readLive() {
+      const result = await storage.get('portfolio.json', {
+        access: 'public',
+        ...LIVE,
+        useCache: false,
+      });
+      if (!result) return { data: null, etag: null };
+      return { data: visible(await new Response(result.stream).json()), etag: result.blob.etag };
+    }
+    if (body.action === 'live') return reply(await readLive());
     if (body.action === 'save') {
       let data;
       try {
@@ -70,8 +80,21 @@ export async function handle(req, storage, env) {
     if (body.action !== 'publish' || !revision) return reply({ error: 'action' }, 400);
     const current = await storage.get(path, read);
     if (!current || current.blob.etag !== revision) return reply({ error: 'conflict' }, 409);
-    const page = visible(await new Response(current.stream).json());
+    let page = visible(await new Response(current.stream).json());
+    let guard = {};
+    if (body.data !== undefined) {
+      const live = await readLive();
+      if (!live.data || !live.etag || live.etag !== body.data?.etag)
+        return reply({ error: 'stale-live' }, 409);
+      try {
+        page = publishItem(live.data, page, body.data);
+      } catch {
+        return reply({ error: 'content' }, 400);
+      }
+      guard = { ifMatch: live.etag };
+    }
     const result = await storage.put('portfolio.json', JSON.stringify(page), {
+      ...guard,
       access: 'public',
       ...LIVE,
       contentType: 'application/json',
