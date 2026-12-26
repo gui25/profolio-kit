@@ -323,6 +323,14 @@ function editPage(
       symbol,
     );
     button.onmousedown = (e) => e.preventDefault();
+    if (command !== 'createLink') {
+      doc.addEventListener('selectionchange', () => {
+        button.setAttribute(
+          'aria-pressed',
+          String(paper.contains(doc.activeElement) && doc.queryCommandState(command)),
+        );
+      });
+    }
   };
   format('bold', t('Bold', 'Negrito'), 'B');
   format('italic', t('Italic', 'Itálico'), 'I');
@@ -406,6 +414,8 @@ function editPage(
   paper.after(append);
   const pop = el(doc.body, 'div', 'doc-menu');
   pop.hidden = true;
+  pop.id = 'block-menu';
+  pop.setAttribute('role', 'group');
   const choices = [
     ['text', 'T', t('Text', 'Texto'), 'paragraph parágrafo'],
     ['h2', 'H2', t('Heading', 'Título'), 'section seção'],
@@ -485,6 +495,8 @@ function editPage(
   }
   function travel(from, to) {
     if (!from.length || preview) return;
+    const index = blocks.indexOf(active);
+    const focus = [title, description].includes(doc.activeElement) ? doc.activeElement : null;
     to.push(previous);
     previous = from.pop();
     media = previous.media;
@@ -494,6 +506,8 @@ function editPage(
     group = null;
     onEdit(previous);
     draw();
+    if (focus) caret(focus, true);
+    else if (index >= 0) focusBlock(blocks[Math.min(index, blocks.length - 1)], true);
   }
   for (const field of [title, description]) {
     const limit = field === title ? 140 : 600;
@@ -506,6 +520,7 @@ function editPage(
       }
       emit(field);
     };
+    field.oncompositionend = () => field.oninput({});
     const advance = () => (field === title ? caret(description) : focusBlock(blocks[0]));
     field.onbeforeinput = (e) => {
       if (!e.isComposing && ['insertParagraph', 'insertLineBreak'].includes(e.inputType)) {
@@ -522,6 +537,12 @@ function editPage(
   }
   function closeMenu(clear = true) {
     const trigger = menuAnchor?.slash;
+    const owner = menuAnchor?.trigger;
+    if (owner) {
+      owner.removeAttribute('aria-controls');
+      owner.removeAttribute('aria-expanded');
+      owner.removeAttribute('aria-activedescendant');
+    }
     menuAnchor = null;
     pop.hidden = true;
     pop.replaceChildren();
@@ -530,7 +551,7 @@ function editPage(
   function place(trigger) {
     const rect = trigger.getBoundingClientRect(),
       box = { left: 0, top: 0, width: win.innerWidth, bottom: win.innerHeight };
-    const below = box.bottom - rect.bottom - 12,
+    const below = Math.min(box.bottom, top.getBoundingClientRect().top) - rect.bottom - 12,
       above = rect.top - box.top - 12;
     const down = below > 290 || below >= above;
     pop.style.maxHeight = Math.max(110, Math.min(370, down ? below : above)) + 'px';
@@ -540,11 +561,50 @@ function editPage(
       Math.max(4, down ? rect.bottom - box.top + 5 : rect.top - box.top - pop.offsetHeight - 5) +
       'px';
   }
+  function duplicate(block) {
+    const copy = structuredClone(block);
+    blocks.splice(blocks.indexOf(block) + 1, 0, copy);
+    redraw(copy);
+  }
+  function selectOption(index) {
+    const available = [...pop.querySelectorAll('button:not(:disabled)')];
+    if (!available.length) return;
+    selected = (index + available.length) % available.length;
+    available.forEach((button, i) => {
+      button.id = 'block-option-' + i;
+      button.classList.toggle('chosen', i === selected);
+    });
+    const current = available[selected];
+    const field = menuAnchor.slash || pop.querySelector('input');
+    if (field) field.setAttribute('aria-activedescendant', current.id);
+    const bounds = current.getBoundingClientRect();
+    const frame = pop.getBoundingClientRect();
+    const floor =
+      field && field !== menuAnchor.slash
+        ? field.parentElement.getBoundingClientRect().bottom
+        : frame.top;
+    if (bounds.bottom > frame.bottom - 6) pop.scrollTop += bounds.bottom - frame.bottom + 6;
+    else if (bounds.top < floor + 5) pop.scrollTop += bounds.top - floor - 5;
+  }
+  function keepLiteral() {
+    if (!menuAnchor?.slash) return closeMenu();
+    const { block, slash } = menuAnchor;
+    closeMenu(false);
+    block.node.children = inline(slash);
+    delete block.raw;
+    emit(slash);
+  }
   function menuAt(block, trigger, slash = null, actions = false) {
     if (menuAnchor?.slash !== slash) closeMenu();
     menuAnchor = { block, trigger, slash };
     pop.hidden = false;
     pop.replaceChildren();
+    trigger.setAttribute('aria-expanded', 'true');
+    trigger.setAttribute('aria-controls', pop.id);
+    pop.setAttribute(
+      'aria-label',
+      actions ? t('Block actions', 'Ações do bloco') : t('Insert block', 'Inserir bloco'),
+    );
     selected = 0;
     const index = blocks.indexOf(block);
     const option = (label, symbol, fn) => {
@@ -558,7 +618,7 @@ function editPage(
         '',
         '',
       );
-      el(b, 'span', '', symbol);
+      el(b, 'span', '', symbol).setAttribute('aria-hidden', 'true');
       el(b, 'b', '', label);
       b.onmousedown = (e) => e.preventDefault();
       return b;
@@ -596,40 +656,64 @@ function editPage(
         index === 0;
       option(t('Move down', 'Mover para baixo'), '↓', () => move(block, index + 1)).disabled =
         index === blocks.length - 1;
-      option(t('Duplicate', 'Duplicar'), '⧉', () => {
-        const copy = structuredClone(block);
-        blocks.splice(index + 1, 0, copy);
-        redraw(copy);
-      });
-      option(t('Delete block', 'Excluir bloco'), '×', () => remove(block));
+      option(t('Duplicate', 'Duplicar'), '⧉', () => duplicate(block));
+      option(t('Delete block', 'Excluir bloco'), '×', () => remove(block)).classList.add('danger');
     } else {
-      const literal = slash?.textContent || '';
-      const query = fold(literal.slice(1).trim());
-      const rank = ([key, , label, terms]) =>
-        fold(label).startsWith(query)
-          ? 0
-          : fold(key + ' ' + terms)
-                .split(' ')
-                .some((word) => word.startsWith(query))
-            ? 1
-            : 2;
-      for (const [key, icon, label, terms] of [...choices].sort((a, b) => rank(a) - rank(b))) {
-        if (!fold(label + ' ' + key + ' ' + terms).includes(query)) continue;
-        const button = option(label, icon, () => insert(block, key));
-        if (key.endsWith('Lab') || key === 'LivePreview' || key === 'WebAudio')
-          button.firstChild.className = 'doc-interactive';
+      let search;
+      if (!slash) {
+        const bar = el(pop, 'div', 'block-search');
+        search = el(bar, 'input');
+        search.type = 'search';
+        search.placeholder = t('Find a block', 'Buscar bloco');
+        search.setAttribute('aria-label', search.placeholder);
+        search.autocomplete = 'off';
+        search.spellcheck = false;
+        search.oninput = filter;
+        if (win.matchMedia('(pointer:fine)').matches) search.focus({ preventScroll: true });
       }
-      if (!pop.childElementCount) {
-        option(t('Keep as text', 'Manter como texto'), 'T', () => {
-          block.node = paragraph(literal);
-          delete block.raw;
-          redraw(block, true);
-        });
+      function filter() {
+        for (const choice of pop.querySelectorAll('button,.no-results')) choice.remove();
+        const literal = slash?.textContent || '';
+        const query = fold((search ? search.value : literal.slice(1)).trim());
+        const rank = ([key, , label, terms]) =>
+          fold(label).startsWith(query)
+            ? 0
+            : fold(key + ' ' + terms)
+                  .split(' ')
+                  .some((word) => word.startsWith(query))
+              ? 1
+              : 2;
+        for (const [key, icon, label, terms] of [...choices].sort((a, b) => rank(a) - rank(b))) {
+          if (!fold(label + ' ' + key + ' ' + terms).includes(query)) continue;
+          const button = option(label, icon, () => insert(block, key));
+          if (key.endsWith('Lab') || key === 'LivePreview' || key === 'WebAudio')
+            button.firstChild.className = 'doc-interactive';
+        }
+        if (!pop.querySelector('button') && search) {
+          search.removeAttribute('aria-activedescendant');
+          el(
+            pop,
+            'p',
+            'no-results',
+            t('No matching blocks', 'Nenhum bloco encontrado'),
+          ).setAttribute('role', 'status');
+        } else if (!pop.querySelector('button')) {
+          option(t('Keep as text', 'Manter como texto'), 'T', () => {
+            block.node = paragraph(literal);
+            delete block.raw;
+            redraw(block, true);
+          });
+        }
+        place(trigger);
+        pop.scrollTop = 0;
+        selectOption(0);
       }
-      pop.firstElementChild?.classList.add('chosen');
+      filter();
+      return;
     }
     place(trigger);
     pop.scrollTop = 0;
+    selectOption(0);
   }
   function configure(existing, after, initialType = 'button') {
     const current = existing && readPreview(existing.node);
@@ -822,7 +906,36 @@ function editPage(
       delete block.raw;
       emit(field);
     };
-    field.oninput = sync;
+    field.oninput = (e) => {
+      if (e.isComposing) return;
+      if (
+        node === block.node &&
+        node.type === 'paragraph' &&
+        e.inputType === 'insertText' &&
+        e.data === ' '
+      ) {
+        const value = field.textContent.replace(/\u00a0/g, ' ');
+        const kind = new Map([
+          ['# ', 'h2'],
+          ['## ', 'h2'],
+          ['### ', 'h3'],
+          ['- ', 'bullet'],
+          ['* ', 'bullet'],
+          ['1. ', 'ordered'],
+          ['[] ', 'task'],
+          ['> ', 'quote'],
+          ['``` ', 'code'],
+        ]).get(value);
+        if (kind) {
+          block.node = make(kind);
+          delete block.raw;
+          redraw(block);
+          return;
+        }
+      }
+      sync();
+    };
+    field.oncompositionend = sync;
     field.onpaste = (e) => {
       e.preventDefault();
       const file = e.clipboardData.files[0];
@@ -880,14 +993,14 @@ function editPage(
     };
     field.onkeydown = (e) => {
       if (e.isComposing) return;
-      if (menuAnchor?.slash === field && ['Enter', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+      if (
+        menuAnchor?.slash === field &&
+        ['Enter', 'ArrowUp', 'ArrowDown', 'Escape'].includes(e.key)
+      )
+        return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
         e.preventDefault();
-        const options = [...pop.querySelectorAll('button')];
-        if (e.key === 'Enter') return options[selected]?.click();
-        if (!options.length) return;
-        selected = (selected + (e.key === 'ArrowUp' ? -1 : 1) + options.length) % options.length;
-        options.forEach((b, i) => b.classList.toggle('chosen', i === selected));
-        options[selected].scrollIntoView({ block: 'nearest' });
+        duplicate(block);
         return;
       }
       if (e.altKey && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
@@ -1160,23 +1273,50 @@ function editPage(
   viewport?.addEventListener('resize', fitViewport);
   viewport?.addEventListener('scroll', fitViewport);
   doc.onpointerdown = (e) => {
-    if (menuAnchor && !pop.contains(e.target) && e.target !== menuAnchor.trigger) closeMenu();
+    if (menuAnchor && !pop.contains(e.target) && !menuAnchor.trigger.contains(e.target))
+      keepLiteral();
   };
   doc.onkeydown = (e) => {
-    if (e.key === 'Escape' && menuAnchor) {
-      e.preventDefault();
-      e.stopPropagation();
-      closeMenu();
-      return;
+    if (e.isComposing) return;
+    if (menuAnchor) {
+      const { trigger, slash } = menuAnchor;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (slash?.textContent.length > 1) keepLiteral();
+        else closeMenu();
+        trigger.focus({ preventScroll: true });
+        return;
+      }
+      if (e.key === 'Tab') {
+        keepLiteral();
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        selectOption(selected + (e.key === 'ArrowUp' ? -1 : 1));
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        pop.querySelector('button.chosen')?.click();
+        return;
+      }
+      if (e.target.closest('.doc-menu')) return;
     }
+    if (doc.querySelector('dialog[open]')) return;
     if (e.key === 'Escape' && !doc.querySelector('dialog[open]')) {
       e.preventDefault();
       modal.close();
       return;
     }
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.target.closest('.workshop')) {
+    if (
+      (e.ctrlKey || e.metaKey) &&
+      ['z', 'y'].includes(e.key.toLowerCase()) &&
+      !e.target.closest('.workshop')
+    ) {
       e.preventDefault();
-      e.shiftKey ? travel(redo, undo) : travel(undo, redo);
+      e.shiftKey || e.key.toLowerCase() === 'y' ? travel(redo, undo) : travel(undo, redo);
     }
   };
   modal.onclose = () => {

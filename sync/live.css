@@ -272,3 +272,38 @@
   white-space: normal;
   text-align: center;
 }
+
+.live-article > .entry-top {
+  gap: 0.25rem 1rem;
+}
+.live-article > :is(.button, .art) {
+  margin-top: 1.5rem;
+}
+.live-article > .button {
+  max-width: 100%;
+  word-break: break-word;
+}
+.live-article > .list-back,
+.live-article .entry-top .list-back {
+  font-weight: 550;
+  color: var(--hot);
+}
+.live-article > .prose {
+  margin-top: 2.25rem;
+}
+.live-article > .deck {
+  line-height: 1.6;
+}
+.live-article .byline {
+  white-space: nowrap;
+}
+.position .description:not(:has(details)) > :is(h3, h4, p) {
+  padding-inline-end: 0;
+}
+.biography:has(.credentials[hidden]) {
+  grid-template-columns: minmax(0, 46rem);
+}
+.hero-copy .actions [data-profile-action]::after {
+  content: '↓';
+  font-size: 1.15em;
+}

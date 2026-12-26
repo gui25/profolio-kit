@@ -1252,3 +1252,367 @@ dialog .link {
   border: 0;
   margin-top: 0 !important;
 }
+
+/* Studio chrome follows the preview. */
+[data-portfolio] {
+  --surface: #fff;
+  --ink: #202124;
+  --line: #dedee1;
+  --soft: #f4f4f6;
+  --on-accent: #201207;
+  --danger: #ac341d;
+  --edge: var(--line);
+}
+[data-studio-theme='dark'] {
+  color-scheme: dark;
+  --surface: #161618;
+  --soft: #212124;
+  --ink: #f6f6f6;
+  --muted: #b3b3bb;
+  --line: #323236;
+  --danger: #ff987e;
+}
+[data-portfolio] body,
+[data-portfolio] dialog:not(#composer),
+[data-portfolio] #edit-drawer[open],
+[data-portfolio] .studio-header,
+[data-portfolio] aside {
+  color: var(--ink);
+  background: var(--surface);
+}
+[data-portfolio] #stage {
+  background: var(--soft);
+}
+[data-portfolio] #panel :is(label, input, textarea, select),
+[data-portfolio] #sheet :is(input, select),
+[data-portfolio] #skill-picker input {
+  color: var(--ink);
+}
+[data-portfolio] #panel :is(input:not([type='color']), textarea, select),
+[data-portfolio] #sheet :is(input, select),
+[data-portfolio] #skill-picker input {
+  background: var(--soft);
+  border-color: var(--line);
+}
+[data-portfolio] #panel :is(input, textarea, select):focus,
+[data-portfolio] :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+[data-portfolio] :is(button, .link):not(.main, .swatch, #publish):hover {
+  background-color: var(--soft);
+  color: var(--ink);
+}
+[data-portfolio] body :is(#tabs, #sizes) button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+[data-portfolio] body #tabs button[aria-pressed='true'] svg {
+  color: var(--accent);
+}
+[data-portfolio] #tabs svg {
+  width: 18px;
+  height: 18px;
+}
+[data-portfolio] .brand svg {
+  color: var(--accent);
+}
+[data-portfolio] :is(#undo, #redo, #studio-search) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+[data-portfolio] #status[data-error] {
+  color: var(--danger);
+}
+[data-portfolio] #sheet .studio-results {
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-height: min(46dvh, 440px);
+  padding: 4px;
+}
+[data-portfolio] #sheet .studio-results button {
+  width: 100%;
+  margin: 0;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: start;
+}
+.studio-results span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.studio-results :is(small, svg) {
+  color: var(--muted);
+}
+.publish-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  background: var(--soft);
+  padding: 16px;
+  border-radius: 12px;
+}
+.publish-summary dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+[data-studio-theme='dark'] #panel .profile-part > summary > span,
+[data-studio-theme='dark'] #panel .page-sign,
+[data-studio-theme='dark'] #skill-picker .picked-skill > span {
+  background: var(--soft);
+  color: var(--ink);
+}
+[data-studio-theme='dark'] #panel button:is(.back-list, .icon-action),
+[data-studio-theme='dark'] #skill-picker button.icon-action {
+  color: var(--muted);
+}
+[data-studio-theme='dark'] #panel :is(.draft-label, .remove-page),
+[data-studio-theme='dark'] #skill-picker .symbol-grid button[aria-pressed='true'] {
+  color: var(--danger);
+  background: transparent;
+}
+[data-studio-theme='dark'] .swatch[aria-pressed='true'] {
+  outline-color: var(--ink);
+}
+[data-studio-theme='dark'] #skill-picker .symbol-grid button:not([aria-pressed='true']) {
+  border-color: var(--line);
+}
+[data-studio-theme='dark'] :is(.main:not(#publish), .edit-document) {
+  box-shadow: inset 0 0 0 1px #ffffff36;
+}
+[data-studio-theme='dark'] :is(input, textarea)::placeholder {
+  color: #a2a2ab;
+}
+@media (min-width: 781px) {
+  [data-portfolio] #tabs button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 54px;
+    font-size: 12px;
+  }
+  [data-portfolio] #tabs button[hidden] {
+    display: none;
+  }
+  [data-portfolio] #tabs svg {
+    display: block;
+  }
+  [data-portfolio] #studio-search {
+    min-width: 100px;
+  }
+  [data-portfolio] #syncButton {
+    display: none;
+  }
+}
+@media (max-width: 780px) {
+  [data-portfolio] #studio-search {
+    display: none;
+  }
+  [data-portfolio] body.visual-mobile:not(.wide) button.tap-hint {
+    display: flex;
+    align-items: center;
+    justify-self: start;
+    gap: 7px;
+    padding: 0;
+    min-height: 30px;
+  }
+  .tap-hint svg {
+    width: 16px;
+  }
+  [data-portfolio]
+    body.visual-mobile:not(.wide)
+    .studio-header:has(#status[data-error])
+    button.tap-hint {
+    display: none;
+  }
+}
+
+/* Studio controls */
+[data-portfolio] #panel .profile-part > summary > span,
+[data-portfolio] #skill-picker .picked-skill > span,
+[data-portfolio] #panel .page-sign,
+[data-portfolio] #panel .page-filter {
+  background: var(--soft, #f4f4f6);
+  color: var(--ink, #202124);
+}
+[data-portfolio] #panel .profile-part[open] > summary > span {
+  background: var(--accent, #ff713d);
+  color: var(--on-accent, #141414);
+}
+[data-portfolio] #panel :is(.page-row, .skill-row, .page-filter),
+[data-portfolio] #skill-picker .symbol-grid button:not([aria-pressed='true']) {
+  border-color: var(--line, #e8e8ea);
+}
+[data-portfolio] #panel :is(.open-page, .skill-name, .icon-action):hover,
+[data-portfolio] #skill-picker .symbol-grid button:hover {
+  background: var(--soft, #f4f4f6);
+}
+[data-portfolio] #panel button.back-list {
+  border: 0;
+  color: var(--muted);
+  padding-inline: 8px;
+}
+[data-portfolio] #panel button.icon-action,
+[data-portfolio] #skill-picker button.icon-action {
+  color: var(--muted);
+  min-width: 40px;
+}
+[data-portfolio] #panel .open-page small.draft-label {
+  color: var(--ink, #442111);
+}
+[data-portfolio] #panel .draft-label::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-inline-end: 6px;
+  vertical-align: middle;
+}
+[data-portfolio] #panel .job-item > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+[data-portfolio] #panel .job-item summary span:last-of-type {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+#panel .job-item summary :is(small, b) {
+  overflow-wrap: anywhere;
+}
+#panel .job-item summary small {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 13px;
+}
+#panel .job-item summary .job-number {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line, #ddd);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  border-radius: 9px;
+  color: var(--muted);
+}
+#panel .job-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 12px;
+}
+#panel .job-actions .remove-page {
+  margin-inline-start: auto !important;
+}
+[data-portfolio] #panel button.remove-page,
+#panel .input-feedback {
+  color: var(--danger, #a32418);
+}
+[data-portfolio] #panel [aria-invalid='true'] {
+  border-color: var(--danger, #a32418);
+}
+#panel .input-feedback:not([hidden]) {
+  display: block;
+  font-size: 12px;
+  margin-top: 6px;
+}
+#panel .input-feedback[hidden],
+#panel button.remove-page[hidden] {
+  display: none !important;
+}
+[data-portfolio] #panel .job-item summary span:last-of-type {
+  font: inherit;
+  color: var(--ink, #202124);
+}
+[data-portfolio] #panel .job-item summary b {
+  font-weight: 580;
+}
+[data-portfolio] #panel .job-item:first-of-type {
+  margin-top: 12px;
+}
+#panel .media-upload {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+#panel .media-upload [hidden] {
+  display: none;
+}
+#panel .media-upload small {
+  color: var(--muted);
+}
+[data-portfolio] #panel .article-scope {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  gap: 2px;
+  padding: 3px;
+  background: var(--soft, #f4f4f6);
+  border-radius: 11px;
+  margin-bottom: 8px;
+}
+[data-portfolio] #panel .article-scope button {
+  font-size: 12px;
+  min-height: 40px;
+  padding: 5px 4px;
+  border: 0;
+  margin: 0;
+}
+[data-portfolio] #panel .article-scope button[aria-pressed='true'] {
+  background: var(--surface, #fff);
+  color: var(--ink, #202124);
+  box-shadow: 0 1px 4px #0001;
+}
+[data-portfolio] #tabs {
+  background: var(--surface);
+}
+[data-portfolio] body.visual-mobile #tabs button[aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--ink);
+}
+[data-portfolio] body #panel .profile-part > summary > span,
+[data-portfolio] body #panel .page-sign,
+[data-portfolio] body #skill-picker .picked-skill > span {
+  background: var(--soft);
+  color: var(--ink);
+}
+[data-portfolio] body #panel button:is(.skill-name, .open-page, .icon-action):hover,
+[data-portfolio] body #skill-picker button.icon-action:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+[data-portfolio] body .studio-header button.tap-hint {
+  font-weight: 500;
+}
+[data-portfolio] body #panel .profile-part[open] > summary > span {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  color: var(--ink);
+}
+[data-portfolio] body #panel .profile-part[open] > summary > span svg {
+  color: var(--accent);
+}
+[data-portfolio] body #panel .profile-part > summary:hover b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+[data-portfolio] body #panel .profile-part > summary > span svg {
+  width: 19px;
+  height: 19px;
+}
+[data-portfolio] #edit-drawer .drawer-bar .main {
+  background: var(--ink);
+  color: var(--surface);
+}
+[data-portfolio] .studio-header #studio-search[hidden] {
+  display: none;
+}

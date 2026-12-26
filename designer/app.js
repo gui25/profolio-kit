@@ -89,9 +89,25 @@ async function prepareSite(model) {
 }
 
 let previewTheme;
+if (native) {
+  try {
+    previewTheme = localStorage.getItem('studio-theme');
+  } catch {}
+  if (!['dark', 'light'].includes(previewTheme)) previewTheme = 'dark';
+  document.documentElement.dataset.studioTheme = previewTheme;
+}
 function setPreviewTheme(doc, theme) {
-  const root = doc.documentElement;
   previewTheme = theme;
+  document.documentElement.dataset.studioTheme = theme;
+  try {
+    localStorage.setItem('studio-theme', theme);
+  } catch {}
+  if (frame.contentDocument && frame.contentDocument !== doc)
+    applyPreviewTheme(frame.contentDocument, theme);
+  applyPreviewTheme(doc, theme);
+}
+function applyPreviewTheme(doc, theme) {
+  const root = doc.documentElement;
   root.dataset.theme = theme;
   if (theme === 'light') root.style.removeProperty('--hot');
   else root.style.setProperty('--hot', currentPage().accent);
@@ -239,6 +255,7 @@ function error(e) {
 
   status(t('Not saved · ', 'Não salvo · ') + e.message, true);
 }
+let previewList = '';
 let data = sample(),
   tab = 0,
   inspected = null,
@@ -626,19 +643,22 @@ function paint(reset = false, showIndex = false) {
   if (native) {
     const view = currentPage();
     const lang = view.lang;
-    const blog = tab === 3;
+    const blog = !previewList && tab === 3;
     const post = blog && inspected !== null && !showIndex ? postsHere()[postIndex] : null;
-    const key = lang + (blog ? '/blog' : '');
+    const route = previewList || (blog ? 'blog' : '');
+    const key = lang + (route ? '/' + route : '');
+    const stillCurrent = () =>
+      currentPage() === view && (previewList || (tab === 3 ? 'blog' : '')) === route;
     if (!templates.has(key) || !view.jobs) {
       frame.srcdoc =
         '<body style="background:#101010;color:white;font:16px system-ui;padding:24px">' +
         t('Loading preview…', 'Carregando prévia…');
-      Promise.all([template(lang, blog), preparePage(view)])
+      Promise.all([template(lang, blog, route), preparePage(view)])
         .then(() => {
-          if (currentPage() === view && (tab === 3) === blog) paint(true, showIndex);
+          if (stillCurrent()) paint(true, showIndex);
         })
         .catch(() => {
-          if (currentPage() === view && (tab === 3) === blog)
+          if (stillCurrent())
             frame.srcdoc =
               '<body style="background:#101010;color:white;font:16px system-ui;padding:24px">' +
               t(
@@ -721,9 +741,25 @@ frame.onload = () => {
     }
     if (!href) return;
     if (native && document.body.classList.contains('wide')) {
-      const project = currentPage().projects.find(
-        (p) => native.projectLink(p, currentPage().lang) === href,
-      );
+      const root = '/' + currentPage().lang + '/';
+      const list = ['blog', 'portfolio', 'experience'].find((id) => href === root + id + '/');
+      if (list) {
+        previewList = list;
+        paint(true, true);
+        return;
+      }
+      if (href === root || href.startsWith(root + '#')) {
+        previewList = '';
+        tab = 0;
+        inspected = null;
+        anchor = href.split('#')[1] || 'home';
+        draw();
+        paint(true);
+        return;
+      }
+      const project =
+        currentPage().projects[a.dataset.project] ||
+        currentPage().projects.find((p) => native.projectLink(p, currentPage().lang) === href);
       const article = postsHere().find((p) => native.articleLink(p) === href);
       if (project || article) {
         editDocument(project || article, !!article, true);
@@ -745,7 +781,19 @@ frame.onload = () => {
       paint(true, true);
       return;
     }
-    if (href.startsWith('#')) doc.getElementById(href.slice(1))?.scrollIntoView();
+    if (native && href.startsWith('/' + currentPage().lang + '/#')) {
+      doc.querySelector('dialog[open]')?.close();
+      tab = 0;
+      inspected = null;
+      anchor = href.split('#')[1];
+      draw();
+      paint(true);
+      return;
+    }
+    if (href.startsWith('#')) {
+      doc.querySelector('dialog[open]')?.close();
+      doc.getElementById(href.slice(1))?.scrollIntoView();
+    }
     if (reader && href.startsWith('?lang=')) {
       const target = new URL(href, location.href);
       const params = target.searchParams;
@@ -779,6 +827,8 @@ frame.onload = () => {
     anchor = null;
   } else frame.contentWindow.scrollTo({ top: scroll, behavior: 'instant' });
   if (native) {
+    applyPreviewTheme(doc, previewTheme);
+    if (doc.querySelector('#results') && doc.querySelector('.list-filter')) rich.mountFilter(doc);
     rich.mountLabs(doc);
     rich.mountPreviews(doc, siteOrigin);
     if (doc.querySelector('main > .sample-demo')) bindAudio(doc);
@@ -797,15 +847,40 @@ frame.onload = () => {
       .querySelector('[data-print]')
       ?.addEventListener('click', () => window.open(publicURL(), '_blank', 'noopener'));
   }
+  if (native) {
+    doc.addEventListener('keydown', studioKey);
+    if (!touchMode() && !document.body.classList.contains('wide')) {
+      const style = el('style', doc.head);
+      style.textContent =
+        '[data-edit]:hover,[data-edit]:focus{outline:1px dashed var(--hot);outline-offset:5px;border-radius:4px;cursor:text}[data-edit]:empty{min-height:1em}';
+    }
+  }
   if (touchMode()) {
     if (!document.body.classList.contains('wide')) enableVisualEditing(doc);
     return;
   }
-  if (tab === 3) return;
+  if (tab === 3 || (native && document.body.classList.contains('wide'))) return;
   for (const e of doc.querySelectorAll('[data-edit]')) {
     const k = e.dataset.edit;
-    if (!['name', 'role', 'bio'].includes(k)) continue;
+    if (!['name', 'role', 'bio', 'about', 'contactTitle', 'contactText'].includes(k)) continue;
     e.contentEditable = 'plaintext-only';
+    if (native) {
+      e.onfocus = () => {
+        const part = k.startsWith('contact') ? 'contact' : k === 'about' ? 'about' : 'profile';
+        if (tab !== 0) {
+          tab = 0;
+          inspected = null;
+          draw();
+        }
+        const section = panel.querySelector('[data-part="' + part + '"]');
+        if (section) section.open = true;
+      };
+      if (['name', 'role', 'contactTitle'].includes(k))
+        e.onbeforeinput = (event) => {
+          if (['insertParagraph', 'insertLineBreak'].includes(event.inputType))
+            event.preventDefault();
+        };
+    }
     e.setAttribute('aria-label', fieldNames[k]);
     e.oninput = () => {
       remember(e);
@@ -822,6 +897,41 @@ frame.onload = () => {
     };
   }
 };
+function feedback(input, message) {
+  let note = input.parentElement.querySelector('.input-feedback');
+  if (!note) {
+    note = el('small', input.parentElement);
+    note.className = 'input-feedback';
+    note.id = 'feedback-' + (input.id || input.name);
+    note.setAttribute('role', 'status');
+    input.setAttribute('aria-describedby', note.id);
+  }
+  note.hidden = !message;
+  if (note.textContent !== message) note.textContent = message;
+  input.setAttribute('aria-invalid', String(!!message));
+}
+function checkProjectLink(input) {
+  const url = input.value;
+  let valid = !url;
+  if (URL.canParse(url)) {
+    const parsed = new URL(url);
+    valid =
+      /^https:\/\/[^/]/i.test(url) &&
+      !/[\s\\]/.test(url) &&
+      !parsed.username &&
+      !parsed.password &&
+      parsed.href.length <= 2048;
+  }
+  feedback(
+    input,
+    valid
+      ? ''
+      : t(
+          'Use a full HTTPS link without credentials.',
+          'Use um endereço https:// completo e sem credenciais.',
+        ),
+  );
+}
 function input(parent, model, key) {
   const wrap = el(
     'label',
@@ -857,7 +967,22 @@ function input(parent, model, key) {
   }
   if (key === 'email' || key === 'url') e.type = key;
   e.value = model[key];
+  function validate() {
+    if (key === 'email')
+      feedback(
+        e,
+        validEmail(e.value)
+          ? ''
+          : t(
+              'Enter a valid address, e.g. name@example.com.',
+              'Use um e-mail válido, como nome@exemplo.com.',
+            ),
+      );
+    if (key === 'url') checkProjectLink(e);
+  }
+  validate();
   e.oninput = () => {
+    validate();
     remember(e);
     model[key] = e.value;
     update(false, false);
@@ -865,7 +990,6 @@ function input(parent, model, key) {
     if (native && doc && (profile || job >= 0)) {
       if (profile) {
         if (key === 'email') {
-          e.setAttribute('aria-invalid', String(!validEmail(e.value)));
           if (!validEmail(e.value)) return;
         }
         native.applyField(doc, model, key, true);
@@ -900,20 +1024,54 @@ function upload(parent, model) {
       thumb.className = 'current-image';
     }
   }
-  const wrap = el('label', parent, t('Image · JPEG, PNG or WebP', 'Imagem · JPEG, PNG ou WebP'));
+  const wrap = el('div', parent);
+  wrap.className = 'media-upload';
+  const pick = act(
+    wrap,
+    model.image ? t('Replace image', 'Trocar imagem') : t('Upload image', 'Enviar imagem'),
+    () => file.click(),
+    'outline',
+  );
   const file = el('input', wrap);
+  file.hidden = true;
+  const note = el(
+    'small',
+    wrap,
+    t('PNG, JPG or WebP · up to 12 MB', 'PNG, JPG ou WebP · até 12 MB'),
+  );
+  note.setAttribute('role', 'status');
   file.type = 'file';
   file.accept = 'image/jpeg,image/png,image/webp';
   file.onchange = async () => {
     if (!file.files.length) return;
+    const selected = file.files[0];
+    file.value = '';
+    pick.disabled = true;
+    note.textContent = t('Preparing image…', 'Preparando imagem…');
     try {
-      const image = await readImage(file.files[0]);
-      if (model !== currentPage() && !currentPage().projects.includes(model)) return;
+      const image = await readImage(selected);
+      if (!wrap.isConnected || (model !== currentPage() && !currentPage().projects.includes(model)))
+        return;
+      if (
+        cloud &&
+        new Blob([JSON.stringify(data)]).size - (model.image?.length || 0) + image.length > 3950000
+      ) {
+        note.textContent = t(
+          'Not enough space. Choose a smaller image.',
+          'Sem espaço. Escolha uma imagem menor.',
+        );
+        return;
+      }
       change(() => {
         model.image = image;
       });
-    } catch (e) {
-      alert(e.message);
+    } catch {
+      note.textContent = t(
+        'Try a smaller PNG, JPG or WebP up to 12 MB.',
+        'Tente uma imagem PNG, JPG ou WebP menor, de até 12 MB.',
+      );
+    } finally {
+      pick.disabled = false;
     }
   };
   if (model.image)
@@ -1277,15 +1435,52 @@ function identity() {
       'work',
       'M3 7h18v13H3zM9 7V4h6v3M3 11l9 3 9-3',
     );
+    const addJob = act(
+      experience,
+      t('+ Add experience', '+ Adicionar experiência'),
+      () => {
+        reviseJobs(
+          (jobs) => jobs.unshift({ company: '', title: '', description: '', source: null }),
+          0,
+          true,
+        );
+      },
+      'outline add-job',
+    );
+    addJob.disabled = page.jobs.length >= 36;
+    function reviseJobs(action, target, focus = false) {
+      profileSection = 'work';
+      change(() => {
+        // Keep the original row identity when moving an older draft.
+        page.jobs.forEach((item, index) => {
+          if (item.source === undefined) item.source = index;
+        });
+        action(page.jobs);
+      });
+      const row = panel.querySelectorAll('.job-item')[target];
+      if (row) {
+        row.open = true;
+        row.querySelector(focus ? 'input' : 'summary').focus();
+      } else panel.querySelector('.add-job')?.focus();
+    }
     for (const [i, job] of page.jobs.entries()) {
       const group = el('details', experience);
       group.className = 'job-item';
-      const label = el('summary', group, job.company || job.title);
+      const label = el('summary', group);
+      group.ontoggle = () => {
+        if (!group.open || !group.isConnected) return;
+        for (const other of experience.querySelectorAll('.job-item[open]'))
+          if (other !== group) other.open = false;
+      };
       group.dataset.job = String(i);
       for (const k of ['company', 'title', 'description']) input(group, job, k);
       const showName = () => {
-        label.textContent = job.company || job.title;
-        if (job.icon) label.prepend(native.skillIcon(document, job.company, job.icon));
+        label.replaceChildren();
+        if (job.icon) label.append(native.skillIcon(document, job.company, job.icon));
+        else el('span', label, String(i + 1).padStart(2, '0')).className = 'job-number';
+        const text = el('span', label);
+        el('b', text, job.company || t('New experience', 'Nova experiência'));
+        if (job.title) el('small', text, job.title);
       };
       group.oninput = (event) => {
         if (event.target.type === 'text') showName();
@@ -1301,6 +1496,29 @@ function identity() {
           }, false);
           showName();
         },
+      );
+      const actions = el('div', group);
+      actions.className = 'job-actions';
+      for (const delta of [-1, 1]) {
+        const to = i + delta;
+        const button = iconAction(
+          actions,
+          delta < 0
+            ? t('Move experience up', 'Subir experiência')
+            : t('Move experience down', 'Descer experiência'),
+          delta < 0 ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+          () => reviseJobs((jobs) => jobs.splice(to, 0, jobs.splice(i, 1)[0]), to),
+        );
+        button.disabled = !page.jobs[to];
+      }
+      act(
+        actions,
+        t('Remove', 'Remover'),
+        () => {
+          if (!confirm(t('Remove this experience?', 'Remover esta experiência?'))) return;
+          reviseJobs((jobs) => jobs.splice(i, 1), -1);
+        },
+        'remove-page',
       );
     }
     audioPanel(page);
@@ -1509,14 +1727,27 @@ function skillPanel() {
       if (!grid.children.length) el('p', grid, t('No icons found.', 'Nenhum ícone encontrado.'));
       mark();
     }
-    filter.oninput = results;
+    filter.oninput = () => {
+      results();
+      grid.scrollTop = 0;
+    };
+    filter.onkeydown = (event) => {
+      if (event.isComposing) return;
+      const first = grid.querySelector('button');
+      if (event.key === 'Enter' && first && grid.children.length === 1) first.click();
+      if (event.key === 'ArrowDown' && first) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
     name.oninput = mark;
     name.onkeydown = (e) => {
-      if (e.key === 'Enter') save.click();
+      if (!e.isComposing && e.key === 'Enter') save.click();
     };
     modal.onclose = () => modal.remove();
     results();
     modal.showModal();
+    if (original) grid.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
   }
 }
 function showLibrary(entries, isPost) {
@@ -1529,15 +1760,37 @@ function showLibrary(entries, isPost) {
     ? t('Search articles', 'Buscar artigos')
     : t('Search projects', 'Buscar projetos');
   filter.setAttribute('aria-label', filter.placeholder);
+  let scope = 'all';
+  if (isPost && entries.some((item) => item.draft)) {
+    const choices = el('div', panel);
+    choices.className = 'article-scope';
+    choices.setAttribute('role', 'group');
+    choices.setAttribute('aria-label', t('Article status', 'Estado do artigo'));
+    for (const [id, caption] of [
+      ['all', t('All', 'Todos')],
+      ['draft', t('Drafts', 'Rascunhos')],
+      ['ready', t('Included', 'Incluídos')],
+    ]) {
+      const option = act(choices, caption, () => {
+        scope = id;
+        for (const node of choices.children)
+          node.setAttribute('aria-pressed', String(node === option));
+        filter.oninput();
+      });
+      option.setAttribute('aria-pressed', String(id === scope));
+    }
+  }
   const list = el('div', panel);
   list.className = 'page-list';
   const empty = el('p', panel, t('No results.', 'Nenhum resultado.'));
   empty.hidden = true;
+  empty.setAttribute('role', 'status');
   const cards = Array.from(templates.get(lang)?.querySelectorAll('#' + section + ' .story') || []);
   const format = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'UTC' });
   entries.forEach((item, i) => {
     const row = el('div', list);
     row.className = 'page-row';
+    row.dataset.status = item.draft ? 'draft' : 'ready';
     const slug = isPost ? item.page : native.pageSlug(item, siteOrigin, lang);
     const cover =
       item.image ||
@@ -1553,7 +1806,7 @@ function showLibrary(entries, isPost) {
         ? t('Untitled article', 'Artigo sem título')
         : t('Untitled project', 'Projeto sem título'));
     row.dataset.search = searchText(
-      [title, item.description, slug, item.slug].filter(Boolean).join(' '),
+      [title, item.description, slug, item.slug, item.url].filter(Boolean).join(' '),
     );
     const open = act(
       row,
@@ -1605,10 +1858,20 @@ function showLibrary(entries, isPost) {
     const query = searchText(filter.value.trim());
     let shown = 0;
     for (const row of list.children) {
-      row.hidden = !row.dataset.search.includes(query);
+      row.hidden =
+        !row.dataset.search.includes(query) || (scope !== 'all' && scope !== row.dataset.status);
       if (!row.hidden) shown++;
     }
     empty.hidden = !!shown;
+  };
+  filter.onkeydown = (event) => {
+    if (event.isComposing) return;
+    const rows = list.querySelectorAll('.page-row:not([hidden]) .open-page');
+    if (event.key === 'Enter' && rows.length === 1) rows[0].click();
+    if (event.key === 'ArrowDown' && rows.length) {
+      event.preventDefault();
+      rows[0].focus();
+    }
   };
 }
 function backToList() {
@@ -1677,7 +1940,10 @@ function projectLibrary() {
     link.maxLength = 2048;
     link.value =
       native.pageSlug({ url: item.url }, siteOrigin, currentPage().lang) === slug ? '' : item.url;
+    link.name = 'external-project';
+    checkProjectLink(link);
     link.oninput = () => {
+      checkProjectLink(link);
       remember(link);
       item.page = slug;
       item.url = link.value;
@@ -2147,7 +2413,9 @@ function blog() {
   let includeOnPublish = !post.draft;
   ready.checked = includeOnPublish;
   const note = el('p', panel);
+  let discard;
   function availability() {
+    if (discard) discard.hidden = !data.posts?.includes(post);
     const complete = !!(post.title.trim() && post.body.trim());
     ready.disabled = !complete && post.draft;
     note.textContent = !complete
@@ -2214,7 +2482,34 @@ function blog() {
     field.autocomplete = 'off';
     field.maxLength = limit;
     field.value = post[key] ?? '';
+    function validate() {
+      if (key === 'date')
+        feedback(
+          field,
+          /^\d{4}-\d{2}-\d{2}$/.test(field.value)
+            ? ''
+            : t('Choose a valid date.', 'Escolha uma data válida.'),
+        );
+      if (key === 'slug' && !post.page) {
+        const duplicate = entries.some(
+          (item) => item !== post && !item.page && item.slug === field.value,
+        );
+        feedback(
+          field,
+          duplicate
+            ? t('This address is in use.', 'Este endereço já está em uso.')
+            : field.validity.valid
+              ? ''
+              : t(
+                  'Use lowercase letters, digits and hyphens, e.g. my-article.',
+                  'Use minúsculas, números e hífens, como meu-artigo.',
+                ),
+        );
+      }
+    }
+    validate();
     field.oninput = () => {
+      validate();
       remember(field);
       adopt(post);
       post[key] = field.value;
@@ -2230,18 +2525,31 @@ function blog() {
       group = null;
     };
   }
-  if (post.page && !data.posts?.includes(post)) return;
-  act(
+  discard = act(
     panel,
     post.page ? t('Restore original', 'Restaurar original') : t('Remove article', 'Remover artigo'),
-    () =>
+    () => {
+      if (
+        !data.posts?.includes(post) ||
+        !confirm(
+          post.page
+            ? t(
+                'Discard changes and restore the original article?',
+                'Descartar as alterações e restaurar o artigo original?',
+              )
+            : t('Remove this article?', 'Remover este artigo?'),
+        )
+      )
+        return;
       change(() => {
         inspected = null;
         data.posts.splice(data.posts.indexOf(post), 1);
         postIndex = 0;
-      }),
-    'outline',
+      });
+    },
+    'outline remove-page',
   );
+  discard.hidden = !data.posts?.includes(post);
 }
 function draw() {
   const y = panel.scrollTop;
@@ -2340,9 +2648,9 @@ const done = act(drawerBar, t('Done', 'Concluir'), () => editorDrawer.close(), '
 done.autofocus = true;
 const aside = document.querySelector('aside');
 const hint = el(
-  'span',
+  'button',
   document.querySelector('.studio-header'),
-  t('Tap a card or pencil', 'Toque no cartão ou no lápis'),
+  t('Find in Studio', 'Buscar no Studio'),
 );
 hint.className = 'tap-hint';
 const navIcons = [
@@ -2363,6 +2671,130 @@ if (native) {
   Array.from($('tabs').children).forEach((button, i) =>
     button.insertAdjacentHTML('afterbegin', lineIcon(navIcons[i])),
   );
+}
+function findContent() {
+  if (!native || document.querySelector('dialog[open]')) return;
+  open(t('Find in Studio', 'Buscar no Studio'));
+  const query = el('input', sheet);
+  query.type = 'search';
+  query.placeholder = t('Section, project or article', 'Seção, projeto ou artigo');
+  query.setAttribute('aria-label', query.placeholder);
+  const results = el('div', sheet);
+  results.className = 'studio-results';
+  const options = [];
+  const section = (i, part = '') => {
+    if (touchMode()) return showFields(i, part);
+    $('tabs').children[i].click();
+    const group = panel.querySelector('[data-part="' + part + '"]');
+    if (group) {
+      group.open = true;
+      group.querySelector('summary')?.focus();
+      const target =
+        { work: 'experience', contact: 'contact', about: 'about', 'web-audio': 'web-audio' }[
+          part
+        ] || 'home';
+      const node =
+        target === 'web-audio'
+          ? frame.contentDocument.querySelector('main > .sample-demo')
+          : frame.contentDocument.getElementById(target);
+      if (node) node.scrollIntoView({ behavior: 'instant', block: 'center' });
+      else anchor = target;
+    }
+  };
+  for (const [part, label] of [
+    ['profile', t('Introduction', 'Apresentação')],
+    ['work', t('Experience', 'Experiência')],
+    ['contact', t('Contact', 'Contato')],
+    ['about', t('About me', 'Sobre mim')],
+    ['web-audio', 'Web Audio'],
+    ['cover', t('Featured image', 'Imagem de destaque')],
+    ['color', t('Accent color', 'Cor de destaque')],
+  ])
+    options.push([0, label, () => section(0, part)]);
+  for (const i of [1, 2, 3]) options.push([i, tools[i], () => section(i)]);
+  for (const [i, list] of [
+    [2, currentPage().projects],
+    [3, postsHere()],
+  ])
+    for (const [index, item] of list.entries())
+      options.push([
+        i,
+        item.title || t('Untitled', 'Sem título'),
+        () => {
+          if (i === 3) postIndex = index;
+          editDocument(item, i === 3);
+        },
+        item.draft,
+      ]);
+  function render() {
+    results.replaceChildren();
+    const key = searchText(query.value.trim());
+    for (const [i, label, choose, draft] of options) {
+      if (!searchText(label + ' ' + tools[i]).includes(key)) continue;
+      const b = act(results, '', () => {
+        dialog.close();
+        if (document.body.classList.contains('wide')) mode(false);
+        choose();
+      });
+      b.innerHTML = lineIcon(navIcons[i]);
+      el('span', b, label);
+      if (label !== tools[i]) el('small', b, draft ? t('Draft', 'Rascunho') : tools[i]);
+    }
+    if (!results.children.length) el('p', results, t('No matches', 'Nenhum resultado'));
+    results.scrollTop = 0;
+  }
+  query.oninput = render;
+  sheet.onkeydown = (e) => {
+    if (!query.isConnected || e.isComposing) return;
+    if (e.key === 'Enter' && e.target === query) {
+      e.preventDefault();
+      results.querySelector('button')?.click();
+    }
+    if (['ArrowDown', 'ArrowUp'].includes(e.key)) {
+      e.preventDefault();
+      const nodes = [query, ...results.querySelectorAll('button')];
+      nodes[
+        (nodes.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1) + nodes.length) % nodes.length
+      ].focus();
+    }
+  };
+  render();
+  query.focus();
+}
+function studioKey(e) {
+  if (
+    e.defaultPrevented ||
+    document.querySelector('dialog[open]') ||
+    e.target.ownerDocument?.querySelector('dialog[open]')
+  )
+    return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    findContent();
+  }
+  if (e.key === 'Escape' && document.body.classList.contains('wide')) mode(false);
+}
+if (native) {
+  document.addEventListener('keydown', studioKey);
+  const searchIcon = lineIcon('M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6');
+  hint.insertAdjacentHTML('afterbegin', searchIcon);
+  hint.onclick = findContent;
+  const search = act(
+    document.querySelector('.tools'),
+    t('Search', 'Buscar'),
+    findContent,
+    'outline',
+  );
+  search.id = 'studio-search';
+  search.insertAdjacentHTML('afterbegin', searchIcon);
+  search.setAttribute('aria-keyshortcuts', 'Control+k Meta+k');
+  search.title = 'Ctrl / ⌘ K';
+  $('undo').before(search);
+  for (const [id, path] of [
+    ['undo', 'M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6'],
+    ['redo', 'M15 5l6 6-6 6M21 11H10a6 6 0 0 0-6 6'],
+  ])
+    $(id).innerHTML = lineIcon(path);
 }
 function placeEditor() {
   const phone = touchMode();
@@ -2393,7 +2825,8 @@ function showFields(index, section = '', item = 0) {
   }
   if (section && index === 0)
     requestAnimationFrame(() => {
-      const target = panel.querySelector('.job-item[open],.profile-part[open]');
+      const target =
+        panel.querySelector('.job-item[open]') || panel.querySelector('.profile-part[open]');
       target?.scrollIntoView({ block: 'start' });
     });
 }
@@ -2465,10 +2898,10 @@ function enableVisualEditing(doc) {
 }
 
 function mode(wide) {
+  if (!wide) previewList = '';
   placeEditor();
   document.body.classList.toggle('wide', wide);
-  if (native && !narrow.matches && frame.contentDocument?.querySelector('main > .sample-demo'))
-    paint(false);
+  if (native && !narrow.matches && frame.srcdoc) paint(false);
   if (native && narrow.matches && frame.srcdoc) {
     device = '390px';
     paint(false, true);
@@ -2486,13 +2919,15 @@ mode(false);
 narrow.addEventListener('change', () => mode(false));
 full.onclick = switchView.onclick = () => mode(!document.body.classList.contains('wide'));
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !document.querySelector('dialog[open]')) mode(false);
+  if (!native && e.key === 'Escape' && !document.querySelector('dialog[open]')) mode(false);
 });
 $('dialog').querySelector('.close').setAttribute('aria-label', t('Close', 'Fechar'));
 $('tabs').setAttribute('aria-label', t('Editor sections', 'Seções do editor'));
 function open(title) {
+  sheet.onkeydown = null;
   sheet.replaceChildren();
-  el('h2', sheet, title);
+  el('h2', sheet, title).id = 'sheet-title';
+  dialog.setAttribute('aria-labelledby', 'sheet-title');
   dialog.showModal();
 }
 function validated(fn) {
@@ -2510,6 +2945,16 @@ files.onclick = () => {
   open(native ? t('Options', 'Opções') : t('Local draft', 'Rascunho local'));
   if (native) {
     if (!conflict) editions(sheet);
+    const light = previewTheme === 'light';
+    act(
+      sheet,
+      light ? t('Use dark mode', 'Usar tema escuro') : t('Use light mode', 'Usar tema claro'),
+      () => {
+        setPreviewTheme(frame.contentDocument, light ? 'dark' : 'light');
+        dialog.close();
+      },
+      'outline',
+    );
     const visit = el('a', sheet, t('Open live website ↗', 'Abrir site publicado ↗'));
     visit.className = 'link';
     visit.href = publicURL();
@@ -2632,6 +3077,27 @@ publish.onclick = () =>
     const d = profileOnly(documentData);
     open(cloud ? t('Publish site', 'Publicar site') : t('Publish a page', 'Publicar uma página'));
     if (cloud) {
+      if (native) {
+        const pages = [documentData, ...Object.values(documentData.translations || {})];
+        const posts = documentData.posts || [];
+        const stats = el('dl', sheet);
+        stats.className = 'publish-summary';
+        for (const [label, count] of [
+          [t('Languages', 'Idiomas'), pages.length],
+          [
+            t('Projects across languages', 'Projetos nos idiomas'),
+            pages.reduce((n, v) => n + v.projects.length, 0),
+          ],
+          [
+            t('Included article edits', 'Artigos novos ou editados'),
+            posts.filter((p) => !p.draft).length,
+          ],
+          [t('Private drafts', 'Rascunhos privados'), posts.filter((p) => p.draft).length],
+        ]) {
+          el('dt', stats, label);
+          el('dd', stats, count);
+        }
+      }
       el(
         'p',
         sheet,

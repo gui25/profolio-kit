@@ -962,3 +962,66 @@ dialog.preview-settings {
 #panel [data-part='web-audio'] button {
   margin-block: 14px;
 }
+
+.doc-menu .block-search {
+  position: sticky;
+  z-index: 1;
+  top: -6px;
+  margin: -6px -6px 5px;
+  padding: 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.block-search input {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--subtle);
+  font-size: 16px;
+  border: 1px solid var(--outline);
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+.block-search input:focus {
+  outline: 2px solid var(--hot);
+  outline-offset: -1px;
+}
+.doc-menu .no-results {
+  padding: 15px 12px;
+  color: var(--muted);
+}
+.doc-menu .danger {
+  color: #ed786c;
+}
+[data-theme='light'] .doc-menu .danger {
+  color: #a8291f;
+}
+.doc-dock [aria-pressed='true'],
+.doc-menu .chosen {
+  background: var(--soft);
+  color: var(--hot);
+}
+.doc-menu .chosen:after {
+  content: '↵';
+  margin-inline-start: auto;
+  font: 18px var(--mono);
+  color: var(--dim);
+}
+.doc-menu button:disabled {
+  cursor: default;
+}
+.doc-menu {
+  scroll-padding-block: 50px 8px;
+}
+.doc-block:focus-within .doc-gutter button[draggable] {
+  color: var(--hot);
+}
+@media (max-width: 640px) {
+  .doc-menu {
+    width: min(345px, calc(100% - 14px));
+  }
+  .doc-dock .main {
+    min-width: 65px;
+    padding-inline: 8px;
+  }
+}

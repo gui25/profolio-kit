@@ -43,10 +43,11 @@ function updateNavigation() {
   let last = '';
   function update() {
     const nearEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 3;
-    const target = targets
+    const visible = targets.filter((section) => !section.hidden);
+    const target = visible
       .filter((section) => section.getBoundingClientRect().top <= innerHeight * 0.34)
       .at(-1);
-    const current = nearEnd ? (targets.at(-1)?.id ?? 'home') : (target?.id ?? 'home');
+    const current = nearEnd ? (visible.at(-1)?.id ?? 'home') : (target?.id ?? 'home');
     if (current === last) return;
     last = current;
     for (const link of links) {

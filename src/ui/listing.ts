@@ -2,4 +2,4 @@ import { mountPage } from './main.ts';
 import { mountFilter } from './filter.ts';
 
 mountPage(false);
-mountFilter(document, window);
+if (document.getElementById('results')) mountFilter(document, window);
