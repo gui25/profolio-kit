@@ -150,3 +150,78 @@ test('Local migration covers the template languages and strips MDX components', 
   assert.ok(page.posts.every((post) => !post.body.includes('<GridLab')));
   await assert.rejects(convert('xx'));
 });
+
+test('individual release cannot leak profile changes, other pages or drafts, and checks both revisions', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-partial-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  execFileSync(process.execPath, ['sync/package-site.mjs', dir]);
+  const { handle } = await import(pathToFileURL(join(dir, 'server.js')));
+  const env = {
+    VERCEL_ENV: 'preview',
+    VERCEL_URL: 'test.example',
+    BLOB_STORE_ID: 'draft',
+    PUBLISHED_STORE_ID: 'live',
+  };
+  let live = defaults();
+  const draft = structuredClone(live);
+  draft.name = 'Private change';
+  draft.email = 'hidden@example.org';
+  draft.projects[0].title = 'Changed project';
+  draft.projects[1].title = 'Hidden update';
+  const post = {
+    lang: 'en',
+    title: 'Article',
+    body: 'Text',
+    slug: 'article',
+    date: '2026-12-22',
+    draft: false,
+  };
+  draft.posts = [post, { ...post, slug: 'private', draft: true, title: 'Secret' }];
+  const store = {
+    async get(path, o) {
+      const pub = path === 'portfolio.json';
+      assert.equal(o.access, pub ? 'public' : 'private');
+      assert.equal(o.storeId, pub ? 'live' : 'draft');
+      return {
+        stream: JSON.stringify(pub ? live : draft),
+        blob: { etag: pub ? 'released' : 'saved' },
+      };
+    },
+    async put(path, raw, options) {
+      assert.equal(path, 'portfolio.json');
+      assert.equal(options.ifMatch, 'released');
+      live = JSON.parse(raw);
+      return { url: 'https://test.example/portfolio.json' };
+    },
+  };
+  const request = (action, data) =>
+    handle(
+      new Request('https://test.example/api/studio', {
+        method: 'POST',
+        headers: {
+          'x-profolio': 'studio',
+          'sec-fetch-site': 'same-origin',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ revision: 'saved', action, data }),
+      }),
+      store,
+      env,
+    );
+  assert.deepEqual((await (await request('live')).json()).data, live);
+  const selection = { kind: 'post', key: 'post/article', lang: 'en', etag: 'released' };
+  assert.equal((await request('publish', { ...selection, etag: 'old' })).status, 409);
+  assert.equal((await request('publish', { ...selection, key: 'post/private' })).status, 400);
+  assert.equal((await request('publish', selection)).status, 200);
+  assert.deepEqual(live.posts, [post]);
+  assert.equal(live.email, '');
+  assert.equal(live.projects[0].title, defaults().projects[0].title);
+  assert.equal(
+    (await request('publish', { ...selection, kind: 'project', key: draft.projects[0].url }))
+      .status,
+    200,
+  );
+  assert.equal(live.projects[0].title, 'Changed project');
+  assert.equal(live.projects[1].title, defaults().projects[1].title);
+  assert.equal(live.name, defaults().name);
+});

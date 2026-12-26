@@ -29,6 +29,7 @@ if (admin) {
       'guide.js',
       'composer.js',
       'composer.css',
+      'editorial.js',
     ])
       await copyFile(new URL('./' + file, import.meta.url), new URL('designer/' + file, folder));
   if (portal && (await readdir(new URL('./', import.meta.url))).includes('entries.json'))

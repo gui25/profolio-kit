@@ -1,13 +1,19 @@
 import { studioRequest, fingerprint, reconcile, watchPublished } from './sync.js';
 import {
   defaults,
+  publicContent,
   normalize,
   labels,
   themes,
   languages,
   readImage,
   audioLimits,
+  homeSections,
   validEmail,
+  appearanceFonts,
+  appearanceRanges,
+  themeFile,
+  readThemeFile,
   load,
   save,
   lastBase,
@@ -27,6 +33,35 @@ const panel = $('panel'),
 const source = document.documentElement.dataset.portfolio;
 const native = source ? await import('./native.js') : null;
 const templates = new Map();
+const journal = native
+  ? (await import('./editorial.js')).editorial({
+      el,
+      act,
+      t,
+      open,
+      sheet,
+      dialog,
+      normalize,
+      publicContent,
+      getData: () => data,
+      currentPage,
+      restore(next) {
+        dialog.close();
+        change(() => {
+          data = next;
+          edition = null;
+          tab = 0;
+          inspected = null;
+          postIndex = 0;
+          previewList = '';
+        });
+      },
+      change,
+      studioRequest,
+      languages,
+      siteOrigin: source === 'self' ? location.origin : source,
+    })
+  : null;
 const siteOrigin = source === 'self' || !source ? location.origin : source;
 const catalogs = new Map();
 const rich = native ? await import('./rich.js') : null;
@@ -105,12 +140,13 @@ function setPreviewTheme(doc, theme) {
   if (frame.contentDocument && frame.contentDocument !== doc)
     applyPreviewTheme(frame.contentDocument, theme);
   applyPreviewTheme(doc, theme);
+  panel.querySelector('.appearance-edit')?.refreshMode?.();
 }
 function applyPreviewTheme(doc, theme) {
-  const root = doc.documentElement;
+  const root = doc?.documentElement;
+  if (!root) return;
   root.dataset.theme = theme;
-  if (theme === 'light') root.style.removeProperty('--hot');
-  else root.style.setProperty('--hot', currentPage().accent);
+  native.applyAppearance(doc, currentPage());
   const button = doc.querySelector('.theme-button');
   if (button)
     button.setAttribute(
@@ -593,6 +629,7 @@ function update(rebuild = true, preview = true, remote = false) {
       if (id !== rev) return;
       try {
         await save(current, atBase);
+        if (id === rev) journal?.auto(current);
         hasDraft = true;
         if (id === rev) {
           dirty = false;
@@ -823,7 +860,7 @@ frame.onload = () => {
       doc
         .querySelector('main > .sample-demo')
         ?.scrollIntoView({ block: 'center', behavior: 'instant' });
-    else doc.getElementById(anchor)?.scrollIntoView({ block: 'start' });
+    else doc.getElementById(anchor)?.scrollIntoView({ block: 'start', behavior: 'instant' });
     anchor = null;
   } else frame.contentWindow.scrollTo({ top: scroll, behavior: 'instant' });
   if (native) {
@@ -849,23 +886,24 @@ frame.onload = () => {
   }
   if (native) {
     doc.addEventListener('keydown', studioKey);
-    if (!touchMode() && !document.body.classList.contains('wide')) {
+    if (!document.body.classList.contains('wide')) {
       const style = el('style', doc.head);
       style.textContent =
         '[data-edit]:hover,[data-edit]:focus{outline:1px dashed var(--hot);outline-offset:5px;border-radius:4px;cursor:text}[data-edit]:empty{min-height:1em}';
     }
   }
-  if (touchMode()) {
-    if (!document.body.classList.contains('wide')) enableVisualEditing(doc);
-    return;
-  }
-  if (tab === 3 || (native && document.body.classList.contains('wide'))) return;
+  if (native && document.body.classList.contains('wide')) return;
+  if (touchMode()) enableVisualEditing(doc);
+  if (tab === 3) return;
+  if (native && doc.querySelector('.hero-copy')) editInline(doc, currentPage());
   for (const e of doc.querySelectorAll('[data-edit]')) {
     const k = e.dataset.edit;
     if (!['name', 'role', 'bio', 'about', 'contactTitle', 'contactText'].includes(k)) continue;
     e.contentEditable = 'plaintext-only';
     if (native) {
+      e.dataset.placeholder = fieldNames[k];
       e.onfocus = () => {
+        if (touchMode()) return;
         const part = k.startsWith('contact') ? 'contact' : k === 'about' ? 'about' : 'profile';
         if (tab !== 0) {
           tab = 0;
@@ -882,16 +920,23 @@ frame.onload = () => {
         };
     }
     e.setAttribute('aria-label', fieldNames[k]);
-    e.oninput = () => {
+    e.oninput = (event) => {
+      if (event?.isComposing) return;
+      const value = e.innerText;
+      const text = (
+        ['name', 'role', 'contactTitle'].includes(k) ? value.replace(/[\n\r]+/g, ' ') : value
+      ).slice(0, max[k]);
+      if (value !== text) e.textContent = text;
+      if (currentPage()[k] === text) return;
       remember(e);
-      currentPage()[k] = e.innerText.slice(0, max[k]);
-      if (e.innerText.length > max[k]) e.textContent = currentPage()[k];
+      currentPage()[k] = text;
       if (native && (k === 'name' || k === 'role')) native.applyField(doc, currentPage(), k, true);
       if (!native && k === 'name') doc.querySelector('.brand').textContent = currentPage().name;
       const field = $('input-' + k);
       if (field) field.value = currentPage()[k];
       update(false, false);
     };
+    e.oncompositionend = () => e.oninput();
     e.onblur = () => {
       group = null;
     };
@@ -1408,12 +1453,356 @@ function bindAudio(doc) {
     };
   }
 }
+// Section tools share a single state model with the published reader.
+const sectionNames = {
+  tech: t('Skills', 'Habilidades'),
+  experience: t('Experience', 'Experiência'),
+  portfolio: t('Projects', 'Projetos'),
+  blog: 'Blog',
+  about: t('About me', 'Sobre mim'),
+  contact: t('Contact', 'Contato'),
+};
+const orderFor = (page) => page.sections ?? homeSections.map((id) => ({ id }));
+const sectionTitle = (item) =>
+  sectionNames[item.id] || item.title || t('Text section', 'Seção de texto');
+const sectionPaths = {
+  move: 'M8 5h1m6 0h1M8 12h1m6 0h1M8 19h1m6 0h1',
+  up: 'M12 20V4M5 11l7-7 7 7',
+  down: 'M12 4v16M5 13l7 7 7-7',
+  show: 'M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  hide: 'M3 3l18 18M2 12Q5 7 8 6M12 5q6 0 10 7l-3 4M2 12q6 9 14 6',
+  copy: 'M8 8h12v12H8z M4 15V4h11',
+  add: 'M12 4v16M4 12h16',
+  close: 'M6 6l12 12M18 6L6 18',
+};
+function modifyLayout(page, action, selected) {
+  if (page !== currentPage()) return;
+  if (selected) anchor = selected;
+  profileSection = 'sections';
+  change(() => {
+    page.sections ??= orderFor(page);
+    action(page.sections);
+  });
+}
+function moveSection(page, index, to) {
+  const items = orderFor(page);
+  if (index === to || to < 0 || to >= items.length) return;
+  const selected = items[index];
+  modifyLayout(
+    page,
+    (items) => items.splice(to, 0, items.splice(index, 1)[0]),
+    selected.hidden ? null : selected.id,
+  );
+  panel.querySelectorAll('.section-row')[to]?.querySelector('button')?.focus();
+}
+function insertSection(page, index, copy = false) {
+  const items = orderFor(page);
+  if (items.length >= homeSections.length + 12) return;
+  const original = items[index];
+  const id = 'text-' + crypto.randomUUID();
+  const item = {
+    id,
+    title: copy ? original.title : t('New section', 'Nova seção'),
+    body: copy ? original.body : '',
+  };
+  modifyLayout(page, (items) => items.splice(index + 1, 0, item), id);
+  if (editorDrawer.open) editorDrawer.close();
+  focusSection = id;
+}
+function toggleSection(page, index) {
+  const item = orderFor(page)[index];
+  modifyLayout(page, (items) => (items[index].hidden = !item.hidden), item.hidden ? item.id : null);
+  panel
+    .querySelectorAll('.section-row')
+    [index]?.querySelector('.section-eye')
+    ?.focus({ preventScroll: true });
+}
+// Pointer capture lets a single handle work with a mouse, touch or a pen.
+// The data changes only on release; cancellation leaves the order untouched.
+function dragSection(handle, page, index, rows) {
+  handle.classList.add('move-grip');
+  handle.onpointerdown = (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    const origin = event.clientY;
+    const nodes = rows();
+    let candidate = null;
+    handle.setPointerCapture(event.pointerId);
+    handle.onpointermove = (next) => {
+      if (Math.abs(next.clientY - origin) < 6 && !candidate) return;
+      candidate?.removeAttribute('data-drop');
+      candidate = nodes.find((node) => {
+        const box = node.getBoundingClientRect();
+        return box.top <= next.clientY && box.bottom >= next.clientY;
+      });
+      const target = Number(candidate?.dataset.layoutIndex);
+      if (candidate && target !== index)
+        candidate.dataset.drop = target < index ? 'before' : 'after';
+    };
+    handle.onpointerup =
+      handle.onpointercancel =
+      handle.onlostpointercapture =
+        (end) => {
+          handle.onpointermove =
+            handle.onpointerup =
+            handle.onpointercancel =
+            handle.onlostpointercapture =
+              null;
+          candidate?.removeAttribute('data-drop');
+          if (end.type === 'pointerup' && candidate)
+            moveSection(page, index, Number(candidate.dataset.layoutIndex));
+        };
+  };
+}
+function sectionPanel(page) {
+  const box = panelGroup(
+    t('Page sections', 'Seções da página'),
+    'sections',
+    'M3 4h18v6H3zM3 14h18v6H3z',
+  );
+  const items = orderFor(page);
+  const list = el('div', box);
+  list.className = 'section-order';
+  items.forEach((item, index) => {
+    const row = el('div', list);
+    row.className = 'section-row';
+    row.dataset.layoutIndex = index;
+    const title = sectionTitle(item);
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', title);
+    row.classList.toggle('is-hidden', !!item.hidden);
+    const grip = el('span', row);
+    grip.title = t('Drag to reorder', 'Arraste para reordenar');
+    grip.innerHTML = lineIcon(sectionPaths.move);
+    dragSection(grip, page, index, () => Array.from(list.children));
+    const name = act(
+      row,
+      title,
+      () => {
+        if (item.hidden) return toggleSection(page, index);
+        if (editorDrawer.open) editorDrawer.close();
+        const section = frame.contentDocument.getElementById(item.id);
+        section?.scrollIntoView({ block: 'center', behavior: 'instant' });
+        if (item.id.startsWith('text-'))
+          section?.querySelector('h2')?.focus({ preventScroll: true });
+      },
+      'section-label',
+    );
+    name.title = title;
+    for (const [key, label, to] of [
+      ['up', t('Move up', 'Subir'), index - 1],
+      ['down', t('Move down', 'Descer'), index + 1],
+    ]) {
+      iconAction(row, label + ' · ' + title, sectionPaths[key], () =>
+        moveSection(page, index, to),
+      ).disabled = !items[to];
+    }
+    const eye = iconAction(
+      row,
+      (item.hidden ? t('Show', 'Mostrar') : t('Hide', 'Ocultar')) + ' · ' + title,
+      sectionPaths[item.hidden ? 'show' : 'hide'],
+      () => toggleSection(page, index),
+    );
+    eye.classList.add('section-eye');
+    if (item.id.startsWith('text-')) {
+      const extras = el('div', row);
+      extras.className = 'section-extras';
+      act(extras, t('Duplicate', 'Duplicar'), () => insertSection(page, index, true)).disabled =
+        items.length >= homeSections.length + 12;
+      act(
+        extras,
+        t('Delete', 'Excluir'),
+        () => {
+          if (confirm(t('Delete this section?', 'Excluir esta seção?')))
+            modifyLayout(page, (items) => items.splice(index, 1));
+        },
+        'remove-page',
+      );
+    }
+  });
+  const add = act(
+    box,
+    t('+ Text section', '+ Seção de texto'),
+    () => insertSection(page, items.length - 1),
+    'outline add-section',
+  );
+  add.disabled = items.length >= homeSections.length + 12;
+  el('p', box, t('Hidden sections stay in your draft.', 'Seções ocultas ficam no rascunho.'));
+}
+let focusSection;
+function editInline(doc, page) {
+  const items = orderFor(page);
+  const toolbar = el('div', doc.body);
+  toolbar.className = 'studio-context';
+  toolbar.dir = 'ltr';
+  toolbar.setAttribute('role', 'toolbar');
+  toolbar.setAttribute('aria-label', t('Section controls', 'Controles da seção'));
+  toolbar.hidden = true;
+  const sections = [];
+  function show(index) {
+    if (toolbar.dataset.index === String(index) && !toolbar.hidden) return;
+    const item = items[index];
+    toolbar.dataset.index = index;
+    toolbar.replaceChildren();
+    toolbar.hidden = false;
+    if (item) {
+      const grip = el('span', toolbar);
+      grip.title = t('Drag to reorder', 'Arraste para reordenar');
+      grip.innerHTML = lineIcon(sectionPaths.move);
+      dragSection(grip, page, index, () => sections);
+      for (const [key, label, to] of [
+        ['up', t('Move up', 'Subir'), index - 1],
+        ['down', t('Move down', 'Descer'), index + 1],
+      ])
+        iconAction(toolbar, label, sectionPaths[key], () => moveSection(page, index, to)).disabled =
+          !items[to];
+      iconAction(toolbar, t('Hide section', 'Ocultar seção'), sectionPaths.hide, () =>
+        toggleSection(page, index),
+      );
+      if (item.id.startsWith('text-'))
+        iconAction(toolbar, t('Duplicate section', 'Duplicar seção'), sectionPaths.copy, () =>
+          insertSection(page, index, true),
+        ).disabled = items.length >= 18;
+    }
+    iconAction(toolbar, t('Insert text section', 'Inserir seção de texto'), sectionPaths.add, () =>
+      insertSection(page, index),
+    ).disabled = items.length >= 18;
+    iconAction(toolbar, t('Done', 'Concluir'), 'M4 12l5 5L20 6', () => {
+      doc.activeElement?.blur();
+      toolbar.hidden = true;
+    });
+  }
+  function editable(node, key, model, limit, multiline, handle, label) {
+    if (!node) return;
+    node.contentEditable = 'plaintext-only';
+    node.setAttribute('role', 'textbox');
+    node.setAttribute('aria-label', label);
+    node.setAttribute('aria-multiline', String(multiline));
+    node.dataset.placeholder = label;
+    node.onbeforeinput = (e) => {
+      if (!multiline && ['insertParagraph', 'insertLineBreak'].includes(e.inputType)) {
+        e.preventDefault();
+        node.blur();
+      }
+    };
+    node.oninput = (e) => {
+      if (e.isComposing) return;
+      const raw = node.innerText.replace(/\r/g, '');
+      const content = (multiline ? raw : raw.replace(/\n+/g, ' ')).slice(0, limit);
+      if (raw !== content) node.textContent = content;
+      if (model[key] === content) return;
+      remember(node);
+      model[key] = content;
+      handle(content);
+      update(false, false);
+    };
+    node.oncompositionend = () => node.oninput({});
+    node.onblur = () => {
+      group = null;
+    };
+  }
+  items.forEach((item, index) => {
+    const section = doc.getElementById(item.id);
+    if (!section || section.hidden) return;
+    sections.push(section);
+    section.dataset.layoutIndex = index;
+    if (item.id.startsWith('text-')) {
+      for (const [sel, key, limit, label] of [
+        ['h2', 'title', 140, t('Section title', 'Título da seção')],
+        ['p', 'body', 5000, t('Section text', 'Texto da seção')],
+      ]) {
+        editable(
+          section.querySelector(sel),
+          key,
+          item,
+          limit,
+          key === 'body',
+          () => {
+            const row = panel.querySelectorAll('.section-label')[index];
+            if (row && key === 'title') row.textContent = row.title = sectionTitle(item);
+          },
+          label,
+        );
+      }
+    }
+  });
+  const hero = doc.querySelector('.hero');
+  if (hero) hero.dataset.layoutIndex = '-1';
+  doc.querySelectorAll('#experience .position').forEach((job, i) => {
+    const model = page.jobs?.[i];
+    if (!model) return;
+    for (const [selector, key, label] of [
+      ['.company bdi', 'company', fieldNames.company],
+      ['.description > :is(h3,h4)', 'title', t('Position', 'Cargo')],
+      ['.description > p', 'description', fieldNames.description],
+    ]) {
+      const node = job.querySelector(selector);
+      editable(
+        node,
+        key,
+        model,
+        key === 'description' ? 1200 : 120,
+        key === 'description',
+        (value) => {
+          const field = panel.querySelector('[name="job-' + i + '-' + key + '"]');
+          if (field) {
+            field.value = value;
+            if (key !== 'description') field.closest('.job-item')?.oninput?.({ target: field });
+          }
+          native.applyJob(job, model, key);
+        },
+        label,
+      );
+      node?.addEventListener('focus', () => {
+        if (touchMode()) return;
+        if (tab !== 0) {
+          tab = 0;
+          inspected = null;
+          profileSection = 'work';
+          draw();
+        }
+        const row = panel.querySelector('[data-job="' + i + '"]');
+        if (row) {
+          row.closest('.profile-part').open = true;
+          row.open = true;
+        }
+      });
+    }
+  });
+  const select = (e) => {
+    if (toolbar.contains(e.target)) return;
+    const section = e.target.closest('[data-layout-index]');
+    if (section && !e.target.closest('button,a,summary,.studio-pencil'))
+      show(Number(section.dataset.layoutIndex));
+    else toolbar.hidden = true;
+  };
+  doc.addEventListener('focusin', select);
+  doc.addEventListener('click', select);
+  doc.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !toolbar.hidden) {
+      toolbar.hidden = true;
+      doc.activeElement?.blur();
+    }
+  });
+  if (focusSection) {
+    const title = doc.getElementById(focusSection)?.querySelector('h2');
+    focusSection = null;
+    if (title) {
+      title.focus({ preventScroll: true });
+      const range = doc.createRange();
+      range.selectNodeContents(title);
+      doc.getSelection().removeAllRanges();
+      doc.getSelection().addRange(range);
+    }
+  }
+}
+
 function identity() {
   const page = currentPage();
   const head = el('div', panel);
   head.className = 'collection-head';
   collectionTitle(head, tools[0]);
   act(head, languages[page.lang] + ' ⌄', () => files.click(), 'outline');
+  sectionPanel(page);
   const intro = panelGroup(t('Introduction', 'Apresentação'), 'profile', navIcons[0]);
   for (const k of ['name', 'role', 'bio']) input(intro, page, k);
   upload(
@@ -1525,32 +1914,292 @@ function identity() {
     const contact = panelGroup(t('Contact', 'Contato'), 'contact', 'M3 5h18v14H3zM3 6l9 7 9-7');
     for (const k of ['contactTitle', 'contactText', 'email']) input(contact, page, k);
   }
-  const color = panelGroup(
-    t('Accent color', 'Cor de destaque'),
+  appearancePanel(page);
+}
+
+function appearancePanel(page) {
+  const groupBox = panelGroup(
+    t('Appearance', 'Aparência'),
     'color',
     'M12 3C9 8 5 11 5 15a7 7 0 1 0 14 0c0-4-4-7-7-12Z',
   );
-  const field = el('input', el('label', color, t('Custom color', 'Cor personalizada')));
-  field.type = 'color';
-  field.value = page.accent;
-  const swatches = el('div', color);
-  swatches.className = 'row';
-  function set(value) {
-    remember(field);
-    field.value = page.accent = value;
-    for (const swatch of swatches.children)
-      swatch.setAttribute('aria-pressed', String(swatch.title === value));
-    update(false);
+  const host = el('div', groupBox);
+  host.className = 'appearance-edit';
+  const ui = (name, parent = host) => {
+    const node = el('div', parent);
+    node.className = 'design-' + name;
+    return node;
+  };
+  const modes = ui('modes');
+  const view = () => page.appearance || native.defaultAppearance(page.accent);
+  for (const mode of ['dark', 'light']) {
+    const label = mode === 'light' ? t('Light', 'Claro') : t('Dark', 'Escuro');
+    const button = act(modes, label, () => {
+      setPreviewTheme(frame.contentDocument, mode);
+      refresh();
+    });
+    button.dataset.mode = mode;
+    const icon = el('span', button);
+    icon.innerHTML = lineIcon(
+      mode === 'light'
+        ? 'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1'
+        : 'M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10',
+    );
+    button.prepend(icon);
   }
-  field.oninput = () => set(field.value);
-  for (const code of palette) {
-    const value = '#' + code;
-    const swatch = act(swatches, '', () => set(value), 'swatch');
-    swatch.title = value;
-    swatch.style.background = value;
-    swatch.setAttribute('aria-label', value);
-    swatch.setAttribute('aria-pressed', String(page.accent === value));
+  const notice = el(
+    'small',
+    host,
+    t('Each mode has its own settings.', 'Cada modo tem seus próprios ajustes.'),
+  );
+  notice.className = 'design-note';
+  const initial = act(
+    host,
+    '',
+    () =>
+      changeSpec((theme) => {
+        theme.initial = previewTheme;
+      }),
+    'design-initial',
+  );
+  const section = (text) => el('h3', host, text);
+  section(t('Palettes', 'Paletas'));
+  const presets = ui('palettes');
+  const names = {
+    Carbon: t('Carbon', 'Carvão'),
+    Cobalto: t('Cobalt', 'Cobalto'),
+    Duna: t('Dune', 'Duna'),
+    Lima: t('Lime', 'Lima'),
+    Neblina: t('Mist', 'Neblina'),
+  };
+  for (const preset of native.palettes) {
+    const button = act(presets, '', () =>
+      changeSpec((theme, spec) => {
+        const { bg, text, accent } = preset[previewTheme];
+        Object.assign(spec, { bg, text, accent });
+      }),
+    );
+    const sample = el('span', button, 'Aa');
+    sample.setAttribute('aria-hidden', 'true');
+    el('span', button, names[preset.name] || preset.name);
   }
+  const paints = ui('colors');
+  const colorLabels = {
+    accent: t('Accent', 'Destaque'),
+    bg: t('Background', 'Fundo'),
+    text: t('Text', 'Texto'),
+  };
+  for (const [key, title] of Object.entries(colorLabels)) {
+    const row = ui('color', paints);
+    const pick = el('input', row);
+    pick.type = 'color';
+    pick.setAttribute('aria-label', title);
+    pick.dataset.paint = key;
+    pick.oninput = () =>
+      changeSpec((_, spec) => {
+        spec[key] = pick.value;
+      }, pick);
+    pick.onchange = () => {
+      group = null;
+    };
+    const label = el('label', row, title);
+    const hex = el('input', row);
+    label.htmlFor = hex.id = 'theme-' + key;
+    hex.autocomplete = 'off';
+    hex.maxLength = 7;
+    hex.spellcheck = false;
+    hex.dir = 'ltr';
+    hex.setAttribute('aria-label', title + ' · HEX');
+    hex.oninput = () => {
+      const value = hex.value.trim().replace(/^#/, '');
+      const valid = /^[a-f0-9]{6}$/i.test(value);
+      hex.setAttribute('aria-invalid', String(!valid));
+      if (valid)
+        changeSpec((_, spec) => {
+          spec[key] = '#' + value.toLowerCase();
+        }, hex);
+    };
+    hex.onblur = () => {
+      group = null;
+      refresh();
+    };
+    hex.onkeydown = (event) => {
+      if (event.key === 'Enter') hex.blur();
+    };
+  }
+  const report = el('output', host);
+  report.className = 'design-contrast';
+  // The drawer covers the canvas on a phone. Keep a sample of the real
+  // profile next to the typography and surface controls.
+  const preview = ui('sample');
+  preview.setAttribute('aria-hidden', 'true');
+  const tile = el('div', preview);
+  const copy = el('div', tile);
+  el('strong', copy, page.name || t('My portfolio', 'Meu portfólio'));
+  el('span', copy, page.role || t('Selected work', 'Projetos em destaque'));
+  el('span', tile, '↗');
+  section(t('Typography', 'Tipografia'));
+  const fonts = ui('fonts');
+  const fontsById = {
+    inter: 'Inter',
+    serif: 'Georgia',
+    system: t('System', 'Sistema'),
+    mono: 'DM Mono',
+  };
+  for (const [key, title] of [
+    ['heading', t('Headings', 'Títulos')],
+    ['body', t('Body', 'Corpo')],
+  ]) {
+    const select = el('select', el('label', fonts, title));
+    select.dataset.font = key;
+    for (const font of appearanceFonts) select.add(new Option(fontsById[font], font));
+    select.onchange = () =>
+      changeSpec((_, spec) => {
+        spec[key] = select.value;
+      });
+  }
+  const sliders = {
+    scale: [t('Font size', 'Tamanho do texto'), '%'],
+    space: [t('Section spacing', 'Espaço entre seções'), '%'],
+    radius: [t('Corners', 'Arredondamento'), 'px'],
+    border: [t('Borders', 'Bordas'), 'px'],
+    shadow: [t('Shadow', 'Sombra'), ''],
+  };
+  const depths = t(
+    ['None', 'Soft', 'Medium', 'Deep', 'Bold'],
+    ['Sem sombra', 'Suave', 'Média', 'Intensa', 'Forte'],
+  );
+  for (const [key, [title]] of Object.entries(sliders)) {
+    if (key === 'space') section(t('Layout & surfaces', 'Espaçamento e formas'));
+    const label = el('label', host, title);
+    label.className = 'design-slider';
+    const output = el('span', label);
+    output.setAttribute('aria-hidden', 'true');
+    const range = el('input', label);
+    range.type = 'range';
+    range.dataset.size = key;
+    [range.min, range.max] = appearanceRanges[key];
+    range.oninput = () =>
+      changeSpec((_, spec) => {
+        spec[key] = range.valueAsNumber;
+      }, range);
+    range.onchange = () => {
+      group = null;
+    };
+  }
+  section(t('Theme file', 'Arquivo de tema'));
+  el(
+    'small',
+    host,
+    t('Both modes, without your content.', 'Inclui os dois modos, sem os seus dados.'),
+  ).className = 'design-note';
+  const files = ui('files');
+  act(
+    files,
+    t('Download', 'Baixar tema'),
+    () => download(backup(themeFile(view())), 'profolio-theme.json'),
+    'outline',
+  );
+  const file = el('input', files);
+  file.type = 'file';
+  file.accept = '.json,application/json';
+  file.hidden = true;
+  act(files, t('Import', 'Importar'), () => file.click(), 'outline');
+  const message = el('small', host);
+  message.setAttribute('role', 'status');
+  message.className = 'design-note';
+  file.onchange = async () => {
+    const picked = file.files?.[0];
+    if (!picked) return;
+    file.value = '';
+    try {
+      if (picked.size > 16384) throw Error();
+      const imported = readThemeFile(JSON.parse(await picked.text()));
+      if (!host.isConnected || page !== currentPage()) return;
+      changeSpec((theme) => Object.assign(theme, imported));
+      message.textContent = t(
+        'Theme imported. Undo to restore.',
+        'Tema importado. Use Desfazer para voltar.',
+      );
+    } catch {
+      message.textContent = t(
+        'Choose a valid Profolio theme file.',
+        'Escolha um arquivo de tema válido do Profolio.',
+      );
+    }
+  };
+  const reset = act(
+    host,
+    t('Reset this mode', 'Restaurar este modo'),
+    () =>
+      changeSpec((theme) => {
+        theme[previewTheme] = native.defaultAppearance()[previewTheme];
+      }),
+    'design-reset',
+  );
+  function changeSpec(change, key) {
+    if (page !== currentPage()) return;
+    remember(key);
+    const next = snapshot(view());
+    change(next, next[previewTheme]);
+    page.appearance = next;
+    page.accent = next.dark.accent;
+    native.applyAppearance(frame.contentDocument, page);
+    update(false, false);
+    message.textContent = '';
+    refresh();
+  }
+  function refresh() {
+    const theme = view();
+    const mode = previewTheme;
+    const spec = theme[mode];
+    for (const button of modes.children)
+      button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    const preferred = theme.initial === mode;
+    initial.textContent = preferred
+      ? t('Default when opening the site', 'Padrão ao abrir o site')
+      : t('Make default', 'Usar como padrão do site');
+    initial.disabled = preferred;
+    initial.setAttribute('aria-pressed', String(preferred));
+    native.palettes.forEach((preset, index) => {
+      const p = preset[mode],
+        button = presets.children[index],
+        sample = button.firstChild;
+      const selected = Object.keys(colorLabels).every(
+        (key) => p[key].toLowerCase() === spec[key].toLowerCase(),
+      );
+      button.setAttribute('aria-pressed', String(selected));
+      sample.style.background = p.bg;
+      sample.style.color = p.text;
+      sample.style.setProperty('--tone', p.accent);
+    });
+    for (const row of paints.children) {
+      const [pick, , hex] = row.children;
+      pick.value = spec[pick.dataset.paint];
+      if (document.activeElement !== hex) {
+        hex.value = pick.value.toUpperCase();
+        hex.removeAttribute('aria-invalid');
+      }
+    }
+    preview.style.cssText = native.appearanceStyle(spec, mode);
+    const { ratio, adjusted } = native.appearanceColors(spec, mode);
+    report.textContent =
+      (adjusted ? t('Contrast adjusted', 'Contraste ajustado') : t('Contrast', 'Contraste')) +
+      ' · ' +
+      ratio.toLocaleString(pt ? 'pt-BR' : 'en', { maximumFractionDigits: 1 }) +
+      ':1';
+    for (const node of fonts.querySelectorAll('select')) node.value = spec[node.dataset.font];
+    for (const range of host.querySelectorAll('[data-size]')) {
+      const key = range.dataset.size;
+      range.value = spec[key];
+      const value = key === 'shadow' ? depths[spec[key]] : spec[key] + sliders[key][1];
+      range.previousElementSibling.textContent = value;
+      range.setAttribute('aria-valuetext', value);
+    }
+    reset.disabled = !page.appearance;
+  }
+  host.refreshMode = refresh;
+  refresh();
 }
 function skillPanel() {
   const page = currentPage();
@@ -2702,13 +3351,14 @@ function findContent() {
     }
   };
   for (const [part, label] of [
+    ['sections', t('Page sections', 'Seções da página')],
     ['profile', t('Introduction', 'Apresentação')],
     ['work', t('Experience', 'Experiência')],
     ['contact', t('Contact', 'Contato')],
     ['about', t('About me', 'Sobre mim')],
     ['web-audio', 'Web Audio'],
     ['cover', t('Featured image', 'Imagem de destaque')],
-    ['color', t('Accent color', 'Cor de destaque')],
+    ['color', t('Appearance · Colors and fonts', 'Aparência · Cores e fontes')],
   ])
     options.push([0, label, () => section(0, part)]);
   for (const i of [1, 2, 3]) options.push([i, tools[i], () => section(i)]);
@@ -2808,6 +3458,62 @@ function placeEditor() {
     $('files').before($('undo'), $('redo'));
   }
 }
+if (native) {
+  const grip = el('div', editorDrawer);
+  editorDrawer.prepend(grip);
+  grip.className = 'drawer-grip';
+  grip.tabIndex = 0;
+  grip.setAttribute('role', 'separator');
+  grip.setAttribute('aria-label', t('Resize panel', 'Redimensionar painel'));
+  grip.setAttribute('aria-orientation', 'horizontal');
+  grip.setAttribute('aria-valuemin', '25');
+  grip.setAttribute('aria-valuemax', '92');
+  const height = () => window.visualViewport?.height || window.innerHeight;
+  const size = () => Math.round((100 * editorDrawer.getBoundingClientRect().height) / height());
+  function resize(value) {
+    const amount = Math.round(Math.max(25, Math.min(92, value)));
+    editorDrawer.style.setProperty('--drawer-percent', amount + 'dvh');
+    grip.setAttribute('aria-valuenow', String(amount));
+  }
+  grip.setAttribute('aria-valuenow', '83');
+  grip.onkeydown = (e) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    resize(
+      e.key === 'Home' ? 25 : e.key === 'End' ? 92 : size() + (e.key === 'ArrowUp' ? 10 : -10),
+    );
+  };
+  grip.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    const start = e.clientY;
+    const initial = size();
+    grip.setPointerCapture(e.pointerId);
+    grip.onpointermove = (next) => resize(initial + ((start - next.clientY) * 100) / height());
+    grip.onpointercancel =
+      grip.onlostpointercapture =
+      grip.onpointerup =
+        () => {
+          grip.onpointermove =
+            grip.onpointerup =
+            grip.onlostpointercapture =
+            grip.onpointercancel =
+              null;
+        };
+  };
+  function fitKeyboard() {
+    const viewport = window.visualViewport;
+    const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    editorDrawer.style.setProperty('--drawer-inset', inset + 'px');
+    if (
+      editorDrawer.open &&
+      editorDrawer.contains(document.activeElement) &&
+      document.activeElement.matches('input,textarea,select')
+    )
+      document.activeElement.scrollIntoView({ block: 'nearest' });
+  }
+  window.visualViewport?.addEventListener('resize', fitKeyboard);
+}
+
 function showFields(index, section = '', item = 0) {
   if (!touchMode()) return;
   const previous = tab;
@@ -2860,6 +3566,7 @@ function enableVisualEditing(doc) {
       pen.innerHTML = lineIcon(penPath);
       node.prepend(pen);
       const edit = (e) => {
+        if (e.target.closest('[contenteditable],.studio-context')) return;
         if (
           e.target.closest('button,a,summary') &&
           !e.target.closest('.studio-pencil') &&
@@ -2944,7 +3651,18 @@ if (native) files.setAttribute('aria-label', t('More options', 'Mais opções'))
 files.onclick = () => {
   open(native ? t('Options', 'Opções') : t('Local draft', 'Rascunho local'));
   if (native) {
-    if (!conflict) editions(sheet);
+    if (!conflict) {
+      editions(sheet);
+      if (Object.keys(data.translations || {}).length)
+        act(
+          sheet,
+          t('Compare translations', 'Comparar traduções'),
+          journal.translations,
+          'outline',
+        );
+      act(sheet, t('Version history', 'Histórico de versões'), journal.history, 'outline');
+      act(sheet, 'SEO · ' + languages[currentPage().lang], journal.seo, 'outline');
+    }
     const light = previewTheme === 'light';
     act(
       sheet,
@@ -3106,10 +3824,18 @@ publish.onclick = () =>
           'Todos os idiomas, e-mails, imagens visíveis, projetos e artigos marcados para publicação ficarão públicos. Artigos em rascunho continuam privados.',
         ),
       );
+      const scope = journal?.review(documentData);
+      const reviewed = rev;
       const send = act(
         sheet,
         t('Save and publish on Vercel', 'Salvar e publicar na Vercel'),
         async () => {
+          const selection = scope?.();
+          if (
+            selection &&
+            !confirm(t('Publish only the selected item?', 'Publicar apenas o item selecionado?'))
+          )
+            return;
           send.disabled = true;
           try {
             clearTimeout(cloudTimer);
@@ -3121,7 +3847,12 @@ publish.onclick = () =>
               dialog.close();
               return;
             }
-            const result = await studioRequest('publish', remoteTag);
+            if (rev !== reviewed || !dialog.open || !send.isConnected) return;
+            const result = await studioRequest('publish', remoteTag, selection);
+            if (result.published)
+              journal
+                ?.checkpoint(documentData, t('Draft at publication', 'Rascunho ao publicar'))
+                .catch(() => {});
             if (!result.published) throw Error('failed');
             dialog.close();
             syncMessage(
