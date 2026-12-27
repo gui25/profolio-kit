@@ -48,6 +48,8 @@ On Vercel, the synced site uses a single read-only Function to deliver the lates
 
 A new Studio post has a permanent address such as `/en/blog/posts/my-article/`. Old `?post=my-article` links redirect there. Keep the same slug across languages to link translations. Changing a slug changes its URL. Source MDX articles retain their original routes. The public reader includes the text before JavaScript runs. Interactive demos and large attachments finish loading in the browser.
 
+Each new project gets a page such as `/en/portfolio/projects/theme-lab/`. In **Projects → Settings**, edit the slug, copy the URL, add an external destination or customize the SEO title and description for that language. A cover provides the social preview image. A translated copy keeps its project ID, so you can localize the slug without losing language links. Changing a slug changes the public URL. Legacy `?project=` links redirect by project ID. Existing MDX examples retain their original paths.
+
 The reader uses Vercel Function and Blob quotas. Static assets remain on the CDN. A local static export does not run the Function.
 
 ## Deploy the static MDX edition

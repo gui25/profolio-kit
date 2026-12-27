@@ -47,11 +47,15 @@ export async function packageReader(url, output = '.vercel/output') {
     }),
   );
   const locale = '(?:' + Object.keys(languages).join('|') + ')';
-  const page = locale + '(?:/(?:experience|(?:blog|portfolio)(?:/(?:posts/)?[a-z0-9-]{1,90})?))?';
+  const slug = '[a-z0-9-]{1,90}';
+  const project = 'portfolio/(?:projects/)?' + slug;
+  const page =
+    locale + '(?:/(?:experience|portfolio|' + project + '|blog(?:/(?:posts/)?' + slug + ')?))?';
+  const cover = locale + '/' + project + '/cover[.](?:jpg|png|webp)';
   const routes = [
     { src: '^/(?!api/).*$', headers: { 'Access-Control-Allow-Origin': '*' }, continue: true },
     { src: '^/(' + page + ')$', status: 308, headers: { Location: '/$1/' } },
-    { src: '^/(' + page + '/|sitemap[.]xml)$', dest: '/_read?__route=$1' },
+    { src: '^/(' + page + '/|' + cover + '|sitemap[.]xml)$', dest: '/_read?__route=$1' },
     { src: '^/(.+)/$', dest: '/$1/index.html' },
     { src: '^/$', dest: '/index.html' },
     { handle: 'filesystem' },

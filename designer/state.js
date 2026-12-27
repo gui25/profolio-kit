@@ -368,6 +368,7 @@ function profile(data, budget) {
       'Invalid skill icons.',
     );
   }
+  const projectPaths = new Set();
   const ids = new Set();
   function projectID(id) {
     assert(
@@ -444,8 +445,35 @@ function profile(data, budget) {
         'media',
         'page',
         'id',
+        'slug',
+        'seo',
       ]);
+      if (project.slug !== undefined) {
+        assert(
+          project.id &&
+            !project.page &&
+            typeof project.slug === 'string' &&
+            project.slug.length <= 80 &&
+            /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(project.slug),
+          'Invalid project slug.',
+        );
+      }
+      if (project.id && !project.page) {
+        const key = project.slug || project.id;
+        assert(!projectPaths.has(key), 'Duplicate project address in this language.');
+        projectPaths.add(key);
+      }
+      if (project.seo !== undefined) record(project.seo, ['title', 'description']);
       return {
+        ...(project.slug !== undefined ? { slug: project.slug } : {}),
+        ...(project.seo !== undefined
+          ? {
+              seo: {
+                title: text(project.seo.title, 120, 'project SEO title'),
+                description: text(project.seo.description, 320, 'project SEO description'),
+              },
+            }
+          : {}),
         ...documentFields(project, budget),
         ...(project.id !== undefined ? { id: projectID(project.id) } : {}),
         title: text(project.title, 140, 'project title'),
@@ -698,10 +726,13 @@ export function publishItem(live, draft, selection) {
     'Unknown or ambiguous record',
   );
   let i = target.findIndex((item) => identity(item) === key);
-  if (i === -1 && kind === 'project' && matches[0].page && matches[0].url) {
+  if (i === -1 && kind === 'project' && (matches[0].page || matches[0].id) && matches[0].url) {
     const legacy = target.filter((item) => !item.id && !item.page && item.url === matches[0].url);
     assert(legacy.length <= 1, 'Ambiguous project URL');
-    if (legacy.length) i = target.indexOf(legacy[0]);
+    // A second project can legitimately share an external destination.
+    // Never migrate an older link card if it is still present in the draft.
+    if (legacy.length && !source.some((item) => item !== matches[0] && item.url === matches[0].url))
+      i = target.indexOf(legacy[0]);
   }
   if (i === -1) target.unshift(matches[0]);
   else target[i] = matches[0];

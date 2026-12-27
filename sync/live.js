@@ -16,9 +16,14 @@ try {
         document.querySelector('.prose') || /[?&](post|project)=/.test(location.search);
       const rich = detail ? await import('./rich.js') : null;
       const publishedTitle = document.title;
+      const description = document.querySelector('meta[name="description"]');
+      const publishedDescription = description?.content;
+
       applyPage(document, view, data.posts, location.pathname, false, null, rich);
-      if (state) document.title = publishedTitle;
-      else if (!document.querySelector('[data-studio-article]'))
+      if (state || document.querySelector('[data-studio-project]')) {
+        document.title = publishedTitle;
+        if (description) description.content = publishedDescription;
+      } else if (!document.querySelector('[data-studio-article]'))
         updateMetadata(document, data, location);
     }
   }

@@ -463,6 +463,18 @@ function editDocument(item, isPost = false, previewOnly = false) {
       update(false, false);
     },
     onClose() {
+      if (
+        !previewOnly &&
+        !isPost &&
+        item.id &&
+        !item.page &&
+        !item.slug &&
+        item.title.trim() &&
+        (!entryTitle.trim() || !originalItem.id)
+      ) {
+        suggestProjectSlug(item);
+        if (item.slug) update(false, false);
+      }
       group = null;
       tab = returnTab;
       if (openedInDrawer && touchMode() && !editorDrawer.open) editorDrawer.showModal();
@@ -979,7 +991,7 @@ function checkProjectLink(input) {
         ),
   );
 }
-function input(parent, model, key) {
+function input(parent, model, key, edited) {
   const wrap = el(
     'label',
     parent,
@@ -1032,6 +1044,7 @@ function input(parent, model, key) {
     validate();
     remember(e);
     model[key] = e.value;
+    edited?.();
     update(false, false);
     const doc = frame.contentDocument;
     if (native && doc && (profile || job >= 0)) {
@@ -1050,7 +1063,7 @@ function input(parent, model, key) {
     group = null;
   };
 }
-function upload(parent, model) {
+function upload(parent, model, edited) {
   if (native) {
     const page = currentPage();
     const project = model === page ? page.projects[0] : model;
@@ -1111,6 +1124,7 @@ function upload(parent, model) {
       }
       change(() => {
         model.image = image;
+        edited?.();
       });
     } catch {
       note.textContent = t(
@@ -1128,6 +1142,7 @@ function upload(parent, model) {
       () =>
         change(() => {
           model.image = '';
+          edited?.();
         }),
       'outline',
     );
@@ -2540,6 +2555,210 @@ function backToList() {
     'back-list',
   );
 }
+function projectSlugTaken(item, value) {
+  return currentPage().projects.some(
+    (other) => other !== item && other.id && !other.page && (other.slug || other.id) === value,
+  );
+}
+function suggestProjectSlug(item) {
+  const base = item.title
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 80)
+    .replace(/^-|-$/g, '');
+  if (!base) return;
+  let candidate = base;
+  for (let n = 2; projectSlugTaken(item, candidate); n++) {
+    const suffix = '-' + n;
+    candidate = base.slice(0, 80 - suffix.length).replace(/-$/, '') + suffix;
+  }
+  item.slug = candidate;
+}
+function projectPublication(item) {
+  const page = currentPage();
+  const source = native.pageSlug(item, siteOrigin, page.lang);
+  const internal =
+    source && (item.page || catalogs.get(page.lang)?.portfolio.some((p) => p.slug === source));
+  const groupBox = el('section', panel);
+  groupBox.className = 'project-publication';
+  let slug;
+  if (!internal) {
+    slug = el('input', el('label', groupBox, t('Project slug', 'Endereço do projeto')));
+    slug.id = 'project-slug';
+    slug.autocapitalize = 'none';
+    slug.spellcheck = false;
+    slug.autocomplete = 'off';
+    slug.maxLength = 80;
+    slug.dir = 'ltr';
+    slug.placeholder = item.id || t('my-project', 'meu-projeto');
+    slug.value = item.slug || '';
+  }
+  const label = el(
+    'label',
+    groupBox,
+    t('Project URL after publication', 'URL do projeto após publicar'),
+  );
+  const address = el('textarea', label);
+  address.readOnly = true;
+  address.id = 'project-address';
+  address.rows = 3;
+  address.dir = 'ltr';
+  address.onclick = () => address.select();
+  const copy = act(
+    groupBox,
+    t('Copy URL', 'Copiar URL'),
+    async () => {
+      try {
+        await navigator.clipboard.writeText(address.value);
+        notice.textContent = t('URL copied.', 'URL copiada.');
+      } catch {
+        address.focus();
+        address.select();
+        notice.textContent = t('Copy the selected address.', 'Copie o endereço selecionado.');
+      }
+    },
+    'outline',
+  );
+  const notice = el('small', groupBox);
+  notice.setAttribute('role', 'status');
+  const link = el(
+    'input',
+    el('label', panel, t('External link (optional)', 'Link externo (opcional)')),
+  );
+  link.autocomplete = 'off';
+  link.placeholder = 'https://';
+  link.type = 'url';
+  link.dir = 'ltr';
+  link.maxLength = 2048;
+  link.value =
+    internal && native.pageSlug({ url: item.url }, siteOrigin, page.lang) === source
+      ? ''
+      : item.url;
+  link.name = 'external-project';
+  checkProjectLink(link);
+  const seo = el('details', panel);
+  seo.className = 'project-search';
+  el('summary', seo, 'SEO · ' + languages[page.lang]);
+  el(
+    'p',
+    seo,
+    t(
+      'Leave blank to use the project title and description.',
+      'Deixe em branco para usar o título e a descrição do projeto.',
+    ),
+  );
+  const title = el('input', el('label', seo, t('SEO title', 'Título SEO')));
+  const desc = el('textarea', el('label', seo, t('SEO description', 'Descrição SEO')));
+  title.id = 'project-seo-title';
+  desc.id = 'project-seo-description';
+  title.maxLength = 120;
+  desc.maxLength = 320;
+  title.value = item.seo?.title || '';
+  desc.value = item.seo?.description || '';
+  const preview = el('section', seo);
+  preview.className = 'project-snippet';
+  preview.dir = ['ar', 'fa', 'he'].includes(page.lang) ? 'rtl' : 'ltr';
+  preview.lang = page.lang;
+  const heading = el('strong', preview);
+  const summary = el('span', preview);
+  function refresh() {
+    title.placeholder = item.title;
+    desc.placeholder = item.description;
+    heading.textContent = title.value.trim() || [item.title, page.name].filter(Boolean).join(' — ');
+    summary.textContent = desc.value.trim() || item.description || item.title;
+    const valid = internal || (item.id && item.title.trim());
+    address.value = valid
+      ? new URL(
+          internal
+            ? '/' + page.lang + '/portfolio/' + source + '/'
+            : native.projectLink(item, page.lang),
+          siteOrigin,
+        ).href
+      : '';
+    address.placeholder = item.title.trim()
+      ? t('Edit to create a project page.', 'Edite para criar a página do projeto.')
+      : t('Add a title first.', 'Adicione um título primeiro.');
+    notice.textContent = '';
+    copy.disabled = !address.value;
+  }
+  function ensurePage() {
+    if (internal) item.page = source;
+    else if (!item.id) {
+      item.id = crypto.randomUUID();
+      suggestProjectSlug(item);
+      slug.value = item.slug || '';
+      slug.placeholder = item.id;
+    }
+  }
+  if (slug) {
+    slug.oninput = () => {
+      const value = slug.value;
+      const duplicate = projectSlugTaken(item, value || item.id);
+      const invalid = value && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+      feedback(
+        slug,
+        duplicate
+          ? t('This address is in use.', 'Este endereço já está em uso.')
+          : invalid
+            ? t('Use lowercase letters, digits and hyphens.', 'Use minúsculas, números e hífens.')
+            : '',
+      );
+      if (duplicate || invalid) {
+        copy.disabled = true;
+        address.value = '';
+        address.placeholder = t('Last valid URL retained.', 'Última URL válida mantida.');
+        return;
+      }
+      remember(slug);
+      ensurePage();
+      slug.value = value;
+      if (value) item.slug = value;
+      else delete item.slug;
+      refresh();
+      update(false, false);
+    };
+    slug.onblur = () => {
+      group = null;
+      if (slug.value !== (item.slug || '')) {
+        slug.value = item.slug || '';
+        feedback(slug, '');
+        refresh();
+        notice.textContent = t('Restored the last valid URL.', 'Última URL válida restaurada.');
+      }
+      paint();
+    };
+  }
+  for (const field of [title, desc, link]) {
+    field.autocomplete = 'off';
+    if (field !== link) {
+      field.dir = 'auto';
+      field.lang = page.lang;
+    }
+    field.oninput = () => {
+      remember(field);
+      ensurePage();
+      if (field === link) {
+        checkProjectLink(link);
+        item.url = link.value;
+      } else if (!title.value.trim() && !desc.value.trim()) delete item.seo;
+      else item.seo = { title: title.value, description: desc.value };
+      refresh();
+      update(false, false);
+    };
+    field.onblur = () => {
+      group = null;
+      if (field === link) paint();
+    };
+  }
+  refresh();
+  return () => {
+    ensurePage();
+    refresh();
+  };
+}
+
 function projectLibrary() {
   const items = currentPage().projects;
   if (inspected === null || !items[inspected]) {
@@ -2573,39 +2792,9 @@ function projectLibrary() {
   const item = items[inspected];
   backToList();
   act(panel, t('Edit content', 'Editar conteúdo'), () => editDocument(item), 'edit-document');
-  for (const k of ['title', 'description']) input(panel, item, k);
-  const slug = native.pageSlug(item, siteOrigin, currentPage().lang);
-  const internal = slug && catalogs.get(currentPage().lang)?.portfolio.some((p) => p.slug === slug);
-  if (internal) {
-    const path = '/' + currentPage().lang + '/portfolio/' + slug + '/';
-    const url = el('input', el('label', panel, t('Internal page', 'Página interna')));
-    url.value = path;
-    url.readOnly = true;
-    const link = el(
-      'input',
-      el('label', panel, t('External link (optional)', 'Link externo (opcional)')),
-    );
-    link.autocomplete = 'off';
-    link.placeholder = 'https://';
-    link.type = 'url';
-    link.maxLength = 2048;
-    link.value =
-      native.pageSlug({ url: item.url }, siteOrigin, currentPage().lang) === slug ? '' : item.url;
-    link.name = 'external-project';
-    checkProjectLink(link);
-    link.oninput = () => {
-      checkProjectLink(link);
-      remember(link);
-      item.page = slug;
-      item.url = link.value;
-      update(false, false);
-    };
-    link.onblur = () => {
-      group = null;
-      paint();
-    };
-  } else input(panel, item, 'url');
-  upload(panel, item);
+  for (const k of ['title', 'description']) input(panel, item, k, () => edited());
+  const edited = projectPublication(item);
+  upload(panel, item, edited);
   const row = el('div', panel);
   row.className = 'row';
   for (const delta of [-1, 1]) {
@@ -2928,6 +3117,7 @@ function editions(parent = panel) {
             delete data.translations[lang].seo;
             if (native)
               for (const p of data.translations[lang].projects) {
+                delete p.seo;
                 const slug = native.pageSlug({ url: p.url }, siteOrigin, currentPage().lang);
                 if (
                   slug &&

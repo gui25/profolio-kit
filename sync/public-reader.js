@@ -1,5 +1,7 @@
 import { staticHead } from './public-head.mjs';
-import { articlePage } from './article-page.js';
+import { createHash } from 'node:crypto';
+import { pageSlug, projectLink } from './native.js';
+import { articlePage, projectPage, projectCover } from './article-page.js';
 import { articleBody } from './article-body.js';
 import { indexPage, sitemap } from './search-index.js';
 import { languages } from '../designer/state.js';
@@ -12,15 +14,19 @@ const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // Only generated paths are looked up. No request path is used as a file name.
 export function routeFor(path) {
   if (path === '/sitemap.xml') return { template: path, xml: true };
+  const image = path.match(/\/(cover\.(?:jpg|png|webp))$/)?.[1];
+  if (image) path = path.slice(0, -image.length);
   const found = path.match(
-    /^\/([a-z]{2}(?:-[A-Z]{2})?)\/(?:(blog|portfolio|experience)\/(?:(posts\/)?([a-z0-9-]{1,90})\/)?)?$/,
+    /^\/([a-z]{2}(?:-[A-Z]{2})?)\/(?:(blog|portfolio|experience)\/(?:((?:posts|projects)\/)?([a-z0-9-]{1,90})\/)?)?$/,
   );
   if (!found) return;
   const [, lang, section = '', posts, slug] = found;
   if (
     !Object.hasOwn(languages, lang) ||
     (slug && !slugPattern.test(slug)) ||
-    (posts && section !== 'blog') ||
+    (posts === 'posts/' && section !== 'blog') ||
+    (posts === 'projects/' && section !== 'portfolio') ||
+    (image && (!slug || section !== 'portfolio')) ||
     (section === 'experience' && slug)
   )
     return;
@@ -28,8 +34,9 @@ export function routeFor(path) {
     lang,
     section,
     slug,
+    image,
     standalone: !!posts,
-    template: posts ? '/' + lang + '/blog/' : path,
+    template: posts ? '/' + lang + '/' + section + '/' : path,
   };
 }
 
@@ -104,6 +111,41 @@ function resultFor(html, data, view) {
   return { status: 200, body: html };
 }
 
+// Earlier link-only cards did not have a project ID. Derive a stable public
+// identity without rewriting the user's draft or treating third-party links as local pages.
+function legacyProjects(data, origin) {
+  const edition = (view) => {
+    const used = new Set(view.projects.flatMap((p) => [p.id, p.slug]));
+    const projects = view.projects.map((p) => {
+      if (p.page || p.id || !p.title.trim() || pageSlug(p, origin, view.lang)) return p;
+      let id,
+        n = 0;
+      do {
+        const key = createHash('sha256')
+          .update(JSON.stringify([p.url || p.title, n++]))
+          .digest('hex')
+          .slice(0, 32);
+        id = [
+          key.slice(0, 8),
+          key.slice(8, 12),
+          key.slice(12, 16),
+          key.slice(16, 20),
+          key.slice(20),
+        ].join('-');
+      } while (used.has(id));
+      used.add(id);
+      return { ...p, id };
+    });
+    return { ...view, projects };
+  };
+  const result = edition(data);
+  if (data.translations)
+    result.translations = Object.fromEntries(
+      Object.entries(data.translations).map(([lang, view]) => [lang, edition(view)]),
+    );
+  return result;
+}
+
 export async function readPage(url, { origin, template, snapshot }) {
   const path = url.pathname;
   const route = routeFor(path);
@@ -123,18 +165,43 @@ export async function readPage(url, { origin, template, snapshot }) {
       '</a></html>',
   });
   if (!route) return error(404);
-  const { lang, section, slug, standalone, xml } = route;
+  const { lang, section, slug, standalone, xml, image } = route;
   let html = await template(route.template);
   if (!html) return error(404, lang);
   // The editor starts from the static example to avoid replaying deleted overrides.
-  if (!standalone && !xml && url.searchParams.get('studio-template') === '1')
+  if (!standalone && !image && !xml && url.searchParams.get('studio-template') === '1')
     return { status: 200, body: html, seed: true };
   const legacy = section === 'blog' && !slug && url.searchParams.get('post');
   if (legacy && slugPattern.test(legacy) && legacy.length <= 80)
     return { status: 308, location: '/' + lang + '/blog/posts/' + legacy + '/', body: '' };
-  const data = await snapshot();
+  const published = await snapshot();
+  const data = published ? legacyProjects(published, origin) : published;
   if (xml) return { status: 200, xml: true, body: data ? sitemap(html, data, origin) : html };
   const view = data?.lang === lang ? data : data?.translations?.[lang];
+  if (section === 'portfolio') {
+    const oldID = !slug && url.searchParams.get('project');
+    if ((standalone || image || oldID) && data === undefined) return error(503, lang);
+    const projects = view?.projects || [];
+    const publishedProjects = projects.filter((p) => p.id && !p.page && p.title.trim());
+    if (oldID) {
+      const entry = publishedProjects.find((p) => p.id === oldID);
+      if (!entry) return error(404, lang);
+      return { status: 307, location: projectLink(entry, lang), body: '' };
+    }
+    const project = standalone
+      ? publishedProjects.find((p) => (p.slug || p.id) === slug)
+      : slug && projects.find((p) => p.page === slug);
+    if (image) {
+      if (!project || projectCover(project) !== image) return error(404, lang);
+      const [header, encoded] = project.image.split(',');
+      return { status: 200, imageType: header.slice(5, -7), body: Buffer.from(encoded, 'base64') };
+    }
+    if (standalone) {
+      if (!project) return error(404, lang);
+      const body = articleBody({ ...project, lang });
+      return resultFor(projectPage(html, data, project, lang, origin, body), data, view);
+    }
+  }
   const article =
     section === 'blog' &&
     slug &&
@@ -149,13 +216,13 @@ export async function readPage(url, { origin, template, snapshot }) {
   }
   if (!view) return { status: 200, body: html };
   html = staticHead(html, path, data);
-  if (view.jobs) {
+  if (view.jobs || section === 'portfolio') {
     if (!section) html = renderFields(html, view);
     const item =
       article || (slug && section === 'portfolio' && view.projects.find((p) => p.page === slug));
-    if (item) html = renderFields(html, view, item);
+    if (item) html = renderFields(html, view, { ...item, lang });
   }
-  if (!section || (section === 'blog' && !slug))
+  if (!section || (['blog', 'portfolio'].includes(section) && !slug))
     html = indexPage(html, data, lang, section, origin);
   return resultFor(html, data, view);
 }

@@ -6,6 +6,23 @@ const joined = (...values) =>
     .join(' — ');
 const summary = (value) => Array.from(value.replace(/\s+/gu, ' ').trim()).slice(0, 320).join('');
 
+export function sourceProjectRoutes(data, slug) {
+  const routes = new Map();
+  for (const page of [data, ...Object.values(data.translations || {})]) {
+    if (
+      page.projects.some(
+        (p) =>
+          p.page === slug &&
+          p.title.trim() &&
+          (p.body?.trim() || p.seo?.title?.trim() || p.seo?.description?.trim()),
+      )
+    )
+      routes.set(page.lang, '/' + page.lang + '/portfolio/' + slug + '/');
+  }
+  const fallback = routes.get('en') || routes.get('pt-BR') || routes.values().next().value;
+  if (fallback) routes.set('x-default', fallback);
+  return routes;
+}
 export function editionMetadata(data, path, canonical, label, search = '') {
   const [, lang, section, slug] = path.split('/');
   const page =
@@ -14,7 +31,7 @@ export function editionMetadata(data, path, canonical, label, search = '') {
       : Object.hasOwn(data.translations ?? {}, lang)
         ? data.translations[lang]
         : null;
-  if (!page?.jobs || !canonical || !path.endsWith('/')) return;
+  if (!page || (!page.jobs && section !== 'portfolio') || !canonical || !path.endsWith('/')) return;
   const url = new URL(canonical);
   // Cross-language fallback articles retain the metadata of their canonical source.
   if (url.pathname !== path) return;
@@ -42,8 +59,8 @@ export function editionMetadata(data, path, canonical, label, search = '') {
       if (!slug) url.searchParams.set(key, id);
       kind = blog ? 'BlogPosting' : 'CreativeWork';
       name = entry.title;
-      title = joined(name, page.name);
-      description = entry.description?.trim() || name;
+      title = entry.seo?.title?.trim() || joined(name, page.name);
+      description = entry.seo?.description?.trim() || entry.description?.trim() || name;
     } else {
       if (slug || !label) return;
       kind = 'CollectionPage';
@@ -66,6 +83,15 @@ export function editionMetadata(data, path, canonical, label, search = '') {
     'og:site_name': page.name,
     'og:type': entry ? 'article' : 'website',
   };
+  if (entry?.image && section === 'portfolio' && slug) {
+    const ext = entry.image.startsWith('data:image/png;')
+      ? 'png'
+      : entry.image.startsWith('data:image/jpeg;')
+        ? 'jpg'
+        : 'webp';
+    meta['og:image'] = meta['twitter:image'] = url.href + 'cover.' + ext;
+    meta['og:image:alt'] = meta['twitter:image:alt'] = entry.title;
+  }
   const structured = {
     '@context': 'https://schema.org',
     '@type': kind,
@@ -76,6 +102,7 @@ export function editionMetadata(data, path, canonical, label, search = '') {
   };
   if (entry?.date) meta['article:published_time'] = entry.date;
   if (entry) {
+    if (meta['og:image']) structured.image = meta['og:image'];
     structured.headline = name;
     if (entry.date) structured.datePublished = entry.date;
   }
@@ -96,7 +123,7 @@ export function structuredText(info, existing) {
   if (existing && !info.query) {
     const prev = JSON.parse(existing);
     if (prev.url === schema.url && prev.inLanguage === schema.inLanguage) {
-      if (prev.image) schema.image = prev.image;
+      if (prev.image && !schema.image) schema.image = prev.image;
       if (prev['@id']) schema['@id'] = prev['@id'];
       if (prev.breadcrumb) schema.breadcrumb = prev.breadcrumb;
       if (prev.mainEntityOfPage?.breadcrumb) {
