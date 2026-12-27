@@ -1,5 +1,64 @@
 import { get, label } from './dom.ts';
 import { preferences } from './settings.ts';
+import { localeSearch } from './language.ts';
+
+function languageFilter(dialog: HTMLDialogElement) {
+  const control = dialog.querySelector<HTMLElement>('.language-search');
+  if (!control) return;
+  const query = get<HTMLInputElement>('input', control);
+  const output = get<HTMLOutputElement>('output', control);
+  const links = Array.from(dialog.querySelectorAll('a'));
+  const locale = document.documentElement.lang;
+  const digits = new Intl.NumberFormat(locale);
+  const lookup = localeSearch(locale);
+  const options = links.map((link) => {
+    const name = get('bdi', link);
+    const { localName, matches } = lookup(link.lang, name.textContent || '');
+    const label = document.createElement('span');
+    name.replaceWith(label);
+    label.append(name);
+    const hint = document.createElement('small');
+    hint.lang = locale;
+    hint.dir = 'auto';
+    hint.textContent = localName;
+    label.append(hint);
+    return { link, matches };
+  });
+  function update() {
+    let count = 0;
+    for (const { link, matches } of options) {
+      link.hidden = !matches(query.value);
+      if (!link.hidden) count++;
+    }
+    output.value = count
+      ? digits.format(count) + ' / ' + digits.format(links.length)
+      : output.dataset.empty!;
+    dialog.scrollTop = 0;
+  }
+  query.addEventListener('input', update);
+  query.addEventListener('keydown', (event) => {
+    if (event.isComposing) return;
+    const available = links.filter((link) => !link.hidden);
+    if (event.key === 'ArrowDown' && available.length) {
+      event.preventDefault();
+      available[0].focus();
+    }
+    if (event.key === 'Enter') {
+      const key = query.value.trim().toLowerCase().replaceAll('_', '-');
+      const exact = available.find((link) => link.lang.toLowerCase() === key);
+      if (exact || available.length === 1) {
+        event.preventDefault();
+        (exact ?? available[0]).click();
+      }
+    }
+  });
+  dialog.addEventListener('close', () => {
+    query.value = '';
+    update();
+  });
+  control.hidden = false;
+  update();
+}
 
 function mountDialogs() {
   const dialogs = document.querySelectorAll('dialog');
@@ -17,7 +76,11 @@ function mountDialogs() {
       const dialog = get<HTMLDialogElement>('#' + trigger.dataset.dialog);
       if (!dialog.showModal) return;
       event.preventDefault();
+      if (dialog.id === 'languages' && dialog.querySelector('.language-search[hidden]'))
+        languageFilter(dialog);
       dialog.showModal();
+      if (dialog.id === 'languages' && matchMedia('(pointer:fine)').matches)
+        dialog.querySelector('input')?.focus();
     });
   }
   const switcher = get<HTMLDialogElement>('#languages');
@@ -37,9 +100,12 @@ function mountDialogs() {
 
 function updateNavigation() {
   const links = document.querySelectorAll<HTMLAnchorElement>('nav a[href^="#"]');
-  const targets = Array.from(
-    document.querySelectorAll<HTMLElement>('#experience, #portfolio, #blog, #about, #contact'),
-  );
+  // The published snapshot can reorder or hide sections after initial load.
+  const sections = () =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>('#experience, #portfolio, #blog, #about, #contact'),
+    );
+  let targets = sections();
   let last = '';
   function update() {
     const nearEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 3;
@@ -55,6 +121,22 @@ function updateNavigation() {
       else link.removeAttribute('aria-current');
     }
   }
+  const main = get('main');
+  new MutationObserver((records) => {
+    if (
+      !records.some(
+        (record) => record.target === main || targets.includes(record.target as HTMLElement),
+      )
+    )
+      return;
+    targets = sections();
+    update();
+  }).observe(main, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['hidden'],
+  });
   addEventListener('scroll', update, { passive: true });
   addEventListener('resize', update);
   document.addEventListener('toggle', update, true);

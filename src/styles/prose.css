@@ -212,3 +212,31 @@
     font-size: 0.84rem;
   }
 }
+
+.prose:dir(rtl) .callout {
+  border-radius: 0.65rem 0.2rem 0.2rem 0.65rem;
+}
+.prose :not(pre) > code {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.prose :is(pre, table):focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 3px;
+}
+.prose :is(pre, table) {
+  overscroll-behavior-inline: contain;
+  scrollbar-color: var(--muted) transparent;
+}
+.prose:lang(ar),
+.prose:lang(fa),
+.prose:lang(he),
+.prose:lang(hi),
+.prose:lang(bn),
+.prose:lang(th) {
+  letter-spacing: normal;
+}
+.prose:is(:lang(ar), :lang(fa), :lang(he), :lang(hi), :lang(bn), :lang(th)) :is(h2, h3, h4) {
+  line-height: 1.55;
+  letter-spacing: normal;
+}

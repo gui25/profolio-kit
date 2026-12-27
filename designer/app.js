@@ -2922,6 +2922,8 @@ function editions(parent = panel) {
               lang,
               labels: labels(lang),
             };
+            // Derive search copy from the translated profile until reviewed.
+            delete data.translations[lang].seo;
             if (native)
               for (const p of data.translations[lang].projects) {
                 const slug = native.pageSlug({ url: p.url }, siteOrigin, currentPage().lang);

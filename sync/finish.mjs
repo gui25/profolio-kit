@@ -1,3 +1,4 @@
+import { publicSnapshot, staticHead } from './public-head.mjs';
 import { copyFile, readFile, writeFile, cp, mkdir, readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { bundleDocuments } from './bundle.mjs';
@@ -16,6 +17,8 @@ if (clone) {
 }
 if (!id || !/^[a-z0-9]+$/i.test(id)) throw Error('Invalid public store');
 const url = 'https://' + id.toLowerCase() + '.public.blob.vercel-storage.com/portfolio.json';
+const published = env.VERCEL_ENV === 'production' ? await publicSnapshot(url) : undefined;
+await copyFile('sync/metadata.js', 'dist/metadata.js');
 await bundleDocuments('dist');
 await copyFile('sync/native.js', 'dist/native.js');
 await copyFile('sync/live.css', 'dist/live.css');
@@ -37,7 +40,7 @@ for (const item of await readdir('dist', { recursive: true })) {
     );
   if (/^dist\/[^/]+\/(blog|portfolio)\/index.html$/.test(file))
     html = html.replace('</head>', '<link rel="stylesheet" href="/reader.css"></head>');
-  await writeFile(file, html);
+  await writeFile(file, staticHead(html, '/' + item.slice(0, -'index.html'.length), published));
 }
 if (clone) {
   const dir = 'dist/designer/';

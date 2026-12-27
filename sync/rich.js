@@ -73,6 +73,49 @@ export function parse(body, plain = false) {
     .split(/\r?\n\r?\n/)
     .map((text) => ({ node: paragraph(text), ...(plain ? {} : { raw: text }) }));
 }
+// The editor has already split the current paragraph into head and tail.
+// Keep later items (and nested content) in their original relative order.
+export function splitListItem(blocks, index, node, tail) {
+  const block = blocks[index],
+    list = block.node;
+  const at = list.children.findIndex((item) => item.children.includes(node));
+  if (at < 0) return null;
+  const item = list.children[at],
+    pos = item.children.indexOf(node);
+  delete block.raw;
+  if (!node.children.length && !tail.children.length && item.children.length === 1) {
+    const after = list.children.splice(at + 1);
+    list.children.pop();
+    const paragraphBlock = { node: tail };
+    const remainder = after.length
+      ? [
+          {
+            node: {
+              ...list,
+              children: after,
+              ...(list.ordered ? { start: (list.start || 1) + at } : {}),
+            },
+          },
+        ]
+      : [];
+    blocks.splice(index, 1, ...(at ? [block] : []), paragraphBlock, ...remainder);
+    return { block: paragraphBlock };
+  }
+  const following = item.children.splice(pos + 1);
+  const next = {
+    type: 'listItem',
+    checked: typeof item.checked === 'boolean' ? false : null,
+    spread: false,
+    children: [tail, ...following],
+  };
+  if (!node.children.length && pos === 0) {
+    // Enter at the start inserts an empty item above the existing one.
+    next.checked = item.checked;
+    if (typeof item.checked === 'boolean') item.checked = false;
+  }
+  list.children.splice(at + 1, 0, next);
+  return { block, itemIndex: at + 1 };
+}
 export function joinBlocks(blocks) {
   return blocks
     .filter(

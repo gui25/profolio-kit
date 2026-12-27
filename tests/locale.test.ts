@@ -2,7 +2,7 @@ import { readLocales } from '../src/locales.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { escapeHtml, monthYear } from '../src/profile.ts';
-import { chooseLocale } from '../src/ui/language.ts';
+import { chooseLocale, localeSearch } from '../src/ui/language.ts';
 
 const locales = readLocales();
 const supported = locales.map((locale) => locale.id);
@@ -60,4 +60,21 @@ test('on-screen career dates stay Gregorian in all locales', () => {
 
 test('plain text is safely escaped for attributes and content', () => {
   assert.equal(escapeHtml(`<i>"'&`), '&lt;i&gt;&quot;&#39;&amp;');
+});
+
+test('the language picker accepts localized names, native names, plain Latin text and region tags', () => {
+  for (const locale of locales) {
+    const lookup = localeSearch(locale.id);
+    for (const { id, copy } of locales) {
+      const { matches } = lookup(id, copy.language);
+      assert.ok(matches(copy.language) && matches(id) && matches(' '));
+      assert.equal(matches('not-a-language-1234'), false);
+    }
+  }
+  const pick = localeSearch('pt-BR');
+  assert.ok(pick('ja', '日本語').matches('Japones'));
+  assert.ok(pick('ja', '日本語').matches('Japanese'));
+  assert.ok(pick('zh-TW', '繁體中文').matches('zh_tw'));
+  assert.equal(pick('zh-CN', '简体中文').matches('zh_tw'), false);
+  assert.ok(localeSearch('ar')('pt-BR', 'Português').matches('portugues'));
 });

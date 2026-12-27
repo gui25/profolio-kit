@@ -170,42 +170,91 @@ export function editorial({
     }
   }
   function seo() {
-    const page = currentPage();
-    open('SEO · ' + languages[page.lang]);
+    const base = getData();
+    const views = [base, ...Object.values(base.translations || {})];
+    const edits = new Map(
+      views.map((view) => [
+        view.lang,
+        { title: view.seo?.title || '', description: view.seo?.description || '' },
+      ]),
+    );
+    let page = currentPage();
+    open('SEO · ' + t('Search and sharing', 'Busca e compartilhamento'));
     const box = el('div', sheet);
+    box.className = 'seo-form';
+    const picker = el('select', el('label', box, t('Page language', 'Idioma da página')));
+    for (const view of views)
+      picker.add(new Option(languages[view.lang] + ' · ' + view.lang, view.lang));
+    picker.value = page.lang;
     const title = el('input', el('label', box, t('Page title', 'Título da página')));
     const description = el('textarea', el('label', box, t('Description', 'Descrição')));
     title.maxLength = 120;
     description.maxLength = 320;
-    title.placeholder = page.name + ' — ' + page.role;
-    description.placeholder = page.bio;
-    title.value = page.seo?.title || '';
-    description.value = page.seo?.description || '';
     const card = el('section', box);
     card.className = 'social-preview';
-    const caption = el('small', card, locationHost());
-    function locationHost() {
-      return new URL(siteOrigin).hostname + ' / ' + page.lang;
-    }
+    const caption = el('small', card);
+    caption.dir = 'ltr';
     const heading = el('strong', card),
       info = el('p', card),
       check = el('small', box);
+    const notices = el('p', box);
+    notices.setAttribute('role', 'status');
     function render() {
-      heading.textContent = title.value.trim() || title.placeholder;
-      info.textContent = description.value.trim() || description.placeholder;
-      const a = heading.textContent.length,
-        b = info.textContent.length;
+      const entry = edits.get(page.lang);
+      entry.title = title.value;
+      entry.description = description.value;
+      heading.textContent = entry.title.trim() || title.placeholder;
+      info.textContent = entry.description.trim() || description.placeholder;
+      const a = Array.from(heading.textContent).length,
+        b = Array.from(info.textContent).length;
       check.textContent =
         a + ' / 60 · ' + b + ' / 160 ' + t('suggested characters', 'caracteres sugeridos');
+      const messages = [];
+      if (!a || !b) messages.push(t('Missing title or description.', 'Falta título ou descrição.'));
+      if (a > 60 || b > 160)
+        messages.push(
+          t('Search results may shorten this text.', 'O texto pode aparecer cortado na busca.'),
+        );
+      const repeated = views.filter(
+        (v) =>
+          v !== page &&
+          ['title', 'description'].some(
+            (k) => entry[k].trim() && entry[k].trim() === edits.get(v.lang)[k].trim(),
+          ),
+      );
+      if (repeated.length)
+        messages.push(
+          t('Check identical text in ', 'Confira o texto idêntico em ') +
+            repeated.map((v) => languages[v.lang]).join(', ') +
+            '.',
+        );
+      notices.textContent = messages.join(' ');
+      notices.hidden = !messages.length;
     }
-    render();
+    function load() {
+      page = views.find((v) => v.lang === picker.value);
+      for (const node of [card, title, description]) {
+        node.lang = page.lang;
+        node.dir = ['ar', 'fa', 'he'].includes(page.lang) ? 'rtl' : 'ltr';
+      }
+      title.placeholder = [page.name, page.role].filter(Boolean).join(' — ');
+      description.placeholder = Array.from(page.bio.replace(/\s+/gu, ' ').trim())
+        .slice(0, 320)
+        .join('');
+      title.value = edits.get(page.lang).title;
+      description.value = edits.get(page.lang).description;
+      caption.textContent = new URL('/' + page.lang + '/', siteOrigin).href;
+      render();
+    }
+    picker.onchange = load;
     title.oninput = description.oninput = render;
+    load();
     el(
       'p',
       box,
       t(
-        'Simulated social card. Crawlers may use static metadata.',
-        'Simulação para redes sociais. Robôs podem usar os dados estáticos.',
+        'Leave fields blank to use the profile. Publishing updates the browser. The next production build updates the HTML used by social previews.',
+        'Campos em branco usam o perfil. Publicar atualiza o navegador. O próximo build de produção atualiza o HTML usado nas prévias sociais.',
       ),
     );
     act(
@@ -214,8 +263,13 @@ export function editorial({
       () => {
         dialog.close();
         change(() => {
-          if (!title.value.trim() && !description.value.trim()) delete page.seo;
-          else page.seo = { title: title.value.trim(), description: description.value.trim() };
+          for (const view of views) {
+            const entry = edits.get(view.lang);
+            const title = entry.title.trim(),
+              description = entry.description.trim();
+            if (!title && !description) delete view.seo;
+            else view.seo = { title, description };
+          }
         });
       },
       'main',
@@ -234,8 +288,17 @@ export function editorial({
       form.replaceChildren();
       const id = picker.value,
         target = views[id];
+      const values = (page) => ({
+        ...page,
+        seoTitle: page.seo?.title,
+        seoDescription: page.seo?.description,
+      });
+      const original = values(base),
+        translated = values(target);
       const fields = [
         ['role', t('Role', 'Cargo'), 160],
+        ['seoTitle', t('SEO title', 'Título SEO'), 120],
+        ['seoDescription', t('SEO description', 'Descrição SEO'), 320],
         ['bio', t('Introduction', 'Apresentação'), 1200],
         ['about', t('About', 'Sobre'), 2500],
         ['contactTitle', t('Contact heading', 'Título do contato'), 180],
@@ -243,6 +306,7 @@ export function editorial({
       ];
       const pairs = [];
       const status = el('p', form);
+      status.setAttribute('role', 'status');
       const translate = act(
         form,
         t('Translate on device', 'Traduzir no dispositivo'),
@@ -255,15 +319,29 @@ export function editorial({
               sourceLanguage: base.lang,
               targetLanguage: id,
             });
+            let oversized = 0;
             for (const [k, input] of pairs) {
               if (!translate.isConnected || !dialog.open) return;
-              if (!input.closest('section').querySelector('input').checked || !base[k]) continue;
+              if (!input.closest('section').querySelector('input').checked || !original[k])
+                continue;
               const previous = input.value;
-              const result = await translator.translate(base[k]);
-              if (previous === input.value && result.length <= input.maxLength)
+              const result = await translator.translate(original[k]);
+              if (result.length > input.maxLength) {
+                oversized++;
+                continue;
+              }
+              if (
+                previous === input.value &&
+                input.closest('section').querySelector('input').checked
+              )
                 input.value = result;
             }
-            status.textContent = t('Review before applying.', 'Revise antes de aplicar.');
+            status.textContent = oversized
+              ? t(
+                  'Some translations exceeded the character limit. Review those fields manually.',
+                  'Algumas traduções excederam o limite. Revise esses campos manualmente.',
+                )
+              : t('Review before applying.', 'Revise antes de aplicar.');
           } catch {
             status.textContent = t(
               'Translation unavailable. Edit the text below.',
@@ -285,26 +363,28 @@ export function editorial({
       }
       const markers = {};
       for (const [key, label, limit] of fields) {
-        if (typeof base[key] !== 'string') continue;
+        if (typeof original[key] !== 'string' || (key.startsWith('seo') && !original[key].trim()))
+          continue;
         const row = el('section', form);
         const checkbox = el('input', el('label', row, label));
         checkbox.type = 'checkbox';
-        checkbox.checked = base[key] === target[key] || !target[key];
+        checkbox.checked = original[key] === translated[key] || !translated[key];
         const marker = 'studio-source-' + base.lang + '-' + id + '-' + key;
         markers[key] = marker;
         let old;
         try {
           old = localStorage.getItem(marker);
         } catch {}
-        if (old && old !== base[key]) el('small', row, t('Source changed', 'Original alterado'));
+        if (old && old !== original[key])
+          el('small', row, t('Source changed', 'Original alterado'));
         const line = el('div', row);
         line.className = 'language-pair';
-        const left = el('p', line, base[key]);
+        const left = el('p', line, original[key]);
         left.lang = base.lang;
         left.dir = 'auto';
         const edit = el('textarea', line);
         edit.maxLength = limit;
-        edit.value = target[key] || '';
+        edit.value = translated[key] || '';
         edit.lang = id;
         edit.dir = 'auto';
         edit.setAttribute('aria-label', label + ' · ' + languages[id]);
@@ -327,9 +407,12 @@ export function editorial({
           change(() => {
             for (const [k, input] of pairs)
               if (input.closest('section').querySelector('input').checked) {
-                target[k] = input.value;
+                if (k === 'seoTitle' || k === 'seoDescription') {
+                  target.seo ??= { title: '', description: '' };
+                  target.seo[k === 'seoTitle' ? 'title' : 'description'] = input.value.trim();
+                } else target[k] = input.value;
                 try {
-                  localStorage.setItem(markers[k], base[k]);
+                  localStorage.setItem(markers[k], original[k]);
                 } catch {}
               }
             if (sync.checked) {

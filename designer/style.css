@@ -2037,3 +2037,39 @@ dialog .link {
     padding-top: 0;
   }
 }
+#sheet .seo-form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+#sheet .seo-form > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#sheet .seo-form .social-preview {
+  margin: 0;
+  text-align: start;
+}
+#sheet .seo-form .social-preview strong {
+  font-size: 1.14em;
+  line-height: 1.35;
+}
+#sheet .seo-form :is(textarea, input, select) {
+  font-size: 16px;
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+}
+#sheet .seo-form textarea {
+  min-height: 6.5em;
+}
+#sheet .seo-form p {
+  margin: 0;
+}
+#sheet .seo-form [role='status'] {
+  border-inline-start: 3px solid currentColor;
+  padding-inline-start: 10px;
+}
+#sheet .language-pair textarea {
+  text-align: start;
+}

@@ -1214,3 +1214,45 @@ dialog.story-settings[open] {
     color: CanvasText;
   }
 }
+
+.doc-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.doc-menu .block-caption {
+  padding: 8px 9px 4px;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+.doc-menu .block-group + .block-group {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  margin-top: 5px;
+}
+.doc-menu .block-group:has(.chosen) .block-caption {
+  color: var(--text);
+}
+.doc-menu button:focus-visible,
+.doc-dock button:focus-visible,
+.doc-gutter button:focus-visible,
+[data-editing] .doc-content [contenteditable]:focus-visible {
+  outline: 1px solid var(--hot);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+[data-editing] .doc-block :is(textarea, [contenteditable], button, input) {
+  scroll-margin-block: 14px calc(96px + env(safe-area-inset-bottom));
+}
+@media (pointer: coarse) {
+  .doc-menu button {
+    min-height: 48px;
+  }
+  .doc-menu .chosen:after {
+    content: none;
+  }
+}
