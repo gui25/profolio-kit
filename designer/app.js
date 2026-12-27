@@ -695,15 +695,18 @@ function warnConflict() {
   conflict = true;
   status(t('Review changes', 'Revisar alterações'), true);
   if (native) {
-    syncMessage(t('Another device saved changes.', 'Outro dispositivo salvou alterações.'), true);
+    syncMessage(
+      t('Local and cloud drafts differ.', 'Os rascunhos local e da nuvem divergem.'),
+      true,
+    );
     act($('syncMessage'), t('Compare', 'Comparar'), () => files.click(), 'outline');
     return;
   }
   if (cloud)
     return syncMessage(
       t(
-        'Another device changed this draft. Compare in Files.',
-        'Outro dispositivo editou este rascunho. Compare em Arquivos.',
+        'Compare the local and cloud drafts in Files.',
+        'Compare os rascunhos local e da nuvem em Arquivos.',
       ),
       true,
     );
@@ -2367,7 +2370,13 @@ function editInline(doc, page) {
         t('Section title', 'Título da seção'),
       );
       title.addEventListener('blur', () => {
-        if (!title.textContent.trim()) title.textContent = sectionNames[item.id];
+        if (!title.textContent.trim()) {
+          title.textContent = sectionNames[item.id];
+          if (item.title !== undefined) {
+            delete item.title;
+            update(false, false);
+          }
+        }
       });
     }
     if (collection) {
@@ -4492,6 +4501,8 @@ if (native) {
 }
 function placeEditor() {
   const phone = touchMode();
+  if (canvasOnly && !narrow.matches) $('stage').prepend($('syncMessage'));
+  else aside.prepend($('syncMessage'));
   document.body.classList.toggle('canvas-only', !!(canvasOnly && !narrow.matches));
   toggleSidebar.textContent = canvasOnly
     ? t('Show sidebar', 'Mostrar painel')
@@ -4599,7 +4610,6 @@ editorDrawer.onclose = () => {
     paint(true, true);
   }
   for (const b of $('tabs').children) b.setAttribute('aria-pressed', 'false');
-  if (conflict) files.click();
 };
 function enableVisualEditing(doc) {
   const css = el('style', doc.head);
@@ -4705,7 +4715,13 @@ const files = $('files');
 files.textContent = native ? '•••' : t('Files', 'Arquivos');
 if (native) files.setAttribute('aria-label', t('More options', 'Mais opções'));
 files.onclick = () => {
-  open(native ? t('Options', 'Opções') : t('Local draft', 'Rascunho local'));
+  open(
+    conflict
+      ? t('Compare drafts', 'Comparar rascunhos')
+      : native
+        ? t('Options', 'Opções')
+        : t('Local draft', 'Rascunho local'),
+  );
   if (native) {
     if (!conflict) {
       editions(sheet);
@@ -4777,27 +4793,61 @@ files.onclick = () => {
           : 'Compare com o site. Carregar a versão publicada substitui o rascunho e pode ser desfeito.',
       ),
     );
-    const preview = el('iframe', sheet);
-    preview.setAttribute('sandbox', '');
-    preview.title = t('Published version', 'Versão publicada');
-    preview.style.width = '100%';
+    const comparison = el('div', sheet);
+    comparison.className = 'draft-comparison';
+    sheet.querySelector('#sheet-title')?.after(comparison);
     if (native) {
-      const view = currentPage(published);
-      template(view.lang)
-        .then((page) => {
-          const doc = page.cloneNode(true);
-          native.applyPage(doc, view, published.posts, '/' + view.lang + '/', true);
-          preview.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
-        })
-        .catch(() => preview.remove());
-    } else preview.srcdoc = renderSite(published);
+      import('./editorial.js').then(({ changes }) => {
+        if (!comparison.isConnected) return;
+        const list = el('ul', comparison);
+        for (const label of changes(comparableDraft(published), comparableDraft(data), t))
+          el('li', list, label);
+      });
+    }
+    const previews = el('div', comparison);
+    previews.className = 'draft-previews';
+    for (const [model, label] of [
+      [data, t('This browser', 'Neste navegador')],
+      [
+        published,
+        cloud ? t('Cloud draft', 'Na nuvem') : t('Published version', 'Versão publicada'),
+      ],
+    ]) {
+      const column = el('div', previews);
+      el('strong', column, label);
+      const preview = el('iframe', column);
+      preview.setAttribute('sandbox', '');
+      preview.title = label;
+      preview.style.width = '100%';
+      if (native) {
+        const view = currentPage(model);
+        template(view.lang)
+          .then((page) => {
+            if (!preview.isConnected) return;
+            const doc = page.cloneNode(true);
+            native.applyPage(
+              doc,
+              view,
+              model.posts,
+              '/' + view.lang + '/',
+              true,
+              null,
+              rich,
+              siteOrigin,
+            );
+            doc.documentElement.dataset.theme = previewTheme;
+            preview.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
+          })
+          .catch(() => preview.remove());
+      } else preview.srcdoc = renderSite(model);
+    }
     act(
       sheet,
       cloud
         ? t('Replace cloud draft with mine', 'Substituir rascunho da nuvem pelo meu')
         : t('Keep this draft', 'Manter este rascunho'),
       async () => {
-        base = await fingerprint(published);
+        base = await fingerprint(cloud ? comparableDraft(published) : published);
         conflict = false;
         syncMessage('');
         dialog.close();
@@ -4812,13 +4862,14 @@ files.onclick = () => {
         ? t('Use cloud draft', 'Usar rascunho da nuvem')
         : t('Load published version', 'Carregar versão publicada'),
       async () => {
-        base = await fingerprint(published);
+        base = await fingerprint(cloud ? comparableDraft(published) : published);
         conflict = false;
         syncMessage('');
         dialog.close();
-        change(() => {
-          data = snapshot(published);
-        });
+        remember();
+        data = snapshot(published);
+        needsUpload = false;
+        update(true, true, true);
       },
     );
   if (native) return;
@@ -5083,6 +5134,16 @@ function scheduleCloud() {
   clearTimeout(cloudTimer);
   if (needsUpload && !conflict) cloudTimer = setTimeout(() => pushDraft(), 5000);
 }
+// Compare the same representation the editor uses. Opening an old timeline
+// assigns missing addresses without changing the user's content.
+function comparableDraft(value) {
+  const result = normalize(value);
+  if (native)
+    for (const view of [result, ...Object.values(result.translations || {})]) {
+      if (view.jobs) ensureJobAddresses(view.jobs);
+    }
+  return normalize(result);
+}
 async function pullDraft(initial = false) {
   if (
     sending ||
@@ -5096,7 +5157,6 @@ async function pullDraft(initial = false) {
   startTransfer();
   const id = rev;
   try {
-    const retrying = !cloudReady && !!remoteTag;
     const remote = await studioRequest('read', cloudReady ? remoteTag : null);
     if (id !== rev || dirty || dialog.open || $('composer')) return;
     if (remote.unchanged) {
@@ -5107,7 +5167,13 @@ async function pullDraft(initial = false) {
     const legacy = remote.data && native && !remote.data.jobs;
     const fresh = remote.data ? await prepareSite(normalize(remote.data)) : null;
     if (legacy) seeded = true;
-    const [hash, local] = await Promise.all([fingerprint(fresh), fingerprint(normalize(data))]);
+    const localDraft = normalize(data);
+    const [hash, local, previousRemote, previousLocal] = await Promise.all([
+      fingerprint(fresh && comparableDraft(fresh)),
+      fingerprint(comparableDraft(localDraft)),
+      fingerprint(fresh),
+      fingerprint(localDraft),
+    ]);
     if (id !== rev || dirty || dialog.open || $('composer')) return;
     remoteTag = remote.revision;
     cloudReady = true;
@@ -5120,16 +5186,17 @@ async function pullDraft(initial = false) {
       }
       return;
     }
-    const action = !hasDraft && !needsUpload && !rev ? 'pull' : reconcile(base, local, hash);
+    // Accept bases written before automatic experience addresses were introduced.
+    const previous =
+      base && base === previousRemote ? hash : base && base === previousLocal ? local : base;
+    const action = !hasDraft && !needsUpload && !rev ? 'pull' : reconcile(previous, local, hash);
     if (action === 'conflict') {
       warnConflict();
       return;
     }
     if (action === 'local') {
-      if (!cloudReady || (needsUpload && retrying)) {
-        warnConflict();
-        return;
-      }
+      // A stale revision can still describe the same cloud content. Retry with
+      // the newly read revision, retaining the server's conditional write.
       needsUpload = true;
       scheduleCloud();
       return;
@@ -5175,14 +5242,17 @@ async function pushDraft(force = false) {
     remoteTag = result.revision;
     seeded = false;
     published = current;
-    base = await fingerprint(current);
-    if (id === rev) {
-      needsUpload = false;
-      queue = queue.catch(() => {}).then(() => save(current, base));
-      await queue;
-      hasDraft = true;
-      if (id === rev) status(t('Saved', 'Salvo'));
-    }
+    base = await fingerprint(comparableDraft(current));
+    if (id === rev) needsUpload = false;
+    // If typing continued during the request, persist the newer local text
+    // against the acknowledged base. Never replace it with the sent snapshot.
+    const acknowledged = base;
+    queue = queue
+      .catch(() => {})
+      .then(() => save(id === rev ? current : normalize(data), acknowledged));
+    await queue;
+    hasDraft = true;
+    if (id === rev) status(t('Saved', 'Salvo'));
   } catch (e) {
     cloudError(e);
   } finally {

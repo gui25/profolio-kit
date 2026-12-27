@@ -2256,3 +2256,60 @@ body.canvas-only #edit-drawer .drawer-bar button.main {
   flex: none;
   margin: 0;
 }
+[data-portfolio] #syncMessage {
+  background: var(--soft);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+[data-portfolio] #syncMessage[data-error] {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  color: var(--ink);
+}
+[data-portfolio] #syncMessage button {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+[data-portfolio] #dialog:has(.draft-comparison) {
+  width: min(94vw, 860px);
+  max-height: 92dvh;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+[data-portfolio] #dialog:has(.draft-comparison) :is(p, li) {
+  color: var(--muted);
+}
+[data-portfolio] #dialog:has(.draft-comparison) button:not(.main) {
+  background: var(--soft);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.draft-comparison {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-block: 16px;
+}
+.draft-comparison ul {
+  order: -1;
+  padding-inline-start: 20px;
+}
+.draft-previews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.draft-previews iframe {
+  margin-top: 8px;
+  height: clamp(190px, 33dvh, 380px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color-scheme: inherit;
+  background: var(--soft);
+}
+@media (max-width: 650px) {
+  .draft-previews {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
