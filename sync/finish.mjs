@@ -1,5 +1,5 @@
-import { publicSnapshot, staticHead } from './public-head.mjs';
-import { copyFile, readFile, writeFile, cp, mkdir, readdir } from 'node:fs/promises';
+import { packageReader } from './package-reader.mjs';
+import { copyFile, readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { bundleDocuments } from './bundle.mjs';
 import { build } from 'esbuild';
@@ -17,7 +17,7 @@ if (clone) {
 }
 if (!id || !/^[a-z0-9]+$/i.test(id)) throw Error('Invalid public store');
 const url = 'https://' + id.toLowerCase() + '.public.blob.vercel-storage.com/portfolio.json';
-const published = env.VERCEL_ENV === 'production' ? await publicSnapshot(url) : undefined;
+
 await copyFile('sync/metadata.js', 'dist/metadata.js');
 await bundleDocuments('dist');
 await copyFile('sync/native.js', 'dist/native.js');
@@ -40,7 +40,7 @@ for (const item of await readdir('dist', { recursive: true })) {
     );
   if (/^dist\/[^/]+\/(blog|portfolio)\/index.html$/.test(file))
     html = html.replace('</head>', '<link rel="stylesheet" href="/reader.css"></head>');
-  await writeFile(file, staticHead(html, '/' + item.slice(0, -'index.html'.length), published));
+  await writeFile(file, html);
 }
 if (clone) {
   const dir = 'dist/designer/';
@@ -58,7 +58,7 @@ if (clone) {
   const output = '.vercel/output';
   const fn = output + '/functions/api/studio.func';
   await mkdir(fn, { recursive: true });
-  await cp('dist', output + '/static', { recursive: true });
+
   await build({
     entryPoints: ['one-click/node.js'],
     outfile: fn + '/index.mjs',
@@ -79,17 +79,6 @@ if (clone) {
       shouldAddHelpers: false,
     }),
   );
-  await writeFile(
-    output + '/config.json',
-    JSON.stringify({
-      version: 3,
-      routes: [
-        { src: '^/(.*)/$', dest: '/$1/index.html' },
-        { src: '^/$', dest: '/index.html' },
-        { handle: 'filesystem' },
-      ],
-    }),
-  );
 } else if (env.PROFOLIO_EDITOR_HOST) {
   const host = env.PROFOLIO_EDITOR_HOST;
   if (!/^[a-z0-9-]+\.vercel\.app$/.test(host)) throw Error('Unexpected editor domain');
@@ -98,3 +87,5 @@ if (clone) {
     `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Studio</title><a href="https://${host}/designer/">Studio</a><script>location.replace('https://${host}/designer/'+(location.search||'?lang=pt-BR'))</script></html>`,
   );
 }
+
+await packageReader(url);

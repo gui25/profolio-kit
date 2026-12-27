@@ -3,7 +3,7 @@ import { publicContent } from '../designer/state.js';
 import { editionMetadata, structuredText } from './metadata.js';
 
 // Never read a Studio session, authenticated endpoint or private draft in the site build.
-export async function publicSnapshot(url, request = fetch) {
+export async function publicSnapshot(url, request = fetch, missing = undefined) {
   try {
     const source = new URL(url);
     if (
@@ -16,6 +16,7 @@ export async function publicSnapshot(url, request = fetch) {
       cache: 'no-store',
       signal: AbortSignal.timeout(6000),
     });
+    if (response.status === 404) return missing;
     if (!response.ok || Number(response.headers.get('content-length')) > 4000000) return;
     const text = await response.text();
     if (Buffer.byteLength(text) > 4000000) return;

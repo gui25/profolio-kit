@@ -44,7 +44,11 @@ The editor starts with the visible MDX entries in the selected language. Changes
 
 In the synced Studio, open **More options → SEO**. Switch languages to edit titles and descriptions together, then choose **Apply**. Empty fields use the profile. **Compare translations** includes custom SEO text from the primary language. Review each translation before publishing.
 
-Publishing updates the live browser view. Each production build of the synced site also reads the public snapshot to include metadata in the initial HTML of existing routes. If the snapshot is unavailable, the build keeps the static metadata. Redeploy after changing shared titles or descriptions for crawlers that skip JavaScript. Items created at query URLs such as `?post=example` share their listing's initial HTML. Use published source MDX for dedicated static article URLs in the sitemap. Sample content remains excluded from indexing.
+On Vercel, the synced site uses a single read-only Function to deliver the latest public edition as HTML. The reader only requests the public snapshot. It never reads draft storage. Publishing updates the HTML, social metadata, language links and sitemap without a build. Blob propagation may take up to a minute. Search engines and social networks manage their own caches.
+
+A new Studio post has a permanent address such as `/en/blog/posts/my-article/`. Old `?post=my-article` links redirect there. Keep the same slug across languages to link translations. Changing a slug changes its URL. Source MDX articles retain their original routes. The public reader includes the text before JavaScript runs. Interactive demos and large attachments finish loading in the browser.
+
+The reader uses Vercel Function and Blob quotas. Static assets remain on the CDN. A local static export does not run the Function.
 
 ## Deploy the static MDX edition
 

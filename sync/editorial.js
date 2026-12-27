@@ -253,8 +253,8 @@ export function editorial({
       'p',
       box,
       t(
-        'Leave fields blank to use the profile. Publishing updates the browser. The next production build updates the HTML used by social previews.',
-        'Campos em branco usam o perfil. Publicar atualiza o navegador. O próximo build de produção atualiza o HTML usado nas prévias sociais.',
+        'Leave fields blank to use the profile. Publishing updates HTML, search metadata and the sitemap automatically.',
+        'Campos em branco usam o perfil. Ao publicar, o HTML, os metadados e o sitemap são atualizados automaticamente.',
       ),
     );
     act(

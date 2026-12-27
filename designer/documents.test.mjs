@@ -101,7 +101,7 @@ test('Only allowed links and images are rendered and document attachments follow
   assert.deepEqual(oneClick(data), normalize(data));
   assert.equal(projectLink(live.projects[0], 'en'), '/en/portfolio/studio/');
   assert.equal(articleLink(post), '/en/blog/hello/');
-  assert.equal(articleLink({ ...post, page: undefined }), '/en/blog/?post=hello');
+  assert.equal(articleLink({ ...post, page: undefined }), '/en/blog/posts/hello/');
   for (const change of [
     { page: '../page' },
     { mdx: 1 },
