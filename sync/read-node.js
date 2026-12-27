@@ -27,6 +27,7 @@ export default async function handler(req, res) {
       url.pathname = '/' + url.searchParams.get('__route');
     const result = await readPage(url, {
       origin: manifest.origin,
+      examples: manifest.examples,
       template,
       snapshot: () => publicSnapshot(manifest.url, fetch, null),
     });

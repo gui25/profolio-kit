@@ -304,6 +304,46 @@ export function readThemeFile(data) {
   return normalizeAppearance(data.appearance);
 }
 
+function claim(value, used) {
+  if (value === undefined) return;
+  assert(
+    typeof value === 'string' &&
+      value.length <= 80 &&
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) &&
+      !used.has(value),
+    'Invalid or duplicate experience address.',
+  );
+  used.add(value);
+}
+function uniqueJobKey(base, used) {
+  let value = base;
+  for (let n = 2; used.has(value); n++) {
+    const suffix = '-' + n;
+    value = base.slice(0, 80 - suffix.length).replace(/-$/, '') + suffix;
+  }
+  used.add(value);
+  return value;
+}
+export function ensureJobAddresses(jobs = []) {
+  const ids = new Set(jobs.map((job) => job.id)),
+    slugs = new Set(jobs.map((job) => job.slug));
+  for (const [index, job] of jobs.entries()) {
+    job.id ??= uniqueJobKey('role-' + ((job.source ?? index) + 1), ids);
+    if (!job.slug && (job.company.trim() || job.title.trim())) {
+      const base = [job.company, job.title]
+        .join(' ')
+        .normalize('NFKD')
+        .replace(/\p{M}/gu, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .slice(0, 80)
+        .replace(/^-|-$/g, '');
+      job.slug = uniqueJobKey(base || job.id, slugs);
+    }
+  }
+  return jobs;
+}
+
 function profile(data, budget) {
   record(data, [
     'name',
@@ -387,18 +427,46 @@ function profile(data, budget) {
   let sections = {};
   if (data.jobs !== undefined) {
     assert(Array.isArray(data.jobs) && data.jobs.length <= 36, 'Invalid experience');
+    const jobIDs = new Set(),
+      jobSlugs = new Set();
     sections = {
       about: text(data.about, 2500, 'about'),
       contactTitle: text(data.contactTitle, 180, 'contact title'),
       contactText: text(data.contactText, 800, 'contact text'),
       jobs: data.jobs.map((job) => {
-        record(job, ['title', 'company', 'description', 'icon', 'source']);
+        record(job, [
+          'title',
+          'company',
+          'description',
+          'icon',
+          'source',
+          'id',
+          'slug',
+          'seo',
+          'body',
+          'mdx',
+          'media',
+        ]);
+        claim(job.id, jobIDs);
+        claim(job.slug, jobSlugs);
+        if (job.seo !== undefined) record(job.seo, ['title', 'description']);
         assert(
           job.source == null ||
             (Number.isInteger(job.source) && job.source >= 0 && job.source < 36),
           'Invalid experience source.',
         );
         return {
+          ...documentFields(job, budget),
+          ...(job.id !== undefined ? { id: job.id } : {}),
+          ...(job.slug !== undefined ? { slug: job.slug } : {}),
+          ...(job.seo !== undefined
+            ? {
+                seo: {
+                  title: text(job.seo.title, 120, 'experience SEO title'),
+                  description: text(job.seo.description, 320, 'experience SEO description'),
+                },
+              }
+            : {}),
           ...(job.source !== undefined ? { source: job.source } : {}),
           ...(job.icon !== undefined ? { icon: image(job.icon) } : {}),
           company: text(job.company, 120, 'company'),
@@ -705,12 +773,22 @@ export function publishItem(live, draft, selection) {
   assert(from && to, 'Publish the language first');
   assert(
     !to.sections?.some(
-      (section) => section.hidden && section.id === (kind === 'project' ? 'portfolio' : 'blog'),
+      (section) =>
+        section.hidden &&
+        section.id ===
+          (kind === 'project' ? 'portfolio' : kind === 'experience' ? 'experience' : 'blog'),
     ),
     'Publish the section first',
   );
   let source, target, identity;
-  if (kind === 'project') {
+  if (kind === 'experience') {
+    assert(from.jobs && to.jobs, 'Publish the complete site first');
+    source = ensureJobAddresses(from.jobs);
+    target = ensureJobAddresses(to.jobs);
+    identity = (item) => (item.company.trim() || item.title.trim() ? item.id : null);
+    for (const list of [target, source])
+      for (const [i, item] of list.entries()) if (item.source === undefined) item.source = i;
+  } else if (kind === 'project') {
     source = from.projects;
     target = to.projects;
     identity = (item) => item.id || item.page || item.url;

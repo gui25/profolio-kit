@@ -516,7 +516,11 @@ export function editorial({
               new Option(
                 view.lang +
                   ' · ' +
-                  (kind === 'post' ? 'Blog' : t('Project', 'Projeto')) +
+                  (kind === 'experience'
+                    ? t('Experience', 'Experiência')
+                    : kind === 'post'
+                      ? 'Blog'
+                      : t('Project', 'Projeto')) +
                   ' · ' +
                   item.title,
                 String(options.length),
@@ -525,6 +529,11 @@ export function editorial({
           }
           for (const entry of view.projects)
             add('project', entry.id || entry.page || entry.url, entry);
+          if (old.jobs && !old.sections?.some((s) => s.id === 'experience' && s.hidden))
+            for (const job of view.jobs || [])
+              add('experience', job.id, {
+                title: [job.company, job.title].filter(Boolean).join(' — '),
+              });
           for (const post of page.posts || [])
             if (post.lang === view.lang)
               add('post', (post.page ? 'page/' : 'post/') + post.slug, post);

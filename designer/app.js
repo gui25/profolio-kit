@@ -10,6 +10,7 @@ import {
   audioLimits,
   homeSections,
   validEmail,
+  ensureJobAddresses,
   appearanceFonts,
   appearanceRanges,
   themeFile,
@@ -366,9 +367,183 @@ async function documentPage(entry, isPost, original) {
   doc.documentElement.dataset.root = siteOrigin + '/';
   return doc;
 }
-function editDocument(item, isPost = false, previewOnly = false) {
+async function experiencePage(entry) {
+  const page = currentPage();
+  const doc = (await template(page.lang, false, 'experience')).cloneNode(true);
+  const path = '/' + page.lang + '/experience/';
+  native.applyPage(doc, page, data.posts, path, true, null, rich, siteOrigin);
+  const main = doc.querySelector('main');
+  const label =
+    main.querySelector('#list-title,h1')?.textContent.trim() || t('Experience', 'Experiência');
+  main.replaceChildren();
+  const article = el('article', main);
+  article.className = 'reading wrap';
+  const header = el('div', article);
+  header.className = 'measure';
+  const top = el('div', header);
+  top.className = 'entry-top';
+  const back = el('a', top);
+  back.className = 'section-link';
+  back.href = path;
+  el('span', back, ['ar', 'fa', 'he'].includes(page.lang) ? '→' : '←').setAttribute(
+    'aria-hidden',
+    'true',
+  );
+  back.append(' ' + label);
+  if (entry.icon) {
+    const icon = el('img', header);
+    icon.src = entry.icon;
+    icon.width = icon.height = 48;
+    icon.alt = '';
+  }
+  const heading = el('h1', header);
+  heading.id = 'entry-title';
+  if (entry.company.trim()) {
+    heading.dataset.company = entry.company.trim();
+    el(
+      'style',
+      doc.head,
+      '#entry-title[data-company]:not(:empty)::after{content:" — " attr(data-company)}',
+    );
+  }
+  el('p', header).className = 'deck';
+  el('div', article).className = 'prose measure';
+  doc.documentElement.dataset.root = siteOrigin + '/';
+  return doc;
+}
+function jobSettings(row, page, job, i) {
+  act(
+    row,
+    t('Edit content', 'Editar conteúdo'),
+    () => editDocument(job, false, false, true),
+    'edit-document',
+  );
+  const box = el('details', row);
+  box.className = 'job-settings project-search';
+  el('summary', box, 'URL · SEO · ' + languages[page.lang]);
+  function field(label, key, limit, multiline = false) {
+    const control = el(multiline ? 'textarea' : 'input', el('label', box, label));
+    control.name = 'job-' + i + '-' + key;
+    control.maxLength = limit;
+    control.autocomplete = 'off';
+    control.lang = page.lang;
+    control.dir = 'auto';
+    return control;
+  }
+  const slug = field(t('Experience slug', 'Endereço da experiência'), 'slug', 80);
+  slug.autocapitalize = 'none';
+  slug.spellcheck = false;
+  slug.dir = 'ltr';
+  slug.placeholder = t('my-experience', 'minha-experiencia');
+  const address = field(t('URL after publication', 'URL após publicar'), 'address', 2048, true);
+  address.readOnly = true;
+  address.dir = 'ltr';
+  address.rows = 3;
+  address.onclick = () => address.select();
+  const copy = act(
+    box,
+    t('Copy URL', 'Copiar URL'),
+    async () => {
+      try {
+        await navigator.clipboard.writeText(address.value);
+        notice.textContent = t('URL copied.', 'URL copiada.');
+      } catch {
+        address.focus();
+        address.select();
+        notice.textContent = t('Copy the selected address.', 'Copie o endereço selecionado.');
+      }
+    },
+    'outline',
+  );
+  const notice = el('small', box);
+  notice.setAttribute('role', 'status');
+  const title = field(t('SEO title', 'Título SEO'), 'seo-title', 120);
+  const description = field(t('SEO description', 'Descrição SEO'), 'seo-description', 320, true);
+  title.value = job.seo?.title || '';
+  description.value = job.seo?.description || '';
+  const preview = el('section', box);
+  preview.className = 'project-snippet';
+  preview.lang = page.lang;
+  preview.dir = ['ar', 'he', 'fa'].includes(page.lang) ? 'rtl' : 'ltr';
+  const heading = el('strong', preview);
+  const excerpt = el('span', preview);
+  function refresh() {
+    if (document.activeElement !== slug) slug.value = job.slug || '';
+    const valid = job.slug && (job.company.trim() || job.title.trim());
+    address.value = valid
+      ? new URL('/' + page.lang + '/experience/' + job.slug + '/', siteOrigin).href
+      : '';
+    address.placeholder = t('Add a company or position first.', 'Preencha a empresa ou o cargo.');
+    copy.disabled = !valid;
+    notice.textContent = '';
+    title.placeholder = [job.title, job.company, page.name].filter(Boolean).join(' — ');
+    description.placeholder = job.description;
+    heading.textContent = title.value.trim() || title.placeholder;
+    excerpt.textContent = description.value.trim() || job.description || job.title;
+  }
+  function finish() {
+    if (!job.slug && (job.company.trim() || job.title.trim())) {
+      ensureJobAddresses(page.jobs);
+      update(false, false);
+    }
+    refresh();
+  }
+  for (const control of row.querySelectorAll(':scope > label input'))
+    control.addEventListener('blur', finish);
+  row.addEventListener('jobcommit', finish);
+  slug.oninput = () => {
+    const value = slug.value;
+    const duplicate = page.jobs.some((other) => other !== job && other.slug === value);
+    const invalid = !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+    feedback(
+      slug,
+      duplicate
+        ? t('This address is in use.', 'Este endereço já está em uso.')
+        : invalid
+          ? t('Use lowercase letters, digits and hyphens.', 'Use minúsculas, números e hífens.')
+          : '',
+    );
+    if (duplicate || invalid) {
+      address.value = '';
+      address.placeholder = t('Last valid URL retained.', 'Última URL válida mantida.');
+      notice.textContent = '';
+      copy.disabled = true;
+      return;
+    }
+    remember(slug);
+    job.slug = value;
+    refresh();
+    update(false, false);
+  };
+  slug.onblur = () => {
+    group = null;
+    if (slug.value !== (job.slug || '')) {
+      slug.value = job.slug || '';
+      feedback(slug, '');
+      refresh();
+      notice.textContent = t('Restored the last valid URL.', 'Última URL válida restaurada.');
+    }
+  };
+  for (const control of [title, description]) {
+    control.oninput = () => {
+      remember(control);
+      if (title.value.trim() || description.value.trim())
+        job.seo = { title: title.value, description: description.value };
+      else delete job.seo;
+      refresh();
+      update(false, false);
+    };
+    control.onblur = () => {
+      group = null;
+    };
+  }
+  refresh();
+  return refresh;
+}
+function editDocument(item, isPost = false, previewOnly = false, isJob = false) {
+  if (isJob) ensureJobAddresses(currentPage().jobs);
   const lang = currentPage().lang;
-  const slug = !isPost && native.pageSlug(item, siteOrigin, lang);
+  const slug = !isJob && !isPost && native.pageSlug(item, siteOrigin, lang);
   const original = slug && catalogs.get(lang)?.portfolio.find((x) => x.slug === slug);
   const entry =
     !isPost && item.body === undefined && original
@@ -403,13 +578,14 @@ function editDocument(item, isPost = false, previewOnly = false) {
   compose({
     entry: { ...entry, body: entryBody, mdx: inherited || entry.mdx },
     previewOnly,
-    loadPage: () => documentPage(entry, isPost, original),
+    experience: isJob,
+    loadPage: () => (isJob ? experiencePage(entry) : documentPage(entry, isPost, original)),
     theme: previewTheme || templates.get(lang)?.documentElement.dataset.theme || 'dark',
     setPreviewTheme,
     lang,
     t,
     origin: siteOrigin,
-    kind: isPost ? 'Blog' : tools[2],
+    kind: isJob ? t('Experience', 'Experiência') : isPost ? 'Blog' : tools[2],
     canAttach(media) {
       const existing = JSON.stringify(item.media || {}).length;
       const used = new Blob([JSON.stringify(data)]).size;
@@ -451,7 +627,7 @@ function editDocument(item, isPost = false, previewOnly = false) {
       }
       if (isPost) {
         item.draft = initialDraft || !item.title.trim() || !item.body.trim();
-      } else {
+      } else if (!isJob) {
         if (original) item.page = original.slug;
         else if (item.body?.trim()) item.id = id;
         if (initialBody === undefined && !original && !item.body?.trim()) {
@@ -465,6 +641,7 @@ function editDocument(item, isPost = false, previewOnly = false) {
     onClose() {
       if (
         !previewOnly &&
+        !isJob &&
         !isPost &&
         item.id &&
         !item.page &&
@@ -477,8 +654,20 @@ function editDocument(item, isPost = false, previewOnly = false) {
       }
       group = null;
       tab = returnTab;
+      if (isJob && !previewOnly) {
+        if (!item.slug && (item.company.trim() || item.title.trim())) {
+          ensureJobAddresses(currentPage().jobs);
+          update(false, false);
+        }
+        profileSection = 'work';
+      }
       if (openedInDrawer && touchMode() && !editorDrawer.open) editorDrawer.showModal();
       draw();
+      if (isJob && !previewOnly) {
+        const index = currentPage().jobs.indexOf(item);
+        const row = panel.querySelector('[data-job="' + index + '"]');
+        if (row) row.open = true;
+      }
       paint(false, touchMode() && !editorDrawer.open);
     },
   });
@@ -759,6 +948,11 @@ frame.onload = () => {
     if (!a) return;
     e.preventDefault();
     const href = a.getAttribute('href');
+    if (native && a.matches('a.experience-link')) {
+      const job = currentPage().jobs?.[Number(a.dataset.jobIndex)];
+      if (job) editDocument(job, false, document.body.classList.contains('wide'), true);
+      return;
+    }
     if (
       native &&
       href &&
@@ -1605,28 +1799,25 @@ function sectionPanel(page) {
       'section-label',
     );
     name.title = title;
-    for (const [key, label, to] of [
-      ['up', t('Move up', 'Subir'), index - 1],
-      ['down', t('Move down', 'Descer'), index + 1],
-    ]) {
-      iconAction(row, label + ' · ' + title, sectionPaths[key], () =>
-        moveSection(page, index, to),
-      ).disabled = !items[to];
-    }
-    const eye = iconAction(
-      row,
-      (item.hidden ? t('Show', 'Mostrar') : t('Hide', 'Ocultar')) + ' · ' + title,
-      sectionPaths[item.hidden ? 'show' : 'hide'],
-      () => toggleSection(page, index),
+    const more = el('details', row);
+    more.className = 'section-more';
+    el('summary', more, t('Actions', 'Ações')).setAttribute(
+      'aria-label',
+      t('Actions for ', 'Ações de ') + title,
     );
-    eye.classList.add('section-eye');
+    const choices = el('div', more);
+    act(choices, t('Move up', 'Subir'), () => moveSection(page, index, index - 1)).disabled =
+      !items[index - 1];
+    act(choices, t('Move down', 'Descer'), () => moveSection(page, index, index + 1)).disabled =
+      !items[index + 1];
+    act(choices, item.hidden ? t('Show', 'Mostrar') : t('Hide', 'Ocultar'), () =>
+      toggleSection(page, index),
+    );
     if (item.id.startsWith('text-')) {
-      const extras = el('div', row);
-      extras.className = 'section-extras';
-      act(extras, t('Duplicate', 'Duplicar'), () => insertSection(page, index, true)).disabled =
+      act(choices, t('Duplicate', 'Duplicar'), () => insertSection(page, index, true)).disabled =
         items.length >= homeSections.length + 12;
       act(
-        extras,
+        choices,
         t('Delete', 'Excluir'),
         () => {
           if (confirm(t('Delete this section?', 'Excluir esta seção?')))
@@ -1666,27 +1857,87 @@ function editInline(doc, page) {
       grip.title = t('Drag to reorder', 'Arraste para reordenar');
       grip.innerHTML = lineIcon(sectionPaths.move);
       dragSection(grip, page, index, () => sections);
-      for (const [key, label, to] of [
-        ['up', t('Move up', 'Subir'), index - 1],
-        ['down', t('Move down', 'Descer'), index + 1],
-      ])
-        iconAction(toolbar, label, sectionPaths[key], () => moveSection(page, index, to)).disabled =
-          !items[to];
-      iconAction(toolbar, t('Hide section', 'Ocultar seção'), sectionPaths.hide, () =>
-        toggleSection(page, index),
-      );
-      if (item.id.startsWith('text-'))
-        iconAction(toolbar, t('Duplicate section', 'Duplicar seção'), sectionPaths.copy, () =>
-          insertSection(page, index, true),
-        ).disabled = items.length >= 18;
     }
-    iconAction(toolbar, t('Insert text section', 'Inserir seção de texto'), sectionPaths.add, () =>
-      insertSection(page, index),
-    ).disabled = items.length >= 18;
-    iconAction(toolbar, t('Done', 'Concluir'), 'M4 12l5 5L20 6', () => {
-      doc.activeElement?.blur();
+    const title = item ? sectionTitle(item) : t('Introduction', 'Apresentação');
+    el('strong', toolbar, title).className = 'context-name';
+    function openPanel(id, part = '', selector) {
       toolbar.hidden = true;
-    });
+      if (touchMode()) showFields(id, part);
+      else {
+        tab = id;
+        inspected = null;
+        profileSection = part;
+        draw();
+        panel.scrollTop = 0;
+      }
+      if (selector) panel.querySelector(selector)?.click();
+    }
+    function toggle(button, insert) {
+      const expanded = button.getAttribute('aria-expanded') === 'true';
+      toolbar
+        .querySelectorAll('[aria-expanded]')
+        .forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      toolbar.querySelector('.studio-options')?.remove();
+      if (expanded) return;
+      button.setAttribute('aria-expanded', 'true');
+      const menu = el('div', toolbar);
+      menu.className = 'studio-options';
+      el('small', menu, insert ? t('Insert', 'Inserir') : title);
+      if (insert) {
+        act(menu, t('Text section below', 'Seção de texto abaixo'), () =>
+          insertSection(page, index),
+        ).disabled = items.length >= homeSections.length + 12;
+        act(menu, t('New experience', 'Nova experiência'), () => openPanel(0, 'work', '.add-job'));
+        act(menu, t('New project', 'Novo projeto'), () => openPanel(2, '', 'button.main'));
+        act(menu, t('New article', 'Novo artigo'), () => openPanel(3, '', 'button.main'));
+        act(menu, t('Manage skills', 'Gerenciar habilidades'), () => openPanel(1));
+      } else {
+        const part = item?.id || 'profile';
+        act(menu, t('Edit properties', 'Editar propriedades'), () =>
+          openPanel(
+            { tech: 1, portfolio: 2, blog: 3 }[part] || 0,
+            part === 'experience' ? 'work' : part.startsWith('text-') ? 'sections' : part,
+          ),
+        );
+        if (item) {
+          act(menu, t('Move up', 'Mover para cima'), () =>
+            moveSection(page, index, index - 1),
+          ).disabled = !items[index - 1];
+          act(menu, t('Move down', 'Mover para baixo'), () =>
+            moveSection(page, index, index + 1),
+          ).disabled = !items[index + 1];
+          act(menu, t('Hide section', 'Ocultar seção'), () => toggleSection(page, index));
+          if (item.id.startsWith('text-')) {
+            act(menu, t('Duplicate section', 'Duplicar seção'), () =>
+              insertSection(page, index, true),
+            ).disabled = items.length >= homeSections.length + 12;
+            act(menu, t('Delete section', 'Excluir seção'), () => {
+              if (confirm(t('Delete this section?', 'Excluir esta seção?')))
+                modifyLayout(page, (items) => items.splice(index, 1));
+            });
+          }
+        }
+      }
+      menu.querySelector('button:enabled')?.focus({ preventScroll: true });
+    }
+    for (const insert of [true, false]) {
+      const button = act(
+        toolbar,
+        insert ? t('+ Insert', '+ Inserir') : t('Actions', 'Ações'),
+        () => toggle(button, insert),
+        insert ? 'context-add' : '',
+      );
+      button.setAttribute('aria-expanded', 'false');
+    }
+    act(
+      toolbar,
+      t('Done', 'Concluir'),
+      () => {
+        doc.activeElement?.blur();
+        toolbar.hidden = true;
+      },
+      'context-done',
+    );
   }
   function editable(node, key, model, limit, multiline, handle, label) {
     if (!node) return;
@@ -1746,6 +1997,7 @@ function editInline(doc, page) {
   if (hero) hero.dataset.layoutIndex = '-1';
   doc.querySelectorAll('#experience .position').forEach((job, i) => {
     const model = page.jobs?.[i];
+    if (model && !model.id) ensureJobAddresses(page.jobs);
     if (!model) return;
     for (const [selector, key, label] of [
       ['.company bdi', 'company', fieldNames.company],
@@ -1753,6 +2005,13 @@ function editInline(doc, page) {
       ['.description > p', 'description', fieldNames.description],
     ]) {
       const node = job.querySelector(selector);
+      node?.addEventListener('blur', () => {
+        if (!model.slug && (model.company.trim() || model.title.trim())) {
+          ensureJobAddresses(page.jobs);
+          update(false, false);
+        }
+        panel.querySelector('[data-job="' + i + '"]')?.dispatchEvent(new Event('jobcommit'));
+      });
       editable(
         node,
         key,
@@ -1763,7 +2022,7 @@ function editInline(doc, page) {
           const field = panel.querySelector('[name="job-' + i + '-' + key + '"]');
           if (field) {
             field.value = value;
-            if (key !== 'description') field.closest('.job-item')?.oninput?.({ target: field });
+            field.closest('.job-item')?.oninput?.({ target: field });
           }
           native.applyJob(job, model, key);
         },
@@ -1787,6 +2046,10 @@ function editInline(doc, page) {
   });
   const select = (e) => {
     if (toolbar.contains(e.target)) return;
+    toolbar.querySelector('.studio-options')?.remove();
+    toolbar
+      .querySelectorAll('[aria-expanded]')
+      .forEach((b) => b.setAttribute('aria-expanded', 'false'));
     const section = e.target.closest('[data-layout-index]');
     if (section && !e.target.closest('button,a,summary,.studio-pencil'))
       show(Number(section.dataset.layoutIndex));
@@ -1795,7 +2058,24 @@ function editInline(doc, page) {
   doc.addEventListener('focusin', select);
   doc.addEventListener('click', select);
   doc.addEventListener('keydown', (e) => {
+    if (
+      e.key === '/' &&
+      !e.isComposing &&
+      e.target.isContentEditable &&
+      !e.target.textContent.trim() &&
+      !toolbar.hidden
+    ) {
+      e.preventDefault();
+      toolbar.querySelector('.context-add')?.click();
+      return;
+    }
     if (e.key === 'Escape' && !toolbar.hidden) {
+      const open = toolbar.querySelector('[aria-expanded=true]');
+      if (open) {
+        open.click();
+        open.focus();
+        return;
+      }
       toolbar.hidden = true;
       doc.activeElement?.blur();
     }
@@ -1836,6 +2116,7 @@ function identity() {
       page,
       'about',
     );
+    ensureJobAddresses(page.jobs);
     const experience = panelGroup(
       t('Experience', 'Experiência'),
       'work',
@@ -1846,7 +2127,14 @@ function identity() {
       t('+ Add experience', '+ Adicionar experiência'),
       () => {
         reviseJobs(
-          (jobs) => jobs.unshift({ company: '', title: '', description: '', source: null }),
+          (jobs) =>
+            jobs.unshift({
+              id: crypto.randomUUID(),
+              company: '',
+              title: '',
+              description: '',
+              source: null,
+            }),
           0,
           true,
         );
@@ -1861,6 +2149,7 @@ function identity() {
         page.jobs.forEach((item, index) => {
           if (item.source === undefined) item.source = index;
         });
+        ensureJobAddresses(page.jobs);
         action(page.jobs);
       });
       const row = panel.querySelectorAll('.job-item')[target];
@@ -1888,7 +2177,10 @@ function identity() {
         el('b', text, job.company || t('New experience', 'Nova experiência'));
         if (job.title) el('small', text, job.title);
       };
+      const refreshJob = jobSettings(group, page, job, i);
       group.oninput = (event) => {
+        if (event.target.parentElement?.parentElement !== group) return;
+        refreshJob();
         if (event.target.type === 'text') showName();
       };
       showName();
@@ -3108,6 +3400,7 @@ function editions(parent = panel) {
           dialog.close();
           change(() => {
             data.translations ??= {};
+            if (native) ensureJobAddresses(currentPage().jobs);
             data.translations[lang] = {
               ...snapshot(profileOnly(data)),
               lang,
@@ -3115,6 +3408,7 @@ function editions(parent = panel) {
             };
             // Derive search copy from the translated profile until reviewed.
             delete data.translations[lang].seo;
+            for (const job of data.translations[lang].jobs || []) delete job.seo;
             if (native)
               for (const p of data.translations[lang].projects) {
                 delete p.seo;
@@ -3764,7 +4058,7 @@ editorDrawer.onclose = () => {
 function enableVisualEditing(doc) {
   const css = el('style', doc.head);
   css.textContent =
-    '.studio-target{position:relative;cursor:pointer}.studio-pencil{position:absolute!important;inset-inline-end:6px;top:6px;z-index:5;display:grid!important;place-items:center;background:#fff!important;color:#181819!important;border:1px solid #1112!important;box-shadow:0 2px 10px #0003;width:40px;height:40px;border-radius:50%;padding:0!important;line-height:1}.studio-pencil svg{width:19px;height:19px}.studio-target:focus-visible{outline:2px solid #ff743d}.hero-copy>.studio-pencil{top:18px}.hero-copy .eyebrow{padding-inline-end:42px}.hero-project>.studio-pencil{inset-inline-end:16px;top:16px}.studio-pencil:before{content:"";position:absolute;inset:-4px}';
+    '.studio-target{position:relative;cursor:pointer}.studio-pencil{position:absolute!important;inset-inline-end:6px;top:6px;z-index:5;display:grid!important;place-items:center;background:var(--panel)!important;color:var(--text)!important;border:1px solid var(--outline)!important;box-shadow:0 2px 10px #0003;width:40px;height:40px;border-radius:50%;padding:0!important;line-height:1}.studio-pencil svg{width:19px;height:19px}.studio-target:focus-visible{outline:2px solid #ff743d}.hero-copy>.studio-pencil{top:18px}.hero-copy .eyebrow{padding-inline-end:42px}.hero-project>.studio-pencil{inset-inline-end:16px;top:16px}.studio-pencil:before{content:"";position:absolute;inset:-4px}';
   function bind(selector, index, section, label) {
     doc.querySelectorAll(selector).forEach((node, i) => {
       node.classList.add('studio-target');
