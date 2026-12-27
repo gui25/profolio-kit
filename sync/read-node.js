@@ -30,6 +30,7 @@ export default async function handler(req, res) {
       template,
       snapshot: () => publicSnapshot(manifest.url, fetch, null),
     });
+    if (result.imageType) headers['Content-Type'] = result.imageType;
     if (result.xml) headers['Content-Type'] = 'application/xml; charset=utf-8';
     if (result.location) headers.Location = result.location;
     if (result.seed || result.status >= 400) headers['X-Robots-Tag'] = 'noindex';

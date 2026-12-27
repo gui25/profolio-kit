@@ -451,7 +451,18 @@ export function editorial({
           view.lang + ' · ' + t('Missing title or description', 'Falta título ou descrição'),
         );
       for (const entry of view.projects) {
-        if (!entry.title.trim() || (!entry.url && !entry.body && !entry.page))
+        if (
+          (entry.id || entry.page) &&
+          !(entry.seo?.description?.trim() || entry.description.trim() || entry.body?.trim())
+        )
+          issues.push(
+            view.lang +
+              ' · ' +
+              entry.title +
+              ' · ' +
+              t('Add a project description', 'Adicione uma descrição ao projeto'),
+          );
+        if (!entry.title.trim() || (!entry.url && !entry.id && !entry.page))
           issues.push(
             view.lang +
               ' · ' +

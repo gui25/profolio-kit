@@ -52,7 +52,8 @@ function externalURL(value) {
 }
 export function projectLink(project, lang) {
   if (project.page) return '/' + lang + '/portfolio/' + project.page + '/';
-  if (project.id && project.body?.trim()) return '/' + lang + '/portfolio/?project=' + project.id;
+  if (project.id && project.title?.trim())
+    return '/' + lang + '/portfolio/projects/' + (project.slug || project.id) + '/';
   return externalURL(project.url)?.href || '';
 }
 export function articleLink(post) {
@@ -607,7 +608,7 @@ export function applyPage(
   const site = origin || location.origin;
   const projectPath = (p) => {
     const slug = pageSlug(p, site, lang);
-    return slug ? root + 'portfolio/' + slug + '/' : null;
+    return slug ? root + 'portfolio/' + slug + '/' : p.id ? projectLink(p, lang) : null;
   };
   const cardFor = (p) => cards.find((c) => c.getAttribute('href') === projectPath(p));
   const cover = (node, source, project) => {
@@ -627,7 +628,10 @@ export function applyPage(
     target.replaceWith(panel);
   };
   const feature = q('.hero-project');
-  const first = page.projects[0];
+  const displayedProjects = preview
+    ? page.projects
+    : page.projects.filter((item) => item.title.trim());
+  const first = displayedProjects[0];
   if (feature) {
     feature.hidden = !first && !page.image;
     feature.closest('.hero-inner')?.classList.toggle('no-player', feature.hidden);
@@ -645,23 +649,25 @@ export function applyPage(
   }
   if (cards.length) {
     list.replaceChildren(
-      ...page.projects.map((p, i) => {
-        const target = projectLink(p, lang);
-        const old = cardFor(p);
-        const node = (old || cards[0]).cloneNode(true);
-        if (!old) {
-          node.querySelector('.byline')?.remove();
-          node.querySelector('.story-tags')?.remove();
-          node.dataset.tags = '[]';
-          cover(node, null, p);
-        } else art(node.querySelector('.art'), p);
-        if (target) node.href = target;
-        else node.removeAttribute('href');
-        write(node.querySelector('h2,h3'), p.title);
-        write(node.querySelector('p'), p.description);
-        if (preview) node.dataset.project = String(i);
-        return node;
-      }),
+      ...(path === root && !preview ? displayedProjects.slice(0, 3) : displayedProjects).map(
+        (p, i) => {
+          const target = projectLink(p, lang);
+          const old = cardFor(p);
+          const node = (old || cards[0]).cloneNode(true);
+          if (!old) {
+            node.querySelector('.byline')?.remove();
+            node.querySelector('.story-tags')?.remove();
+            node.dataset.tags = '[]';
+            cover(node, null, p);
+          } else art(node.querySelector('.art'), p);
+          if (target) node.href = target;
+          else node.removeAttribute('href');
+          write(node.querySelector('h2,h3'), p.title);
+          write(node.querySelector('p'), p.description);
+          if (preview) node.dataset.project = String(i);
+          return node;
+        },
+      ),
     );
   }
   const entries = (posts || [])
@@ -721,7 +727,12 @@ export function applyPage(
     if (project) {
       art(q('.reading > .art'), project);
       const external = externalURL(project.url);
-      if (project.page && external && pageSlug({ url: project.url }, site, lang) !== project.page) {
+      if (
+        project.page &&
+        external &&
+        !q('[data-project-url]') &&
+        pageSlug({ url: project.url }, site, lang) !== project.page
+      ) {
         const link = doc.createElement('a');
         link.className = 'button secondary';
         link.href = project.url;
@@ -738,9 +749,10 @@ export function applyPage(
         el.remove();
     }
     if (detail.body !== undefined) paintBody(q('.prose'), detail);
-    doc.title = detail.title + ' — ' + page.name;
+    doc.title = detail.seo?.title?.trim() || detail.title + ' — ' + page.name;
     const meta = q('meta[name="description"]');
-    if (meta && detail.description) meta.content = detail.description;
+    if (meta && (detail.seo?.description?.trim() || detail.description))
+      meta.content = detail.seo?.description?.trim() || detail.description;
   }
   const next = q('.sibling');
   if (next) {

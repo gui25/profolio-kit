@@ -1,6 +1,6 @@
 import { parse, serialize } from 'parse5';
 import { publicContent } from '../designer/state.js';
-import { editionMetadata, structuredText } from './metadata.js';
+import { editionMetadata, structuredText, sourceProjectRoutes } from './metadata.js';
 
 // Never read a Studio session, authenticated endpoint or private draft in the site build.
 export async function publicSnapshot(url, request = fetch, missing = undefined) {
@@ -57,8 +57,40 @@ export function staticHead(html, path, data) {
       updated = true;
     }
   }
+  const [, lang, section, slug] = path.split('/');
+  let localized = '';
+  if (section === 'portfolio' && slug) {
+    const routes = sourceProjectRoutes(data, slug);
+    if (routes.has(lang)) {
+      const base = new URL(info.canonical).origin;
+      head.childNodes = nodes.filter(
+        (node) =>
+          !(attr(node, 'name') === 'robots' && attr(node, 'content') === 'noindex,follow') &&
+          !attr(node, 'hreflang') &&
+          attr(node, 'property') !== 'og:locale:alternate',
+      );
+      for (const [id, route] of routes) {
+        localized += '<link rel="alternate" hreflang="' + id + '" href="' + base + route + '">';
+        if (id !== lang && id !== 'x-default') {
+          const locale = new Intl.Locale(id).maximize();
+          localized +=
+            '<meta property="og:locale:alternate" content="' +
+            locale.language +
+            '_' +
+            locale.region +
+            '">';
+        }
+      }
+    }
+  }
   const extra = updated
     ? ''
     : '<script type="application/ld+json">' + structuredText(info) + '</script>';
-  return html.slice(0, html.indexOf('<head>') + 6) + serialize(head) + extra + html.slice(end);
+  return (
+    html.slice(0, html.indexOf('<head>') + 6) +
+    serialize(head) +
+    localized +
+    extra +
+    html.slice(end)
+  );
 }

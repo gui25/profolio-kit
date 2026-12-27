@@ -2073,3 +2073,48 @@ dialog .link {
 #sheet .language-pair textarea {
   text-align: start;
 }
+#panel .project-publication,
+#panel .project-snippet {
+  padding: 12px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#panel .project-publication label {
+  margin: 0 0 12px;
+}
+#panel #project-address {
+  min-height: 76px;
+  field-sizing: content;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 8px;
+  resize: none;
+  overflow-wrap: anywhere;
+}
+#panel .project-publication button {
+  min-height: 44px;
+  margin: 0;
+}
+#panel .project-publication small[role='status']:not(:empty) {
+  display: block;
+  margin-top: 6px;
+}
+#panel .project-search {
+  margin-bottom: 16px;
+}
+#panel .project-search summary {
+  min-height: 44px;
+}
+#panel .project-snippet {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+#panel .project-snippet strong {
+  color: var(--ink);
+  font-size: 15px;
+}
