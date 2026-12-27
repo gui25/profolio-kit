@@ -268,7 +268,7 @@ export async function compose(options) {
 function editPage(
   modal,
   doc,
-  { previewOnly = false, entry, origin, t, canAttach, onEdit, onClose },
+  { previewOnly = false, experience = false, entry, origin, t, canAttach, onEdit, onClose },
 ) {
   const win = doc.defaultView;
   const root = doc.documentElement;
@@ -553,7 +553,7 @@ function editPage(
     else if (index >= 0) focusBlock(blocks[Math.min(index, blocks.length - 1)], true);
   }
   for (const field of [title, description]) {
-    const limit = field === title ? 140 : 600;
+    const limit = field === title ? (experience ? 120 : 140) : experience ? 1200 : 600;
     field.oninput = (e) => {
       if (e.isComposing) return;
       const value = field.textContent.replace(/[\r\n]+/g, ' ').slice(0, limit);

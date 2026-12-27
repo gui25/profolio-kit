@@ -2118,3 +2118,44 @@ dialog .link {
   color: var(--ink);
   font-size: 15px;
 }
+
+#panel .job-settings textarea[readonly] {
+  min-height: 76px;
+  field-sizing: content;
+  resize: vertical;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#panel .job-settings [role='status']:not(:empty) {
+  display: block;
+  margin-block: 6px 12px;
+}
+#panel .job-settings button {
+  min-height: 44px;
+}
+#panel .job-item > .edit-document {
+  width: 100%;
+  margin-block: 0 12px;
+}
+[data-portfolio] #panel .section-more summary {
+  cursor: pointer;
+  padding: 12px 8px;
+  font-size: 0.8rem;
+}
+[data-portfolio] #panel .section-more[open] {
+  flex-basis: 100%;
+}
+[data-portfolio] #panel .section-more > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+[data-portfolio] #panel .section-more button {
+  min-height: 44px;
+  flex: 1;
+  padding: 6px;
+  font-size: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}

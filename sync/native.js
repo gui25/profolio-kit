@@ -232,6 +232,42 @@ export function applyField(doc, page, key, preview = false) {
 
 // A row's optional "source" identifies its layout and original details, not its
 // current position. Older drafts are still in the order of their source page.
+export function experienceLinkLabel(lang) {
+  return (
+    {
+      en: 'View experience',
+      'pt-BR': 'Ver experiência',
+      es: 'Ver experiencia',
+      fr: 'Voir l’expérience',
+      de: 'Erfahrung ansehen',
+      it: 'Vedi esperienza',
+      nl: 'Ervaring bekijken',
+      sv: 'Visa erfarenhet',
+      da: 'Se erfaring',
+      fi: 'Näytä työkokemus',
+      nb: 'Vis erfaring',
+      pl: 'Zobacz doświadczenie',
+      cs: 'Zobrazit zkušenosti',
+      ro: 'Vezi experiența',
+      uk: 'Переглянути досвід',
+      ru: 'Посмотреть опыт',
+      tr: 'Deneyimi görüntüle',
+      ar: 'عرض الخبرة',
+      fa: 'مشاهده تجربه',
+      he: 'הצגת ניסיון',
+      hi: 'अनुभव देखें',
+      bn: 'অভিজ্ঞতা দেখুন',
+      'zh-CN': '查看工作经历',
+      'zh-TW': '查看工作經歷',
+      ja: '職歴を見る',
+      ko: '경력 보기',
+      id: 'Lihat pengalaman',
+      ms: 'Lihat pengalaman',
+      th: 'ดูประสบการณ์',
+      vi: 'Xem kinh nghiệm',
+    }[lang] || 'View experience'
+  );
+}
 function jobSource(job, index) {
   return job.source === undefined ? index : job.source;
 }
@@ -252,10 +288,14 @@ function clearJobExtras(item, fresh = false) {
   if (item.hasAttribute('data-tags')) item.dataset.tags = '[]';
 }
 
-function renderJobs(doc, jobs) {
+function renderJobs(doc, jobs, preview) {
   const timeline = doc.querySelector('#experience .timeline, .listing .timeline');
   if (!timeline || !jobs) return;
   const originals = all(timeline, '.position');
+  if (timeline.hasAttribute('data-experience-list')) {
+    for (const item of originals) applyJob(item, jobs[Number(item.dataset.jobIndex)], 'icon');
+    return;
+  }
   const home = !!timeline.closest('#experience');
   if (!originals.length) return;
   timeline.replaceChildren(
@@ -266,6 +306,19 @@ function renderJobs(doc, jobs) {
       if (!original || !matchesJob(item, job)) clearJobExtras(item, !original);
       item.toggleAttribute('data-print-only', home && index >= 3);
       applyJob(item, job);
+      if (job.slug || preview) {
+        const link = doc.createElement('a');
+        link.dataset.jobIndex = index;
+        link.className = 'experience-link';
+        const lang = doc.documentElement.lang;
+        link.href = job.slug ? '/' + lang + '/experience/' + job.slug + '/' : '#experience';
+        link.textContent = preview
+          ? globalThis.document?.documentElement.lang === 'pt-BR'
+            ? 'Editar conteúdo'
+            : 'Edit content'
+          : experienceLinkLabel(lang);
+        item.querySelector('.description > p')?.after(link);
+      }
       return item;
     }),
   );
@@ -572,7 +625,7 @@ export function applyPage(
     );
     stack.parentElement.hidden = !page.skills.length;
   }
-  renderJobs(doc, page.jobs);
+  renderJobs(doc, page.jobs, preview);
   // Removing the final row must not leave dead links or template content.
   for (const [id, rows] of [
     ['experience', page.jobs],
@@ -721,6 +774,10 @@ export function applyPage(
     if (rich && item.mdx) rich.renderBody(body, item, origin);
     else write(body, item.body);
   };
+  if (q('[data-studio-experience]')) {
+    const job = page.jobs?.find((j) => j.slug && path === root + 'experience/' + j.slug + '/');
+    if (job?.body) paintBody(q('.prose'), job);
+  }
   if (detail && q('#entry-title')) {
     write(q('#entry-title'), detail.title);
     write(q('.deck'), detail.description);

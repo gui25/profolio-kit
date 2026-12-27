@@ -38,7 +38,7 @@ for (const item of await readdir('dist', { recursive: true })) {
       /<div class="setup-command">[\s\S]*?<\/div>/,
       '<a href="/designer/" class="button primary">Studio ↗</a>',
     );
-  if (/^dist\/[^/]+\/(blog|portfolio)\/index.html$/.test(file))
+  if (/^dist\/[^/]+\/(blog|portfolio|experience)\/index.html$/.test(file))
     html = html.replace('</head>', '<link rel="stylesheet" href="/reader.css"></head>');
   await writeFile(file, html);
 }

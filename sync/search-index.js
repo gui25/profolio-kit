@@ -5,9 +5,9 @@ import {
   serialize,
   serializeOuter,
 } from 'parse5';
-import { articleRoutes, projectCover, projectRoutes } from './article-page.js';
+import { articleRoutes, experienceRoutes, projectCover, projectRoutes } from './article-page.js';
 import { sourceProjectRoutes } from './metadata.js';
-import { projectLink } from './native.js';
+import { projectLink, experienceLinkLabel } from './native.js';
 
 const attr = (node, key) => node?.attrs?.find((a) => a.name === key)?.value;
 const hasClass = (node, name) => attr(node, 'class')?.split(/\s+/).includes(name);
@@ -182,9 +182,135 @@ function blogCards(cards, entries, lang, listing) {
   return added.concat(cards);
 }
 
+const cardLabels = {
+  ar: ['عرض المشروع', 'قراءة المقال'],
+  bn: ['প্রকল্প দেখুন', 'নিবন্ধ পড়ুন'],
+  cs: ['Zobrazit projekt', 'Přečíst článek'],
+  da: ['Se projekt', 'Læs artikel'],
+  de: ['Projekt ansehen', 'Artikel lesen'],
+  en: ['View project', 'Read article'],
+  es: ['Ver proyecto', 'Leer artículo'],
+  fa: ['مشاهده پروژه', 'خواندن مقاله'],
+  fi: ['Katso projekti', 'Lue artikkeli'],
+  fr: ['Voir le projet', 'Lire l’article'],
+  he: ['צפייה בפרויקט', 'קריאת המאמר'],
+  hi: ['प्रोजेक्ट देखें', 'लेख पढ़ें'],
+  id: ['Lihat proyek', 'Baca artikel'],
+  it: ['Vedi progetto', 'Leggi articolo'],
+  ja: ['プロジェクトを見る', '記事を読む'],
+  ko: ['프로젝트 보기', '글 읽기'],
+  ms: ['Lihat projek', 'Baca artikel'],
+  nb: ['Se prosjekt', 'Les artikkel'],
+  nl: ['Bekijk project', 'Lees artikel'],
+  pl: ['Zobacz projekt', 'Przeczytaj artykuł'],
+  'pt-BR': ['Ver projeto', 'Ler artigo'],
+  ro: ['Vezi proiectul', 'Citește articolul'],
+  ru: ['Посмотреть проект', 'Читать статью'],
+  sv: ['Visa projekt', 'Läs artikel'],
+  th: ['ดูโปรเจกต์', 'อ่านบทความ'],
+  tr: ['Projeyi görüntüle', 'Makaleyi oku'],
+  uk: ['Переглянути проєкт', 'Читати статтю'],
+  vi: ['Xem dự án', 'Đọc bài viết'],
+  'zh-CN': ['查看项目', '阅读文章'],
+  'zh-TW': ['查看專案', '閱讀文章'],
+};
+
+function actionText(node, label, lang) {
+  setText(node, label + ' ');
+  const arrow = parseFragment('<span aria-hidden="true"></span>').childNodes[0];
+  setText(arrow, ['ar', 'fa', 'he'].includes(lang) ? '←' : '→');
+  tree.appendChild(node, arrow);
+}
+
+function labelCards(cards, projects, lang) {
+  const label = (cardLabels[lang] ?? cardLabels.en)[projects ? 0 : 1];
+  for (const card of cards) {
+    const previous = find(card, (n) => hasClass(n, 'card-action'));
+    if (previous) tree.detachNode(previous);
+    if (!attr(card, 'href')) continue;
+    const action = parseFragment('<span class="card-action"></span>').childNodes[0];
+    actionText(action, label, lang);
+    tree.appendChild(card, action);
+  }
+}
+
+function textOf(node) {
+  return node?.value ?? node?.childNodes?.map(textOf).join('') ?? '';
+}
+
+function workHistory(view) {
+  if (view?.sections?.some((s) => s.id === 'experience' && s.hidden)) return [];
+  return (view?.jobs ?? []).flatMap((job, index) =>
+    job.id && !job.draft && job.slug && (job.company?.trim() || job.title?.trim())
+      ? [{ job, index }]
+      : [],
+  );
+}
+
+function experienceRows(list, history, lang, listing) {
+  const originals = list.childNodes.filter((n) => hasClass(n, 'position'));
+  const skeleton = listing
+    ? '<h2><bdi></bdi></h2></div><div class="description"><h3 dir="auto"></h3>'
+    : '<h3><bdi></bdi></h3></div><div class="description"><h4 dir="auto"></h4>';
+  setAttr(list, 'data-experience-list', '');
+  return history.map(({ job, index }, position) => {
+    const source = job.source === undefined ? index : job.source;
+    const original = source === null ? null : originals[source];
+    const row = parseFragment(
+      original
+        ? serializeOuter(original)
+        : '<article class="position" data-tags="[]"><div class="company">' +
+            skeleton +
+            '<p dir="auto"></p></div></article>',
+    ).childNodes[0];
+    const company = find(row, (n) => n.tagName === 'bdi');
+    const description = find(row, (n) => hasClass(n, 'description'));
+    const title = find(description, (n) => n.tagName === (listing ? 'h3' : 'h4'));
+    const summary = find(description, (n) => n.tagName === 'p');
+    const dates = find(row, (n) => hasClass(n, 'dates'));
+    const details = find(description, (n) => n.tagName === 'details');
+    const fields = [
+      [company, job.company],
+      [title, job.title],
+      [summary, job.description],
+    ];
+    if (
+      dates &&
+      !find(dates, (n) => n.tagName === 'time') &&
+      fields.some(([node, value]) => textOf(node) !== (value ?? ''))
+    ) {
+      tree.detachNode(dates);
+      if (details) tree.detachNode(details);
+      setAttr(row, 'data-tags', '[]');
+    }
+    for (const [node, value] of fields) setText(node, value || '');
+    setText(
+      find(description, (n) => hasClass(n, 'sr-only')),
+      ' · ' + (job.company || ''),
+    );
+    setAttr(row, 'data-job-index', String(index));
+    setAttr(row, 'data-print-only', !listing && position >= 3 ? '' : undefined);
+    const old = find(description, (n) => hasClass(n, 'experience-link'));
+    if (old) tree.detachNode(old);
+    const link = parseFragment('<a class="experience-link"></a>').childNodes[0];
+    setAttr(link, 'href', '/' + lang + '/experience/' + job.slug + '/');
+    const label = experienceLinkLabel(lang);
+    setAttr(
+      link,
+      'aria-label',
+      label + ' · ' + [job.title, job.company].filter(Boolean).join(' — ').replace(/[<>]/g, ''),
+    );
+    actionText(link, label, lang);
+    if (details?.parentNode === description) tree.insertBefore(description, link, details);
+    else tree.appendChild(description, link);
+    return row;
+  });
+}
+
 function renderList(doc, area, list, ordered, listing, realContent, lang, origin) {
   list.childNodes = [];
-  for (const card of listing ? ordered : ordered.slice(0, 3)) tree.appendChild(list, card);
+  for (const card of listing || hasClass(list, 'timeline') ? ordered : ordered.slice(0, 3))
+    tree.appendChild(list, card);
   if (realContent) {
     if (!listing) area.attrs = area.attrs.filter((a) => a.name !== 'data-nosnippet');
     else {
@@ -217,8 +343,25 @@ function renderList(doc, area, list, ordered, listing, realContent, lang, origin
         itemListElement: ordered.map((node, i) => ({
           '@type': 'ListItem',
           position: i + 1,
-          url: attr(node, 'href') ? new URL(attr(node, 'href'), origin).href : undefined,
-          name: find(node, (child) => child.tagName === 'h2')?.childNodes[0]?.value || '',
+          url: attr(node, 'href')
+            ? new URL(attr(node, 'href'), origin).href
+            : hasClass(node, 'position')
+              ? new URL(
+                  attr(
+                    find(node, (n) => hasClass(n, 'experience-link')),
+                    'href',
+                  ),
+                  origin,
+                ).href
+              : undefined,
+          name: hasClass(node, 'position')
+            ? [
+                textOf(find(node, (n) => n.tagName === 'h3')),
+                textOf(find(node, (n) => n.tagName === 'bdi')),
+              ]
+                .filter(Boolean)
+                .join(' — ')
+            : find(node, (child) => child.tagName === 'h2')?.childNodes[0]?.value || '',
         })),
       };
       setText(schema, JSON.stringify(value).replaceAll('<', '\\u003c'));
@@ -228,31 +371,59 @@ function renderList(doc, area, list, ordered, listing, realContent, lang, origin
 
 // Studio projects replace the source collection. Blog posts augment it.
 export function indexPage(html, data, lang, section, origin) {
-  if (!['', 'blog', 'portfolio'].includes(section)) return html;
+  if (!['', 'blog', 'portfolio', 'experience'].includes(section)) return html;
   const view = data.lang === lang ? data : data.translations?.[lang];
   const entries = published(data)
     .filter((post) => post.lang === lang)
     .sort((a, b) => b.date.localeCompare(a.date));
   const listing = !!section;
   let doc;
-  for (const kind of listing ? [section] : ['portfolio', 'blog']) {
+  let changed = false;
+  for (const kind of listing ? [section] : ['experience', 'portfolio', 'blog']) {
     const projects = kind === 'portfolio';
-    if (projects ? !Array.isArray(view?.projects) : !entries.length) continue;
+    if (kind === 'experience' && !Array.isArray(view?.jobs)) continue;
     doc ??= parse(html);
     const area = find(doc, (node) => attr(node, 'id') === (listing ? 'results' : kind));
+    if (kind === 'experience') {
+      const list = listing ? area : find(area, (n) => hasClass(n, 'timeline'));
+      if (!hasClass(list, 'timeline')) continue;
+      changed = true;
+      const history = workHistory(view);
+      const rows = experienceRows(list, history, lang, listing);
+      renderList(
+        doc,
+        area,
+        list,
+        rows,
+        listing,
+        history.some(({ job }) => !job.example),
+        lang,
+        origin,
+      );
+      if (!listing && !rows.length) setAttr(area, 'hidden', '');
+      continue;
+    }
     const list = listing ? area : find(area, (node) => hasClass(node, 'story-list'));
     if (!list) continue;
     const cards = list.childNodes.filter((node) => hasClass(node, 'story'));
+    if (projects ? !Array.isArray(view?.projects) : !entries.length) {
+      const local = cards.filter((card) => attr(card, 'href')?.startsWith('/' + lang + '/'));
+      if (local.length) changed = true;
+      labelCards(local, projects, lang);
+      continue;
+    }
+    changed = true;
     const ordered = projects
       ? projectCards(doc, cards, view, listing, origin)
       : blogCards(cards, entries, lang, listing);
+    labelCards(ordered, projects, lang);
     const realContent = projects
       ? view.projects.some(indexable)
       : entries.some((post) => !post.page);
     renderList(doc, area, list, ordered, listing, realContent, lang, origin);
     if (projects && !listing && !ordered.length) setAttr(area, 'hidden', '');
   }
-  return doc ? serialize(doc) : html;
+  return changed ? serialize(doc) : html;
 }
 
 const xmlText = (s) =>
@@ -267,7 +438,12 @@ export function sitemap(xml, data, origin) {
   const editions = [data, ...Object.values(data?.translations || {})].filter((view) =>
     view?.projects?.some(indexable),
   );
-  if (!posts.length && !editions.length) return xml;
+  const jobs = [data, ...Object.values(data?.translations || {})].flatMap((view) =>
+    workHistory(view)
+      .filter(({ job }) => !job.example)
+      .map(({ job }) => ({ lang: view.lang, job })),
+  );
+  if (!posts.length && !editions.length && !jobs.length) return xml;
   const existing = new Set([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]));
   const additions = [];
   function cluster(routes) {
@@ -307,6 +483,14 @@ export function sitemap(xml, data, origin) {
     editions.map((view) => view.lang),
     'portfolio',
   );
+  addListing(
+    jobs.map(({ lang }) => lang),
+    'experience',
+  );
+  for (const { job, lang } of jobs) {
+    if (!existing.has(xmlText(origin + '/' + lang + '/experience/' + job.slug + '/')))
+      cluster(experienceRoutes(data, job, lang));
+  }
   for (const view of editions)
     for (const project of view.projects.filter(indexable)) {
       if (existing.has(xmlText(origin + projectLink(project, view.lang)))) continue;

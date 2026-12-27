@@ -64,7 +64,7 @@ test('Reader redirects legacy links and keeps original templates available to St
     '/api/studio',
     '/designer/',
     '/en/blog/posts/test/extra/',
-    '/de/experience/no/',
+    '/de/experience/no/extra/',
     '/xx/',
     '/en/blog/posts/%2e/',
   ])

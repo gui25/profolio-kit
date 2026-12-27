@@ -1,12 +1,14 @@
 import { build } from 'esbuild';
 import { gzipSync } from 'node:zlib';
 import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { languages } from '../designer/state.js';
+import { languages, ensureJobAddresses } from '../designer/state.js';
 export async function packageReader(url, output = '.vercel/output') {
   const fn = output + '/functions/_read.func';
   await mkdir(fn, { recursive: true });
   await cp('dist', output + '/static', { recursive: true });
-  const pages = {};
+  const pages = {},
+    examples = {},
+    labels = {};
   let origin;
   for (const name of await readdir('dist', { recursive: true })) {
     const lang = name.split('/')[0];
@@ -20,12 +22,38 @@ export async function packageReader(url, output = '.vercel/output') {
     const data = await readFile('dist/' + name);
     if (!origin && path === '/en/')
       origin = new URL(data.toString().match(/rel="canonical" href="([^"]+)"/)[1]).origin;
+    if (path === '/' + lang + '/experience/') {
+      const copy = JSON.parse(await readFile('src/content/' + lang + '.json', 'utf8'));
+      labels[lang] = [copy.copyCode, copy.codeCopied];
+      const html = data.toString();
+      if (html.includes('<meta name="robots" content="noindex,follow">')) {
+        const companies = Array.from(
+          html.matchAll(/<div class="company">\s*<h2><bdi>([^<]+)<\/bdi>/g),
+          (m) => m[1],
+        );
+        if (companies.length === copy.jobs.length)
+          examples[lang] = {
+            lang,
+            name: 'Profolio Kit',
+            jobs: ensureJobAddresses(
+              copy.jobs.map(({ title, summary }, i) => ({
+                source: i,
+                company: companies[i],
+                title,
+                description: summary,
+                example: true,
+              })),
+            ),
+          };
+      }
+    }
     pages[path] = file;
     await writeFile(fn + '/' + file, gzipSync(data));
   }
   if (!origin) throw Error('Missing canonical origin');
-  await writeFile(fn + '/pages.json', JSON.stringify({ origin, url, pages }));
+  await writeFile(fn + '/pages.json', JSON.stringify({ origin, url, pages, examples }));
   await build({
+    define: { PROFOLIO_CODE_LABELS: JSON.stringify(labels) },
     entryPoints: ['sync/read-node.js'],
     outfile: fn + '/index.mjs',
     format: 'esm',
@@ -50,7 +78,14 @@ export async function packageReader(url, output = '.vercel/output') {
   const slug = '[a-z0-9-]{1,90}';
   const project = 'portfolio/(?:projects/)?' + slug;
   const page =
-    locale + '(?:/(?:experience|portfolio|' + project + '|blog(?:/(?:posts/)?' + slug + ')?))?';
+    locale +
+    '(?:/(?:experience(?:/' +
+    slug +
+    ')?|portfolio|' +
+    project +
+    '|blog(?:/(?:posts/)?' +
+    slug +
+    ')?))?';
   const cover = locale + '/' + project + '/cover[.](?:jpg|png|webp)';
   const routes = [
     { src: '^/(?!api/).*$', headers: { 'Access-Control-Allow-Origin': '*' }, continue: true },

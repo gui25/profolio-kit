@@ -1,10 +1,10 @@
 import { staticHead } from './public-head.mjs';
 import { createHash } from 'node:crypto';
 import { pageSlug, projectLink } from './native.js';
-import { articlePage, projectPage, projectCover } from './article-page.js';
+import { articlePage, experiencePage, projectPage, projectCover } from './article-page.js';
 import { articleBody } from './article-body.js';
 import { indexPage, sitemap } from './search-index.js';
-import { languages } from '../designer/state.js';
+import { languages, ensureJobAddresses } from '../designer/state.js';
 import { parse, serialize, parseFragment } from 'parse5';
 
 const escapeText = (text) =>
@@ -27,7 +27,7 @@ export function routeFor(path) {
     (posts === 'posts/' && section !== 'blog') ||
     (posts === 'projects/' && section !== 'portfolio') ||
     (image && (!slug || section !== 'portfolio')) ||
-    (section === 'experience' && slug)
+    (section === 'experience' && slug?.length > 80)
   )
     return;
   return {
@@ -35,8 +35,8 @@ export function routeFor(path) {
     section,
     slug,
     image,
-    standalone: !!posts,
-    template: posts ? '/' + lang + '/' + section + '/' : path,
+    standalone: !!posts || (section === 'experience' && !!slug),
+    template: posts || (section === 'experience' && slug) ? '/' + lang + '/' + section + '/' : path,
   };
 }
 
@@ -136,7 +136,11 @@ function legacyProjects(data, origin) {
       used.add(id);
       return { ...p, id };
     });
-    return { ...view, projects };
+    return {
+      ...view,
+      projects,
+      ...(view.jobs ? { jobs: ensureJobAddresses(view.jobs.map((j) => ({ ...j }))) } : {}),
+    };
   };
   const result = edition(data);
   if (data.translations)
@@ -146,7 +150,7 @@ function legacyProjects(data, origin) {
   return result;
 }
 
-export async function readPage(url, { origin, template, snapshot }) {
+export async function readPage(url, { origin, template, snapshot, examples = {} }) {
   const path = url.pathname;
   const route = routeFor(path);
   const error = (status, lang = 'en') => ({
@@ -178,6 +182,26 @@ export async function readPage(url, { origin, template, snapshot }) {
   const data = published ? legacyProjects(published, origin) : published;
   if (xml) return { status: 200, xml: true, body: data ? sitemap(html, data, origin) : html };
   const view = data?.lang === lang ? data : data?.translations?.[lang];
+  const seed = !view?.jobs && examples[lang];
+  if (section === 'experience' && slug) {
+    const job = (seed || view)?.jobs?.find(
+      (j) => j.slug === slug && !j.draft && (j.company.trim() || j.title.trim()),
+    );
+    if (!job) return error(data === undefined ? 503 : 404, lang);
+    const registry = seed
+      ? {
+          ...seed,
+          translations: Object.fromEntries(
+            Object.entries(examples).filter(
+              ([id]) => id !== lang && !(data?.lang === id ? data : data?.translations?.[id])?.jobs,
+            ),
+          ),
+        }
+      : data;
+    const body = articleBody({ ...job, lang });
+    html = experiencePage(html, registry, job, lang, origin, body);
+    return seed ? { status: 200, body: html } : resultFor(html, data, view);
+  }
   if (section === 'portfolio') {
     const oldID = !slug && url.searchParams.get('project');
     if ((standalone || image || oldID) && data === undefined) return error(503, lang);
@@ -214,7 +238,18 @@ export async function readPage(url, { origin, template, snapshot }) {
     if (!view || !article) return error(404, lang);
     return resultFor(articlePage(html, data, article, origin, articleBody(article)), data, view);
   }
-  if (!view) return { status: 200, body: html };
+  const listingData =
+    seed && (!section || section === 'experience')
+      ? { ...view, lang, jobs: seed.jobs, posts: data?.posts }
+      : data;
+  if (!view)
+    return {
+      status: 200,
+      body:
+        seed && (!section || section === 'experience')
+          ? indexPage(html, listingData, lang, section, origin)
+          : html,
+    };
   html = staticHead(html, path, data);
   if (view.jobs || section === 'portfolio') {
     if (!section) html = renderFields(html, view);
@@ -222,7 +257,7 @@ export async function readPage(url, { origin, template, snapshot }) {
       article || (slug && section === 'portfolio' && view.projects.find((p) => p.page === slug));
     if (item) html = renderFields(html, view, { ...item, lang });
   }
-  if (!section || (['blog', 'portfolio'].includes(section) && !slug))
-    html = indexPage(html, data, lang, section, origin);
+  if (!section || (['blog', 'portfolio', 'experience'].includes(section) && !slug))
+    html = indexPage(html, listingData, lang, section, origin);
   return resultFor(html, data, view);
 }

@@ -24,17 +24,39 @@ const standalone = (project) =>
 const projectPath = (lang, project) =>
   '/' + lang + '/portfolio/projects/' + (project.slug || project.id) + '/';
 
+export function projectRoutes(data, project, lang) {
+  return translatedRoutes(data, project, lang, 'portfolio', 'projects', standalone, projectPath);
+}
+
+export function experienceRoutes(data, job, lang) {
+  const visible = (item) =>
+    item.id &&
+    item.slug &&
+    !item.draft &&
+    Boolean(item.example) === Boolean(job.example) &&
+    (item.title?.trim() || item.company?.trim());
+  return translatedRoutes(
+    data,
+    job,
+    lang,
+    'experience',
+    'jobs',
+    visible,
+    (locale, item) => '/' + locale + '/experience/' + item.slug + '/',
+  );
+}
+
 // Translated copies keep their original ID even when their slugs are localized.
 // Independently created copies may share an explicit slug. Never join groups
-// when a locale already has two distinct projects represented in them.
-export function projectRoutes(data, project, lang) {
-  if (!standalone(project)) return new Map();
+// when a locale already has two distinct entries represented in them.
+function translatedRoutes(data, entry, lang, section, collection, visible, path) {
+  if (!visible(entry)) return new Map();
   const groups = new Map();
   const bySlug = new Map();
   for (const [id, view] of [[data.lang, data], ...Object.entries(data.translations || {})]) {
-    if (view.sections?.some((section) => section.id === 'portfolio' && section.hidden)) continue;
-    for (const item of view.projects || []) {
-      if (!standalone(item)) continue;
+    if (view.sections?.some((s) => s.id === section && s.hidden)) continue;
+    for (const item of view[collection] || []) {
+      if (!visible(item)) continue;
       if (!groups.has(item.id)) groups.set(item.id, new Map());
       groups.get(item.id).set(id, item);
       if (item.slug) {
@@ -51,12 +73,10 @@ export function projectRoutes(data, project, lang) {
     if (joined.size !== rows.length) continue;
     for (const item of joined.values()) groups.set(item.id, joined);
   }
-  const group = groups.get(project.id);
-  if (group?.get(lang)?.id !== project.id) return new Map();
+  const group = groups.get(entry.id);
+  if (group?.get(lang)?.id !== entry.id) return new Map();
   const routes = new Map(
-    [...group]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([id, item]) => [id, projectPath(id, item)]),
+    [...group].sort(([a], [b]) => a.localeCompare(b)).map(([id, item]) => [id, path(id, item)]),
   );
   return withDefault(routes);
 }
@@ -93,11 +113,12 @@ function pageHead({
   section,
 }) {
   const project = section === 'portfolio';
+  const experience = section === 'experience';
   const url = origin + routes.get(lang);
   const title = entry.seo?.title?.trim() || [entry.title, profile.name].filter(Boolean).join(' — ');
   const tags = {
     description,
-    'og:type': project ? 'website' : 'article',
+    'og:type': section === 'blog' ? 'article' : 'website',
     'og:site_name': profile.name,
     'og:title': title,
     'og:description': description,
@@ -105,7 +126,7 @@ function pageHead({
     'og:locale': ogLanguage(lang),
     'og:image': image,
     'og:image:alt': entry.title,
-    ...(!project && { 'article:published_time': entry.date }),
+    ...(section === 'blog' && { 'article:published_time': entry.date }),
     'twitter:card': 'summary_large_image',
     'twitter:title': title,
     'twitter:description': description,
@@ -117,42 +138,48 @@ function pageHead({
     [label, origin + '/' + lang + '/' + section + '/'],
     [entry.title, url],
   ];
+  const page = {
+    '@type': 'WebPage',
+    '@id': url,
+    name: title,
+    inLanguage: lang,
+    breadcrumb: {
+      '@type': 'BreadcrumbList',
+      itemListElement: trail.map(([name, item], i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name,
+        item,
+      })),
+    },
+  };
   const schema = {
     '@context': 'https://schema.org',
-    '@type': project ? 'CreativeWork' : 'BlogPosting',
-    '@id': url + '#content',
     url,
     headline: entry.title,
     description,
     image,
     inLanguage: lang,
-    ...(project ? { name: entry.title } : { datePublished: entry.date }),
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': url,
-      name: title,
-      inLanguage: lang,
-      breadcrumb: {
-        '@type': 'BreadcrumbList',
-        itemListElement: trail.map(([name, item], i) => ({
-          '@type': 'ListItem',
-          position: i + 1,
-          name,
-          item,
-        })),
-      },
-    },
-    author:
-      profile.name && profile.name !== 'Profolio Kit'
-        ? {
-            '@type': 'Person',
-            '@id': origin + '/#person',
-            name: profile.name,
-            url: origin + '/' + lang + '/',
-          }
-        : undefined,
+    ...(experience
+      ? page
+      : {
+          '@type': project ? 'CreativeWork' : 'BlogPosting',
+          '@id': url + '#content',
+          ...(project ? { name: entry.title } : { datePublished: entry.date }),
+          mainEntityOfPage: page,
+          author:
+            profile.name && profile.name !== 'Profolio Kit'
+              ? {
+                  '@type': 'Person',
+                  '@id': origin + '/#person',
+                  name: profile.name,
+                  url: origin + '/' + lang + '/',
+                }
+              : undefined,
+        }),
   };
   const links = [];
+  if (experience && entry.example) links.push('<meta name="robots" content="noindex,follow">');
   for (const [locale, path] of routes) {
     links.push(
       '<link rel="alternate" hreflang="' + esc(locale) + '" href="' + esc(origin + path) + '">',
@@ -211,11 +238,27 @@ export function projectPage(html, data, project, lang, origin, body) {
   );
 }
 
+export function experiencePage(html, data, job, lang, origin, body) {
+  const title = [job.title?.trim(), job.company?.trim()].filter(Boolean).join(' — ');
+  return detailPage(
+    html,
+    data,
+    { ...job, title },
+    lang,
+    origin,
+    body,
+    'experience',
+    experienceRoutes(data, job, lang),
+  );
+}
+
 export function projectCover(project) {
-  const type = project.image?.match(
-    /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/,
-  )?.[1];
+  const type = imageType(project.image);
   return type ? 'cover.' + (type === 'jpeg' ? 'jpg' : type) : '';
+}
+
+function imageType(image) {
+  return image?.match(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/)?.[1];
 }
 
 function externalLink(value) {
@@ -235,6 +278,7 @@ function externalLink(value) {
 // Parse noscript content as markup to fix both versions of the language picker.
 function detailPage(html, data, entry, lang, origin, body, section, routes) {
   const project = section === 'portfolio';
+  const experience = section === 'experience';
   const profile = data.lang === lang ? data : data.translations?.[lang];
   if (!profile || !routes.has(lang)) throw new Error('Missing published detail');
   const tree = parse(html, { scriptingEnabled: false });
@@ -271,15 +315,16 @@ function detailPage(html, data, entry, lang, origin, body, section, routes) {
     : original && URL.canParse(original) && new URL(original).origin === origin
       ? original
       : origin + '/share.png';
-  const date = project
-    ? ''
-    : new Intl.DateTimeFormat(lang, {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        calendar: 'gregory',
-        timeZone: 'UTC',
-      }).format(new Date(entry.date));
+  const date =
+    section !== 'blog'
+      ? ''
+      : new Intl.DateTimeFormat(lang, {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          calendar: 'gregory',
+          timeZone: 'UTC',
+        }).format(new Date(entry.date));
   const deck = entry.description?.trim();
   const fragment = parseFragment(body);
   const description =
@@ -290,13 +335,21 @@ function detailPage(html, data, entry, lang, origin, body, section, routes) {
       .join('') ||
     entry.title;
   const rtl = ['ar', 'fa', 'he'].includes(lang);
-  const text = lang === 'pt-BR' ? ['Copiar código', 'Copiado'] : ['Copy code', 'Copied'];
-  const dateTag = project
-    ? ''
-    : '<time class="byline" datetime="' + esc(entry.date) + '">' + esc(date) + '</time>';
+  const labels =
+    typeof PROFOLIO_CODE_LABELS !== 'undefined' ? PROFOLIO_CODE_LABELS[lang] : undefined;
+  const text =
+    labels ?? (lang === 'pt-BR' ? ['Copiar código', 'Copiado'] : ['Copy code', 'Copied']);
+  const icon =
+    experience && imageType(entry.icon)
+      ? '<img src="' + esc(entry.icon) + '" width="48" height="48" alt="" decoding="async">'
+      : '';
+  const dateTag =
+    section !== 'blog'
+      ? ''
+      : '<time class="byline" datetime="' + esc(entry.date) + '">' + esc(date) + '</time>';
   const article = parseFragment(
     '<article class="reading wrap" data-studio-' +
-      (project ? 'project' : 'article') +
+      (experience ? 'experience' : project ? 'project' : 'article') +
       ' aria-labelledby="entry-title">' +
       '<div class="measure"><div class="entry-top"><a class="section-link" href="/' +
       esc(lang) +
@@ -309,6 +362,7 @@ function detailPage(html, data, entry, lang, origin, body, section, routes) {
       '</a>' +
       dateTag +
       '</div>' +
+      icon +
       '<h1 id="entry-title" dir="auto">' +
       esc(entry.title) +
       '</h1>' +
@@ -325,9 +379,9 @@ function detailPage(html, data, entry, lang, origin, body, section, routes) {
       '" dir="' +
       (rtl ? 'rtl' : 'ltr') +
       '" data-copy-label="' +
-      text[0] +
+      esc(text[0]) +
       '" data-copied-label="' +
-      text[1] +
+      esc(text[1]) +
       '"></div></article>',
   );
   const prose = [...nodes(article)].find((n) => attr(n, 'class') === 'prose measure');
