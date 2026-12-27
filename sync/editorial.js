@@ -30,7 +30,7 @@ export function changes(a, b, t) {
     [t('Projects', 'Projetos'), ['projects']],
     [
       t('Design and sections', 'Design e seções'),
-      ['sections', 'appearance', 'webAudio', 'accent', 'theme', 'labels'],
+      ['sections', 'introBlocks', 'appearance', 'webAudio', 'accent', 'theme', 'labels'],
     ],
     ['SEO', ['seo']],
   ];

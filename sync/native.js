@@ -164,6 +164,11 @@ function profileActions(doc, page) {
   const starter = doc.querySelector('.hero-copy .actions a[href^="/designer/"]');
   if (!starter) return;
   const custom = page.name.trim() !== 'Profolio Kit' || !!page.email;
+  const label = page.introBlocks?.find((item) => item.id === 'actions')?.text?.trim();
+  if (label) {
+    const arrow = starter.querySelector('span');
+    starter.replaceChildren(label, ...(arrow ? [' ', arrow] : []));
+  }
   const visible = (id) => !page.sections?.some((item) => item.id === id && item.hidden);
   const section =
     page.email && visible('contact')
@@ -182,10 +187,23 @@ function profileActions(doc, page) {
       starter.after(action);
     }
     action.href = '#' + section;
-    write(action, destination.textContent);
+    write(action, label || destination.textContent);
   } else action?.remove();
   const location = doc.querySelector('.hero-copy .location');
-  if (location) location.hidden = custom;
+  if (location) {
+    const info = page.introBlocks?.find((item) => item.id === 'location');
+    const text = info?.text?.trim();
+    location.hidden = info?.hidden ?? (custom && !text);
+    if (text) {
+      const [first, ...rest] = all(location, ':scope > span');
+      if (first) {
+        const globe = first.querySelector('svg');
+        first.replaceChildren(...(globe ? [globe] : []), text);
+        first.dir = 'auto';
+        for (const node of rest) node.hidden = true;
+      } else write(location, text);
+    }
+  }
   const credits = doc.querySelector('#about .credentials');
   if (credits?.querySelector('h3[translate=no]')?.textContent === 'Profolio Kit')
     credits.hidden = custom;
@@ -516,38 +534,113 @@ function initialMode(doc, appearance) {
     );
 }
 
+// The two-column presentation is preserved at either edge. Placing the
+// project among text blocks switches to one column in reading order.
+export function introPosition(blocks) {
+  const visible = blocks.filter((block) => !block.hidden);
+  const index = visible.findIndex((block) => block.id === 'feature');
+  if (index === -1) return '';
+  if (visible.length === 1) return 'only';
+  if (index === 0) return 'start';
+  return index === visible.length - 1 ? '' : 'inline';
+}
+
+function arrangeIntro(home, page) {
+  home.id = 'intro';
+  const inner = home.querySelector('.hero-inner');
+  const copy = home.querySelector('.hero-copy');
+  if (!inner || !copy) return;
+  const nodes = {
+    role: copy.querySelector('.eyebrow'),
+    name: copy.querySelector('#name'),
+    bio: copy.querySelector('.intro'),
+    actions: copy.querySelector('.actions'),
+    location: copy.querySelector('.location'),
+    feature: inner.querySelector('.hero-project'),
+  };
+  for (const [id, node] of Object.entries(nodes)) if (node) node.dataset.introBlock = id;
+  if (!page.introBlocks) return;
+  for (const block of page.introBlocks) {
+    if (!block.id.startsWith('note-')) continue;
+    const node =
+      copy.querySelector('[data-intro-block="' + block.id + '"]') ||
+      home.ownerDocument.createElement('p');
+    node.className = 'intro-text';
+    node.dir = 'auto';
+    node.dataset.introBlock = block.id;
+    node.textContent = block.text || '';
+    nodes[block.id] = node;
+  }
+  const blocks = page.introBlocks.map(({ id, hidden }) => {
+    const node = nodes[id];
+    if (node && id !== 'location') node.hidden = !!hidden || (id === 'feature' && node.hidden);
+    return { id, hidden: !node || node.hidden };
+  });
+  const position = introPosition(blocks);
+  inner.dataset.featurePosition = position;
+  inner.classList.toggle('no-player', !nodes.feature || nodes.feature.hidden);
+  copy.hidden = !blocks.some((block) => block.id !== 'feature' && !block.hidden);
+  if (nodes.name?.hidden) home.removeAttribute('aria-labelledby');
+  else if (nodes.name) home.setAttribute('aria-labelledby', 'name');
+  if (copy.hidden && (!nodes.feature || nodes.feature.hidden)) home.hidden = true;
+  for (const { id } of blocks) {
+    const node = nodes[id];
+    if (!node) continue;
+    if (id !== 'feature' || position === 'inline') copy.append(node);
+    else if (position === 'start') copy.before(node);
+    else copy.after(node);
+  }
+}
+
+function audioSlot(node) {
+  return node.classList.contains('hero') ? 'home' : node.id;
+}
+
 function arrangeSections(doc, page) {
-  if (!page.sections) return;
   const home = doc.querySelector('main > .hero');
-  let last = home;
-  const hidden = new Set();
-  for (const { id, title, body, hidden: hide } of page.sections) {
-    if (hide) hidden.add(id);
+  const hidden = new Set(page.sections?.filter((item) => item.hidden).map((item) => item.id));
+  if (hidden.has('portfolio')) {
+    const feature = doc.querySelector('.hero-project');
+    if (feature) feature.hidden = true;
+    doc.querySelector('.hero-inner')?.classList.add('no-player');
+  }
+  if (home) arrangeIntro(home, page);
+  if (!page.sections) return;
+  // Old releases left the introduction outside the customizable section order.
+  const sections = page.sections.some((item) => item.id === 'intro')
+    ? page.sections
+    : [{ id: 'intro' }, ...page.sections];
+  let last;
+  for (const { id, title, body, hidden: hide } of sections) {
     if (!home) continue;
     let section = doc.getElementById(id);
-    if (id.startsWith('text-')) {
-      if (hide) continue;
-      section = doc.createElement('section');
-      section.id = id;
-      section.className = 'section studio-text-section';
-      const wrap = doc.createElement('div');
-      wrap.className = 'wrap';
-      const heading = doc.createElement('h2');
-      heading.id = id + '-title';
-      heading.textContent = title;
-      const text = doc.createElement('p');
-      text.textContent = body;
-      for (const node of [heading, text]) node.dir = 'auto';
-      wrap.append(heading, text);
-      section.append(wrap);
-      section.setAttribute('aria-labelledby', heading.id);
+    if (id.startsWith('text-') && !hide) {
+      if (!section) {
+        section = doc.createElement('section');
+        section.id = id;
+        section.className = 'section studio-text-section';
+        const wrap = doc.createElement('div');
+        wrap.className = 'wrap';
+        const heading = doc.createElement('h2');
+        heading.id = id + '-title';
+        const text = doc.createElement('p');
+        for (const node of [heading, text]) node.dir = 'auto';
+        wrap.append(heading, text);
+        section.append(wrap);
+        section.setAttribute('aria-labelledby', heading.id);
+      }
+      write(section.querySelector('h2'), title);
+      write(section.querySelector('p'), body);
     }
     if (!section) continue;
-    if (hide) {
-      section.hidden = true;
-      continue;
+    if (title && !id.startsWith('text-')) {
+      const h = section.querySelector('h2');
+      if (h) h.replaceChildren(...h.querySelectorAll(':scope > svg'), title);
     }
-    if (last.nextElementSibling !== section) last.after(section);
+    if (hide) section.hidden = true;
+    const main = home.parentElement;
+    const next = last ? last.nextElementSibling : main.firstElementChild;
+    if (next !== section) main.insertBefore(section, next);
     last = section;
   }
   for (const nav of all(doc, 'header nav, #navigation nav')) {
@@ -562,19 +655,14 @@ function arrangeSections(doc, page) {
       prev = link;
     }
   }
-  if (hidden.has('portfolio')) {
-    const feature = doc.querySelector('.hero-project');
-    if (feature) feature.hidden = true;
-    doc.querySelector('.hero-inner')?.classList.add('no-player');
-  }
   if (hidden.has('contact')) {
     doc.querySelector('#reach')?.remove();
     for (const link of all(doc, 'a[data-dialog="reach"]')) link.hidden = true;
   }
-  if (home) {
+  if (home && !sections.some((item) => item.id === 'demo')) {
     const audio = doc.querySelector('main > .sample-demo');
     const slot = audioSlots(doc).find(
-      (node) => (node.id || 'home') === (page.webAudio?.after || 'portfolio'),
+      (node) => audioSlot(node) === (page.webAudio?.after || 'portfolio'),
     );
     if (audio && slot && slot.nextElementSibling !== audio) slot.after(audio);
   }
@@ -593,14 +681,20 @@ export function applyPage(
   const q = (s) => doc.querySelector(s);
   const lang = page.lang;
   const audio = q('main > .sample-demo');
+  if (audio) audio.id = 'demo';
   if (audio && page.webAudio) {
     if (page.webAudio.hidden) {
       audio.remove();
       q('body > #source')?.remove();
     } else {
       applyAudio(audio, page.webAudio);
-      const slot = audioSlots(doc).find((node) => (node.id || 'home') === page.webAudio.after);
-      if (slot && slot.nextElementSibling !== audio) slot.after(audio);
+      const slot = audioSlots(doc).find((node) => audioSlot(node) === page.webAudio.after);
+      if (
+        !page.sections?.some((item) => item.id === 'demo') &&
+        slot &&
+        slot.nextElementSibling !== audio
+      )
+        slot.after(audio);
     }
   }
   const root = '/' + lang + '/';
