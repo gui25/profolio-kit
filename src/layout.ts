@@ -327,7 +327,16 @@ function dialogs(context: PageContext) {
   }
   return (
     `<noscript><details class="wrap"><summary>${esc(t.languageMenu)}</summary><div class="language-list">${items}</div></details></noscript>` +
-    dialog('languages', t.languageMenu, `<div class="language-list">${items}</div>`) +
+    dialog(
+      'languages',
+      t.languageMenu,
+      `
+     <div class="language-search" hidden>
+      <input type="search" dir="auto" aria-label="${esc(t.listSearch)} · ${esc(t.languageMenu)}" placeholder="${esc(t.listSearch)}" autocomplete="off" spellcheck="false">
+      <output aria-live="polite" data-empty="${esc(t.listEmpty)}"></output>
+     </div>
+     <div class="language-list">${items}</div>`,
+    ) +
     dialog(
       'navigation',
       t.menu,

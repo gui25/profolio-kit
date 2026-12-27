@@ -1,5 +1,6 @@
 import {
   parse,
+  splitListItem,
   blockKinds,
   blockUrl,
   portfolioNode,
@@ -139,6 +140,8 @@ function caret(field, end = false) {
     selection.removeAllRanges();
     selection.addRange(range);
   }
+  if (field.localName === 'textarea')
+    field.setSelectionRange(end ? field.value.length : 0, end ? field.value.length : 0);
   field.scrollIntoView({ block: 'nearest' });
 }
 
@@ -462,6 +465,28 @@ function editPage(
     ['table', '▦', t('Table', 'Tabela'), 'table'],
     ['rule', '―', t('Divider', 'Divisor'), 'linha line'],
   ];
+  const groups = [
+    [
+      t('Writing', 'Escrita'),
+      ['text', 'h2', 'h3', 'bullet', 'ordered', 'task', 'quote', 'Callout', 'rule'],
+    ],
+    [
+      t('Media and links', 'Mídia e links'),
+      ['image', 'gallery', 'compare', 'video', 'demo', 'figma', 'github'],
+    ],
+    [t('Structure', 'Estrutura'), ['toc', 'columns', 'table', 'timeline', 'metrics', 'accordion']],
+    [
+      t('Code and interactions', 'Código e interações'),
+      ['code', 'LivePreview', 'WebAudio', 'MotionLab', 'ButtonLab', 'GridLab'],
+    ],
+  ];
+  const catalog = new Map(choices.map((choice) => [choice[0], choice]));
+  const announcement = el(doc.body, 'div', 'doc-announcement');
+  announcement.setAttribute('role', 'status');
+  function announce(block) {
+    announcement.textContent =
+      t('Block ', 'Bloco ') + (blocks.indexOf(block) + 1) + t(' of ', ' de ') + blocks.length;
+  }
   let previous = {
     body: entry.body || '',
     mdx: !!entry.mdx,
@@ -560,6 +585,10 @@ function editPage(
       owner.removeAttribute('aria-controls');
       owner.removeAttribute('aria-expanded');
       owner.removeAttribute('aria-activedescendant');
+      if (trigger) {
+        owner.setAttribute('role', 'textbox');
+        owner.removeAttribute('aria-autocomplete');
+      }
     }
     menuAnchor = null;
     pop.hidden = true;
@@ -575,14 +604,15 @@ function editPage(
     pop.style.maxHeight = Math.max(110, Math.min(370, down ? below : above)) + 'px';
     pop.style.left =
       Math.max(6, Math.min(rect.left - box.left, box.width - pop.offsetWidth - 8)) + 'px';
+    const y = down ? rect.bottom + 5 : rect.top - pop.offsetHeight - 5;
     pop.style.top =
-      Math.max(4, down ? rect.bottom - box.top + 5 : rect.top - box.top - pop.offsetHeight - 5) +
-      'px';
+      Math.max(4, Math.min(y, top.getBoundingClientRect().top - pop.offsetHeight - 6)) + 'px';
   }
   function duplicate(block) {
     const copy = structuredClone(block);
     blocks.splice(blocks.indexOf(block) + 1, 0, copy);
     redraw(copy);
+    announce(copy);
   }
   function selectOption(index) {
     const available = [...pop.querySelectorAll('button:not(:disabled)')];
@@ -591,10 +621,13 @@ function editPage(
     available.forEach((button, i) => {
       button.id = 'block-option-' + i;
       button.classList.toggle('chosen', i === selected);
+      if (button.getAttribute('role') === 'option')
+        button.setAttribute('aria-selected', String(i === selected));
     });
     const current = available[selected];
     const field = menuAnchor.slash || pop.querySelector('input');
     if (field) field.setAttribute('aria-activedescendant', current.id);
+    else current.focus({ preventScroll: true });
     const bounds = current.getBoundingClientRect();
     const frame = pop.getBoundingClientRect();
     const floor =
@@ -625,9 +658,15 @@ function editPage(
     );
     selected = 0;
     const index = blocks.indexOf(block);
-    const option = (label, symbol, fn) => {
+    const results = el(pop, 'div', 'block-options');
+    if (!actions) {
+      results.id = 'block-options';
+      results.setAttribute('role', 'listbox');
+      results.setAttribute('aria-label', t('Blocks', 'Blocos'));
+    }
+    const option = (label, symbol, fn, parent = results) => {
       const b = btn(
-        pop,
+        parent,
         label,
         () => {
           closeMenu();
@@ -636,6 +675,10 @@ function editPage(
         '',
         '',
       );
+      if (!actions) {
+        b.setAttribute('role', 'option');
+        b.tabIndex = -1;
+      }
       el(b, 'span', '', symbol).setAttribute('aria-hidden', 'true');
       el(b, 'b', '', label);
       b.onmousedown = (e) => e.preventDefault();
@@ -683,6 +726,7 @@ function editPage(
       let search;
       if (!slash) {
         const bar = el(pop, 'div', 'block-search');
+        pop.prepend(bar);
         search = el(bar, 'input');
         search.type = 'search';
         search.placeholder = t('Find a block', 'Buscar bloco');
@@ -692,10 +736,19 @@ function editPage(
         search.oninput = filter;
         if (win.matchMedia('(pointer:fine)').matches) search.focus({ preventScroll: true });
       }
+      const input = slash || search;
+      input.setAttribute('role', 'combobox');
+      input.setAttribute('aria-autocomplete', 'list');
+      input.setAttribute('aria-expanded', 'true');
+      input.setAttribute('aria-controls', results.id);
       function filter() {
-        for (const choice of pop.querySelectorAll('button,.no-results')) choice.remove();
+        results.replaceChildren();
+        pop.querySelector('.no-results')?.remove();
         const literal = slash?.textContent || '';
-        const query = fold((search ? search.value : literal.slice(1)).trim());
+        const query = fold((search ? search.value : literal.slice(1)).trim())
+          .replace(/^\/+/, '')
+          .replace(/\s+/g, ' ');
+        const words = query.split(' ');
         const rank = ([key, , label, terms]) =>
           query && (fold(key) === query || fold(label) === query)
             ? -1
@@ -706,9 +759,8 @@ function editPage(
                     .some((word) => word.startsWith(query))
                 ? 1
                 : 2;
-        for (const [key, icon, label, terms] of [...choices].sort((a, b) => rank(a) - rank(b))) {
-          if (!fold(label + ' ' + key + ' ' + terms).includes(query)) continue;
-          const button = option(label, icon, () => insert(block, key));
+        function renderChoice(parent, [key, icon, label]) {
+          const button = option(label, icon, () => insert(block, key), parent);
           if (
             key.endsWith('Lab') ||
             Object.hasOwn(blockKinds, key) ||
@@ -716,6 +768,21 @@ function editPage(
             key === 'WebAudio'
           )
             button.firstChild.className = 'doc-interactive';
+        }
+        if (query) {
+          for (const item of [...choices].sort((a, b) => rank(a) - rank(b))) {
+            const [key, , label, terms] = item;
+            const aliases = fold(label + ' ' + key + ' ' + terms);
+            if (words.every((word) => aliases.includes(word))) renderChoice(results, item);
+          }
+        } else {
+          for (const [name, keys] of groups) {
+            const section = el(results, 'div', 'block-group');
+            section.setAttribute('role', 'group');
+            section.setAttribute('aria-label', name);
+            el(section, 'div', 'block-caption', name).setAttribute('aria-hidden', 'true');
+            for (const key of keys) renderChoice(section, catalog.get(key));
+          }
         }
         if (!pop.querySelector('button') && search) {
           search.removeAttribute('aria-activedescendant');
@@ -1174,6 +1241,7 @@ function editPage(
     blocks.splice(blocks.indexOf(block), 1);
     blocks.splice(to, 0, block);
     redraw(block);
+    announce(block);
   }
   const rowFor = (block) => paper.children[blocks.indexOf(block)];
   function focusBlock(block, end = false) {
@@ -1202,7 +1270,20 @@ function editPage(
     if (node.children.some((n) => n.type === 'image')) return;
     field.contentEditable = 'true';
     field.setAttribute('role', 'textbox');
-    field.setAttribute('aria-label', t('Block', 'Bloco'));
+    if (node.type === 'tableCell') {
+      const tr = field.closest('tr');
+      field.setAttribute(
+        'aria-label',
+        t('Row ', 'Linha ') +
+          (tr.rowIndex + 1) +
+          t(', column ', ', coluna ') +
+          (field.cellIndex + 1),
+      );
+    } else
+      field.setAttribute(
+        'aria-label',
+        node.type === 'heading' ? t('Heading', 'Título') : t('Block', 'Bloco'),
+      );
     field.dataset.placeholder =
       node.type === 'heading'
         ? t('Heading', 'Título')
@@ -1287,32 +1368,55 @@ function editPage(
       const i = blocks.indexOf(block);
       let next = { node: { type: 'paragraph', children: tail } };
       if (block.node.type === 'list') {
-        const list = block.node.children;
-        const idx = list.findIndex((item) => item.children.includes(node));
-        if (idx !== -1 && node.children.length) {
-          list.splice(idx + 1, 0, {
-            type: 'listItem',
-            checked: typeof list[idx].checked === 'boolean' ? false : null,
-            spread: false,
-            children: [next.node],
-          });
+        const result = splitListItem(blocks, i, node, next.node);
+        if (result) {
+          if (result.block !== block) return redraw(result.block);
           draw();
           emit();
           active = block;
-          caret(rowFor(block).querySelectorAll('li > [contenteditable]')[idx + 1]);
+          caret(
+            rowFor(block)
+              .querySelector('.doc-content > :is(ul,ol)')
+              .children[result.itemIndex].querySelector('[contenteditable]'),
+          );
           return;
         }
-        if (idx !== -1 && !node.children.length) list.splice(idx, 1);
       }
       blocks.splice(i + 1, 0, next);
-      if (block.node.type === 'list' && !block.node.children.length) blocks.splice(i, 1);
       redraw(next);
     }
-    field.onbeforeinput = (e) => {
-      if (e.inputType === 'insertParagraph' && !e.isComposing && node.type !== 'tableCell') {
-        e.preventDefault();
-        split();
+    function navigateCell(event, key) {
+      const table = field.closest('table'),
+        r = field.closest('tr').rowIndex,
+        c = field.cellIndex;
+      if (key === 'Tab') {
+        const cells = [...table.querySelectorAll('[contenteditable]')];
+        const target = cells[cells.indexOf(field) + (event.shiftKey ? -1 : 1)];
+        // At either end, let Tab move out of the table.
+        if (target) {
+          event.preventDefault();
+          caret(target, true);
+        }
+        return;
       }
+      event.preventDefault();
+      const targetRow = table.rows[r + (event.shiftKey ? -1 : 1)];
+      if (targetRow) {
+        caret(targetRow.cells[c] || targetRow.cells[targetRow.cells.length - 1], true);
+      } else if (!event.shiftKey) {
+        block.node.children.push(row(block.node.align.length));
+        delete block.raw;
+        draw();
+        emit();
+        const cells = rowFor(block).querySelector('table').rows[r + 1].cells;
+        caret(cells[c] || cells[cells.length - 1]);
+      }
+    }
+    field.onbeforeinput = (e) => {
+      if (e.inputType !== 'insertParagraph' || e.isComposing) return;
+      if (node.type === 'tableCell') return navigateCell(e, 'Enter');
+      e.preventDefault();
+      split();
     };
     field.onkeydown = (e) => {
       if (e.isComposing) return;
@@ -1331,9 +1435,46 @@ function editPage(
         move(block, blocks.indexOf(block) + (e.key === 'ArrowUp' ? -1 : 1));
         return;
       }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') return;
+      if (node.type === 'tableCell' && ['Tab', 'Enter'].includes(e.key))
+        return navigateCell(e, e.key);
+      if (
+        !menuAnchor &&
+        !e.shiftKey &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        ['ArrowUp', 'ArrowDown'].includes(e.key)
+      ) {
+        const selection = doc.getSelection();
+        if (
+          selection?.isCollapsed &&
+          selection.rangeCount &&
+          field.contains(selection.anchorNode)
+        ) {
+          const direction = e.key === 'ArrowUp' ? -1 : 1;
+          const range = selection.getRangeAt(0).cloneRange();
+          if (direction < 0) range.setStart(field, 0);
+          else range.setEnd(field, field.childNodes.length);
+          if (!range.toString() && !range.cloneContents().querySelector('br,img')) {
+            const fields = [
+              ...paper.querySelectorAll('.doc-content [contenteditable],.doc-code textarea'),
+            ];
+            const dest = fields[fields.indexOf(field) + direction];
+            if (
+              dest &&
+              [rowFor(block), rowFor(blocks[blocks.indexOf(block) + direction])].includes(
+                dest.closest('.doc-block'),
+              )
+            ) {
+              e.preventDefault();
+              caret(dest, direction < 0);
+            }
+          }
+        }
+      }
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
-        if (node.type !== 'tableCell') split();
+        split();
         return;
       }
       if (e.key === 'Backspace' && !field.textContent && node === block.node && blocks.length > 1) {
@@ -1348,12 +1489,7 @@ function editPage(
       // Rewrap the iframe File in this realm before validating it.
       const value = await readImage(new Blob([file], { type: file.type }));
       if (!modal.open || !blocks.includes(block)) return;
-      if (after) {
-        const b = { node: make('image') };
-        blocks.splice(blocks.indexOf(block) + 1, 0, b);
-        block = b;
-      }
-      const image = block.node.children[0];
+      const image = after ? null : block.node.children[0];
       const updated = { ...media, [url]: value };
       if (
         image?.url &&
@@ -1361,6 +1497,11 @@ function editPage(
       )
         delete updated[image.url];
       if (!canAttach(updated)) throw Error(t('Use a smaller image.', 'Use uma imagem menor.'));
+      if (after) {
+        const b = { node: make('image') };
+        blocks.splice(blocks.indexOf(block) + 1, 0, b);
+        block = b;
+      }
       media = updated;
       block.node.children[0].url = url;
       delete block.raw;
@@ -1387,6 +1528,7 @@ function editPage(
       '',
       '⠿',
     );
+    grip.setAttribute('aria-keyshortcuts', 'Control+/ Meta+/');
     grip.draggable = true;
     grip.ondragstart = (e) => {
       drag = block;
@@ -1653,6 +1795,7 @@ function editPage(
       }
       if (e.key === 'Tab') {
         keepLiteral();
+        if (!slash) trigger.focus({ preventScroll: true });
         return;
       }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -1668,6 +1811,27 @@ function editPage(
       if (e.target.closest('.doc-menu')) return;
     }
     if (doc.querySelector('dialog[open]')) return;
+    if (
+      !preview &&
+      active &&
+      (e.ctrlKey || e.metaKey) &&
+      !e.altKey &&
+      !e.shiftKey &&
+      e.target.closest('.doc-block') === rowFor(active) &&
+      !e.target.closest('.workshop')
+    ) {
+      if (e.key === '/') {
+        e.preventDefault();
+        const grip = rowFor(active).querySelector('button[draggable]');
+        if (grip) menuAt(active, grip, null, true);
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        insert(active, 'text');
+        return;
+      }
+    }
     if (e.key === 'Escape' && !doc.querySelector('dialog[open]')) {
       e.preventDefault();
       modal.close();

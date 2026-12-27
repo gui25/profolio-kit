@@ -69,9 +69,6 @@
     font-size: 1rem;
     max-width: 94%;
   }
-  .wide-nav {
-    gap: 1.7rem;
-  }
   .utilities {
     gap: 0.45rem;
   }
@@ -122,15 +119,9 @@
     --width: min(calc(100% - 3rem), 36rem);
     --header: 4.3rem;
   }
-  .wide-nav {
-    display: none;
-  }
   .header-inner {
     display: flex;
     width: calc(100% - 2.5rem);
-  }
-  .mobile-menu {
-    display: inline-grid;
   }
   .logo {
     width: 3.34rem;
@@ -277,6 +268,8 @@
   .modal-heading {
     margin-bottom: 1rem;
   }
+}
+@media (max-width: 795px) and (min-height: 410px) {
   #languages {
     scroll-padding-block-start: 5rem;
   }

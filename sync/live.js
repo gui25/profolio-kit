@@ -1,3 +1,4 @@
+import { updateMetadata } from './metadata.js';
 import { applyPage } from './native.js';
 import { normalize } from './designer/state.js';
 const script = document.querySelector('script[data-live]');
@@ -12,19 +13,7 @@ try {
         document.querySelector('.prose') || /[?&](post|project)=/.test(location.search);
       const rich = detail ? await import('./rich.js') : null;
       applyPage(document, view, data.posts, location.pathname, false, null, rich);
-      if (location.pathname === '/' + lang + '/' && view.seo) {
-        const title = view.seo.title || document.title;
-        const description = view.seo.description || view.bio;
-        document.title = title;
-        for (const node of document.querySelectorAll(
-          'meta[property="og:title"],meta[name="twitter:title"]',
-        ))
-          node.content = title;
-        for (const node of document.querySelectorAll(
-          'meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]',
-        ))
-          node.content = description;
-      }
+      updateMetadata(document, data, location);
     }
   }
 } catch {

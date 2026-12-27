@@ -19,7 +19,10 @@ export function mountLabs(root: ParentNode = document) {
               { transform: 'translateX(0)' },
               {
                 transform:
-                  'translateX(' + Math.max(0, canvas.clientWidth - ball.clientWidth) + 'px)',
+                  'translateX(' +
+                  (getComputedStyle(canvas).direction === 'rtl' ? -1 : 1) *
+                    Math.max(0, canvas.clientWidth - ball.clientWidth) +
+                  'px)',
               },
             ],
             {
