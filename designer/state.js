@@ -228,7 +228,68 @@ export function validateAudio(value, home = false) {
 }
 
 // Built-in section IDs are stable across locales. Custom text is always plain text.
-export const homeSections = ['tech', 'experience', 'portfolio', 'blog', 'about', 'contact'];
+const originalSections = ['tech', 'experience', 'portfolio', 'blog', 'about', 'contact'];
+export const homeSections = [
+  'intro',
+  'tech',
+  'experience',
+  'portfolio',
+  'demo',
+  'blog',
+  'about',
+  'contact',
+];
+const introIDs = ['role', 'name', 'bio', 'actions', 'location', 'feature'];
+function readIntroBlocks(items) {
+  assert(
+    Array.isArray(items) && items.length >= introIDs.length && items.length <= introIDs.length + 8,
+    'Invalid introduction.',
+  );
+  const remaining = new Set(introIDs),
+    custom = new Set();
+  const result = Array.from(items, (item) => {
+    record(item, ['id', 'hidden', 'text']);
+    const { id, hidden } = item;
+    assert(
+      typeof id === 'string' && (hidden === undefined || typeof hidden === 'boolean'),
+      'Invalid introduction block.',
+    );
+    if (!remaining.delete(id)) {
+      assert(
+        /^note-[a-f0-9-]{36}$/.test(id) && !custom.has(id),
+        'Unknown or repeated introduction block.',
+      );
+      custom.add(id);
+    }
+    const block = { id };
+    if (hidden !== undefined) block.hidden = hidden;
+    if (item.text !== undefined) {
+      assert(
+        custom.has(id) || id === 'location' || id === 'actions',
+        'Unexpected introduction text.',
+      );
+      block.text = text(
+        item.text,
+        custom.has(id) ? 1200 : id === 'location' ? 160 : 80,
+        'introduction text',
+      );
+    }
+    return block;
+  });
+  assert(!remaining.size, 'Missing introductory block.');
+  return result;
+}
+// Upgrade on the first layout edit, preserving the positions of legacy drafts.
+export function sectionOrder(page) {
+  const items = page.sections?.slice() ?? originalSections.map((id) => ({ id }));
+  if (!items.some((item) => item.id === 'intro')) items.unshift({ id: 'intro' });
+  if (!items.some((item) => item.id === 'demo')) {
+    const after = page.webAudio?.after || 'portfolio';
+    const index = items.findIndex((item) => item.id === (after === 'home' ? 'intro' : after));
+    items.splice(index + 1, 0, { id: 'demo', hidden: !!page.webAudio?.hidden });
+  }
+  return items;
+}
 function readSections(items) {
   assert(Array.isArray(items) && items.length <= homeSections.length + 12, 'Invalid sections.');
   const seen = new Set();
@@ -240,7 +301,11 @@ function readSections(items) {
     assert(hidden === undefined || typeof hidden === 'boolean', 'Invalid section visibility.');
     const section = { id, ...(hidden === undefined ? {} : { hidden }) };
     if (homeSections.includes(id)) {
-      assert(item.title === undefined && item.body === undefined, 'Invalid section fields.');
+      assert(item.body === undefined, 'Invalid section fields.');
+      if (item.title !== undefined) {
+        assert(['experience', 'portfolio', 'blog', 'about'].includes(id), 'Invalid heading.');
+        section.title = text(item.title, 140, 'heading');
+      }
       return section;
     }
     assert(/^text-[a-f0-9-]{36}$/.test(id), 'Unknown section.');
@@ -251,7 +316,8 @@ function readSections(items) {
     };
   });
   assert(
-    homeSections.every((id) => seen.has(id)),
+    originalSections.every((id) => seen.has(id)) &&
+      result.filter((item) => item.id.startsWith('text-')).length <= 12,
     'Incomplete section order.',
   );
   return result;
@@ -364,6 +430,7 @@ function profile(data, budget) {
     'skillIcons',
     'webAudio',
     'sections',
+    'introBlocks',
     'labels',
     'jobs',
     'about',
@@ -478,6 +545,7 @@ function profile(data, budget) {
   }
   return {
     ...sections,
+    ...(data.introBlocks !== undefined ? { introBlocks: readIntroBlocks(data.introBlocks) } : {}),
     ...(data.sections !== undefined ? { sections: readSections(data.sections) } : {}),
     ...(data.webAudio !== undefined ? { webAudio: validateAudio(data.webAudio, true) } : {}),
     ...(data.seo
@@ -639,6 +707,7 @@ export function publicContent(data) {
       view.sections = view.sections.filter(
         ({ id }) => !hidden.has(id) || homeSections.includes(id),
       );
+      for (const section of view.sections) if (section.hidden) delete section.title;
       if (hidden.has('tech')) {
         view.skills = [];
         view.labels.skills = '';
@@ -659,7 +728,20 @@ export function publicContent(data) {
       if (hidden.has('blog') && page.posts)
         page.posts = page.posts.filter((post) => post.lang !== view.lang);
     }
-    if (view.webAudio?.hidden) view.webAudio = { hidden: true };
+    const noIntro = view.sections?.some((s) => s.id === 'intro' && s.hidden);
+    if (view.introBlocks)
+      view.introBlocks = view.introBlocks.filter(
+        (b) => !b.id.startsWith('note-') || (!noIntro && !b.hidden),
+      );
+    for (const id of introIDs) {
+      const block = view.introBlocks?.find((b) => b.id === id);
+      if (!noIntro && !block?.hidden) continue;
+      if (block) delete block.text;
+      if (['name', 'role', 'bio'].includes(id)) view[id] = '';
+      if (id === 'feature') view.image = '';
+    }
+    if (view.webAudio?.hidden || view.sections?.some((s) => s.id === 'demo' && s.hidden))
+      view.webAudio = { hidden: true };
     if (view.hero === 'text') view.image = '';
     if (view.grid === 'compact') for (const project of view.projects) project.image = '';
   }

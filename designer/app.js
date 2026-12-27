@@ -9,6 +9,7 @@ import {
   readImage,
   audioLimits,
   homeSections,
+  sectionOrder,
   validEmail,
   ensureJobAddresses,
   appearanceFonts,
@@ -1516,6 +1517,19 @@ function iconUpload(parent, current, commit) {
 function setAudio(page, patch) {
   change(() => {
     page.webAudio = { ...page.webAudio, ...patch };
+    const items = page.sections;
+    const i = items?.findIndex((s) => s.id === 'demo') ?? -1;
+    if (i >= 0) {
+      if (patch.hidden !== undefined) items[i].hidden = patch.hidden;
+      if (patch.after) {
+        const [demo] = items.splice(i, 1);
+        items.splice(
+          items.findIndex((s) => s.id === (patch.after === 'home' ? 'intro' : patch.after)) + 1,
+          0,
+          demo,
+        );
+      }
+    }
   });
 }
 function editAudioValue(page, key, value, field) {
@@ -1566,13 +1580,18 @@ function audioPanel(page) {
     contact: t('Contact', 'Contato'),
   };
   for (const node of native.audioSlots(doc)) {
-    const key = node.id || 'home';
+    const key = node.matches('.hero') ? 'home' : node.id;
     el('option', select, sections[key]).value = key;
   }
-  select.value = options.after || 'portfolio';
+  const layout = orderFor(page);
+  const previous = layout[layout.findIndex((s) => s.id === 'demo') - 1]?.id;
+  const chosen = previous === 'intro' ? 'home' : previous;
+  if (!Object.hasOwn(sections, chosen))
+    el('option', select, t('Custom position', 'Posição personalizada')).value = '';
+  select.value = Object.hasOwn(sections, chosen) ? chosen : '';
   select.onchange = () => {
     anchor = 'web-audio';
-    setAudio(page, { after: select.value });
+    if (select.value) setAudio(page, { after: select.value });
   };
   const values = { ...native.audioDefaults(sample), ...options };
   audioFields(
@@ -1607,21 +1626,14 @@ function bindAudio(doc) {
   actions.className = 'demo-edit-tools';
   actions.dir = 'ltr';
   section.firstElementChild.prepend(actions);
-  const slots = native.audioSlots(doc);
-  const position = slots.indexOf(section.previousElementSibling);
-  for (const [offset, text, label] of [
-    [-1, '↑', t('Move up', 'Mover para cima')],
-    [1, '↓', t('Move down', 'Mover para baixo')],
-  ]) {
-    const slot = slots[position + offset];
-    const button = act(actions, text, () => {
-      anchor = 'web-audio';
-      setAudio(page, { after: slot.id || 'home' });
-    });
-    button.setAttribute('aria-label', label);
-    button.title = label;
-    button.disabled = !slot;
-  }
+  const layout = orderFor(page);
+  const position = layout.findIndex((s) => s.id === 'demo');
+  const grip = el('span', actions);
+  grip.title = t('Drag to reorder', 'Arraste para reordenar');
+  grip.innerHTML = lineIcon(sectionPaths.move);
+  dragSection(grip, page, position, () =>
+    Array.from(doc.querySelectorAll('main > [data-layout-index]:not([hidden])')),
+  );
   act(
     actions,
     t('Edit', 'Editar'),
@@ -1666,6 +1678,8 @@ function bindAudio(doc) {
 }
 // Section tools share a single state model with the published reader.
 const sectionNames = {
+  intro: t('Introduction', 'Apresentação'),
+  demo: t('Web Audio demo', 'Demonstração Web Audio'),
   tech: t('Skills', 'Habilidades'),
   experience: t('Experience', 'Experiência'),
   portfolio: t('Projects', 'Projetos'),
@@ -1673,9 +1687,9 @@ const sectionNames = {
   about: t('About me', 'Sobre mim'),
   contact: t('Contact', 'Contato'),
 };
-const orderFor = (page) => page.sections ?? homeSections.map((id) => ({ id }));
+const orderFor = sectionOrder;
 const sectionTitle = (item) =>
-  sectionNames[item.id] || item.title || t('Text section', 'Seção de texto');
+  item.title || sectionNames[item.id] || t('Text section', 'Seção de texto');
 const sectionPaths = {
   move: 'M8 5h1m6 0h1M8 12h1m6 0h1M8 19h1m6 0h1',
   up: 'M12 20V4M5 11l7-7 7 7',
@@ -1691,8 +1705,11 @@ function modifyLayout(page, action, selected) {
   if (selected) anchor = selected;
   profileSection = 'sections';
   change(() => {
-    page.sections ??= orderFor(page);
+    page.sections = orderFor(page);
     action(page.sections);
+    const demo = page.sections.find((s) => s.id === 'demo');
+    if (!!demo?.hidden !== !!page.webAudio?.hidden)
+      page.webAudio = { ...page.webAudio, hidden: !!demo.hidden };
   });
 }
 function moveSection(page, index, to) {
@@ -1725,34 +1742,70 @@ function toggleSection(page, index) {
   modifyLayout(page, (items) => (items[index].hidden = !item.hidden), item.hidden ? item.id : null);
   panel
     .querySelectorAll('.section-row')
-    [index]?.querySelector('.section-eye')
+    [index]?.querySelector('.section-more summary')
     ?.focus({ preventScroll: true });
 }
 // Pointer capture lets a single handle work with a mouse, touch or a pen.
 // The data changes only on release; cancellation leaves the order untouched.
-function dragSection(handle, page, index, rows) {
+function dragSection(handle, page, index, rows, move = moveSection) {
   handle.classList.add('move-grip');
   handle.onpointerdown = (event) => {
     if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
     const origin = event.clientY;
     const nodes = rows();
-    let candidate = null;
+    let candidate = null,
+      tick,
+      point;
+    const view = handle.ownerDocument.defaultView;
+    const scroller = handle.closest('#panel') || handle.ownerDocument.scrollingElement;
+    function hit() {
+      candidate?.removeAttribute('data-drop');
+      const y = point.clientY,
+        x = point.clientX;
+      let distance = Infinity;
+      candidate = null;
+      for (const node of nodes) {
+        const box = node.getBoundingClientRect();
+        if (!box.height) continue;
+        const delta =
+          Math.max(0, box.top - y, y - box.bottom) + Math.max(0, box.left - x, x - box.right);
+        if (delta < distance) {
+          candidate = node;
+          distance = delta;
+        }
+      }
+      const target = Number(candidate?.dataset.introIndex ?? candidate?.dataset.layoutIndex);
+      if (candidate && target !== index)
+        candidate.dataset.drop = target < index ? 'before' : 'after';
+    }
+    function edge() {
+      if (!point || !handle.isConnected) return;
+      const bounds =
+        scroller === handle.ownerDocument.scrollingElement
+          ? { top: 0, bottom: view.innerHeight }
+          : scroller.getBoundingClientRect();
+      const dy =
+        point.clientY < bounds.top + 56 ? -12 : point.clientY > bounds.bottom - 56 ? 12 : 0;
+      if (dy) {
+        scroller.scrollTop += dy;
+        hit();
+      }
+      tick = requestAnimationFrame(edge);
+    }
     handle.setPointerCapture(event.pointerId);
     handle.onpointermove = (next) => {
       if (Math.abs(next.clientY - origin) < 6 && !candidate) return;
-      candidate?.removeAttribute('data-drop');
-      candidate = nodes.find((node) => {
-        const box = node.getBoundingClientRect();
-        return box.top <= next.clientY && box.bottom >= next.clientY;
-      });
-      const target = Number(candidate?.dataset.layoutIndex);
-      if (candidate && target !== index)
-        candidate.dataset.drop = target < index ? 'before' : 'after';
+      point = next;
+      hit();
+      if (!tick) tick = requestAnimationFrame(edge);
     };
     handle.onpointerup =
       handle.onpointercancel =
       handle.onlostpointercapture =
         (end) => {
+          cancelAnimationFrame(tick);
+          point = null;
           handle.onpointermove =
             handle.onpointerup =
             handle.onpointercancel =
@@ -1760,9 +1813,149 @@ function dragSection(handle, page, index, rows) {
               null;
           candidate?.removeAttribute('data-drop');
           if (end.type === 'pointerup' && candidate)
-            moveSection(page, index, Number(candidate.dataset.layoutIndex));
+            move(
+              page,
+              index,
+              Number(candidate.dataset.introIndex ?? candidate.dataset.layoutIndex),
+            );
         };
   };
+}
+const introNames = {
+  role: t('Role', 'Cargo'),
+  name: t('Name', 'Nome'),
+  bio: t('Short bio', 'Descrição curta'),
+  actions: t('Buttons', 'Botões'),
+  location: t('Location', 'Localização'),
+  feature: t('Featured image', 'Imagem de destaque'),
+};
+const introOrder = (page) => page.introBlocks ?? Object.keys(introNames).map((id) => ({ id }));
+function changeIntro(page, index, apply) {
+  if (page !== currentPage()) return;
+  const item = introOrder(page)[index];
+  if (!item) return;
+  const inPanel = panel.contains(document.activeElement);
+  profileSection = 'intro-blocks';
+  anchor = 'intro';
+  change(() => {
+    page.introBlocks ??= introOrder(page);
+    apply(page.introBlocks);
+  });
+  if (inPanel) panel.querySelector('[data-intro-id="' + item.id + '"] .intro-label')?.focus();
+}
+function moveIntro(page, index, to) {
+  if (to === index || !introOrder(page)[to]) return;
+  changeIntro(page, index, (items) => items.splice(to, 0, items.splice(index, 1)[0]));
+}
+function toggleIntro(page, index) {
+  changeIntro(page, index, (items) => (items[index].hidden = !items[index].hidden));
+}
+function introPanel(page) {
+  const box = panelGroup(
+    t('Introduction blocks', 'Blocos da apresentação'),
+    'intro-blocks',
+    sectionPaths.copy,
+  );
+  const sectionIndex = orderFor(page).findIndex((item) => item.id === 'intro');
+  if (orderFor(page)[sectionIndex]?.hidden) {
+    act(
+      box,
+      t('Restore introduction', 'Restaurar apresentação'),
+      () => toggleSection(page, sectionIndex),
+      'outline',
+    );
+    return;
+  }
+  el(
+    'p',
+    box,
+    t(
+      'Drag to reorder. Select a block to edit it.',
+      'Arraste para reordenar. Selecione um bloco para editá-lo.',
+    ),
+  );
+  const list = el('div', box);
+  const blocks = introOrder(page);
+  blocks.forEach(({ id, hidden, text }, index) => {
+    const row = el('div', list);
+    const name = introNames[id] || t('Text', 'Texto');
+    row.className = 'intro-row';
+    row.dataset.introId = id;
+    row.dataset.layoutIndex = index;
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', name);
+    const grip = el('span', row);
+    grip.title = t('Drag to reorder', 'Arraste para reordenar');
+    grip.innerHTML = lineIcon(sectionPaths.move);
+    dragSection(grip, page, index, () => Array.from(list.children), moveIntro);
+    const edit = () => {
+      if (hidden) return toggleIntro(page, index);
+      if (id.startsWith('note-')) {
+        if (editorDrawer.open) editorDrawer.close();
+        frame.contentDocument.querySelector('[data-intro-block="' + id + '"]')?.focus();
+        return;
+      }
+      if (id === 'location' || id === 'actions') {
+        settings.hidden = false;
+        more.setAttribute('aria-expanded', 'true');
+        settings.querySelector('input').focus();
+        return;
+      }
+      const group = panel.querySelector(
+        id === 'feature' ? '[data-part="cover"]' : '[data-part="profile"]',
+      );
+      group.open = true;
+      group.querySelector(id === 'feature' ? '.media-upload button' : '#input-' + id)?.focus();
+    };
+    const label = act(row, name, edit, 'intro-label');
+    label.title = (hidden ? t('Restore ', 'Restaurar ') : t('Edit ', 'Editar ')) + name;
+    label.setAttribute('aria-label', label.title);
+    if (hidden) {
+      row.classList.add('is-hidden');
+      act(row, t('+ Restore', '+ Restaurar'), edit);
+      return;
+    }
+    const more = act(row, t('Actions', 'Ações'), () => {
+      settings.hidden = !settings.hidden;
+      more.setAttribute('aria-expanded', String(!settings.hidden));
+    });
+    more.setAttribute('aria-label', t('Actions for ', 'Ações de ') + name);
+    more.setAttribute('aria-expanded', 'false');
+    const settings = el('div', row);
+    settings.className = 'intro-settings';
+    settings.hidden = true;
+    if (id === 'location' || id === 'actions') {
+      const location = id === 'location';
+      const wrap = el(
+        'label',
+        settings,
+        location ? name : t('Primary button label', 'Texto do botão principal'),
+      );
+      const field = el('input', wrap);
+      field.maxLength = location ? 160 : 80;
+      field.placeholder = t('Automatic', 'Automático');
+      field.value = text ?? '';
+      field.oninput = () => {
+        if (currentPage() !== page) return;
+        remember(field);
+        page.introBlocks ??= introOrder(page);
+        const block = page.introBlocks[index];
+        if (field.value.trim()) block.text = field.value;
+        else delete block.text;
+        update(false, false);
+        clearTimeout(timer);
+        timer = setTimeout(() => paint(), 130);
+      };
+      field.onblur = () => {
+        group = null;
+      };
+    }
+    act(settings, t('Move up', 'Subir'), () => moveIntro(page, index, index - 1)).disabled =
+      index === 0;
+    act(settings, t('Move down', 'Descer'), () => moveIntro(page, index, index + 1)).disabled =
+      index === blocks.length - 1;
+    act(settings, t('Remove', 'Remover'), () => toggleIntro(page, index), 'remove-page');
+  });
 }
 function sectionPanel(page) {
   const box = panelGroup(
@@ -1836,7 +2029,7 @@ function sectionPanel(page) {
   add.disabled = items.length >= homeSections.length + 12;
   el('p', box, t('Hidden sections stay in your draft.', 'Seções ocultas ficam no rascunho.'));
 }
-let focusSection;
+let focusSection, focusJob, focusNote;
 function editInline(doc, page) {
   const items = orderFor(page);
   const toolbar = el('div', doc.body);
@@ -1846,19 +2039,86 @@ function editInline(doc, page) {
   toolbar.setAttribute('aria-label', t('Section controls', 'Controles da seção'));
   toolbar.hidden = true;
   const sections = [];
-  function show(index) {
-    if (toolbar.dataset.index === String(index) && !toolbar.hidden) return;
+  let activeBlock, previousFocus;
+  function addItem(id) {
+    toolbar.hidden = true;
+    const section = items.find((item) => item.id === id);
+    if (section?.hidden) toggleSection(page, items.indexOf(section));
+    if (id === 'experience') {
+      if (page.jobs.length >= 36) return;
+      anchor = 'experience';
+      focusJob = true;
+      change(() => {
+        ensureJobAddresses(page.jobs);
+        page.jobs.forEach((job, i) => {
+          if (job.source === undefined) job.source = i;
+        });
+        page.jobs.unshift({
+          id: crypto.randomUUID(),
+          source: null,
+          title: '',
+          company: '',
+          description: '',
+        });
+      });
+      return;
+    }
+    if (id === 'tech') return skillPanel({ pick: true });
+    if (id === 'blog') return createArticle();
+    if (id === 'portfolio') return createProject();
+  }
+  function insertAt(button, index, block) {
+    previousFocus = button;
+    toolbar.hidden = true;
+    show(index, block);
+    toolbar.querySelector('.context-add').click();
+    const box = button.getBoundingClientRect();
+    const menu = toolbar.querySelector('.studio-options');
+    const width = doc.documentElement.clientWidth;
+    const height = doc.documentElement.clientHeight;
+    if (width > 620 && menu) {
+      const x = Math.max(12, Math.min(width - menu.offsetWidth - 12, box.right + 8));
+      const y = Math.max(8, Math.min(height - menu.offsetHeight - 78, box.top - 20));
+      const parent = toolbar.getBoundingClientRect();
+      menu.style.cssText =
+        'bottom:auto;transform:none;top:' +
+        (y - parent.top) +
+        'px;left:' +
+        (x - parent.left) +
+        'px';
+    }
+  }
+
+  function show(index, blockID) {
+    if (toolbar.dataset.index === String(index) && !toolbar.hidden && blockID === activeBlock)
+      return;
+    activeBlock = blockID;
+    const blocks = introOrder(page);
+    const blockIndex = blocks.findIndex((b) => b.id === blockID);
+    const block = blocks[blockIndex];
     const item = items[index];
     toolbar.dataset.index = index;
     toolbar.replaceChildren();
     toolbar.hidden = false;
     if (item) {
       const grip = el('span', toolbar);
-      grip.title = t('Drag to reorder', 'Arraste para reordenar');
+      grip.title = block ? t('Drag block', 'Arrastar bloco') : t('Drag section', 'Arrastar seção');
       grip.innerHTML = lineIcon(sectionPaths.move);
-      dragSection(grip, page, index, () => sections);
+      if (block) {
+        dragSection(
+          grip,
+          page,
+          blockIndex,
+          () => Array.from(doc.querySelectorAll('[data-intro-block]:not([hidden])')),
+          moveIntro,
+        );
+      } else dragSection(grip, page, index, () => sections);
     }
-    const title = item ? sectionTitle(item) : t('Introduction', 'Apresentação');
+    const title = block
+      ? introNames[block.id] || t('Text', 'Texto')
+      : item
+        ? sectionTitle(item)
+        : t('Page', 'Página');
     el('strong', toolbar, title).className = 'context-name';
     function openPanel(id, part = '', selector) {
       toolbar.hidden = true;
@@ -1871,6 +2131,8 @@ function editInline(doc, page) {
         panel.scrollTop = 0;
       }
       if (selector) panel.querySelector(selector)?.click();
+      else if (part)
+        panel.querySelector('[data-part="' + part + '"]')?.scrollIntoView({ block: 'nearest' });
     }
     function toggle(button, insert) {
       const expanded = button.getAttribute('aria-expanded') === 'true';
@@ -1884,19 +2146,123 @@ function editInline(doc, page) {
       menu.className = 'studio-options';
       el('small', menu, insert ? t('Insert', 'Inserir') : title);
       if (insert) {
+        const search = el('input', menu);
+        search.type = 'search';
+        search.placeholder = t('Find a block…', 'Buscar bloco…');
+        search.setAttribute('aria-label', search.placeholder);
+        search.autocomplete = 'off';
+        if (item?.id === 'intro' && block) {
+          act(menu, t('Introduction text', 'Texto na apresentação'), () => {
+            focusNote = 'note-' + crypto.randomUUID();
+            anchor = 'intro';
+            change(() => {
+              page.introBlocks = blocks;
+              blocks.splice(block ? blockIndex + 1 : blocks.length, 0, { id: focusNote, text: '' });
+            });
+          }).disabled = blocks.length >= 14;
+        }
         act(menu, t('Text section below', 'Seção de texto abaixo'), () =>
           insertSection(page, index),
         ).disabled = items.length >= homeSections.length + 12;
-        act(menu, t('New experience', 'Nova experiência'), () => openPanel(0, 'work', '.add-job'));
-        act(menu, t('New project', 'Novo projeto'), () => openPanel(2, '', 'button.main'));
-        act(menu, t('New article', 'Novo artigo'), () => openPanel(3, '', 'button.main'));
+        act(menu, t('New experience', 'Nova experiência'), () => addItem('experience')).disabled =
+          page.jobs.length >= 36;
+        act(menu, t('New project', 'Novo projeto'), () => addItem('portfolio')).disabled =
+          page.projects.length >= 12;
+        act(menu, t('New article', 'Novo artigo'), () => addItem('blog')).disabled =
+          (data.posts?.length || 0) >= 100;
+        act(menu, t('New skill', 'Nova habilidade'), () => addItem('tech')).disabled =
+          page.skills.length >= 32;
         act(menu, t('Manage skills', 'Gerenciar habilidades'), () => openPanel(1));
+        const introIndex = items.findIndex((i) => i.id === 'intro');
+        for (const [i, b] of blocks.entries()) {
+          if (!b.hidden) continue;
+          act(menu, '+ ' + (introNames[b.id] || t('Text', 'Texto')), () => {
+            anchor = 'intro';
+            change(() => {
+              page.sections = orderFor(page);
+              page.sections[introIndex].hidden = false;
+              page.introBlocks = blocks;
+              b.hidden = false;
+              if (block && i !== blockIndex) {
+                blocks.splice(i, 1);
+                blocks.splice(blocks.indexOf(block) + 1, 0, b);
+              }
+            });
+          });
+        }
+        for (const section of [...items].sort((a, b) => Number(!!b.hidden) - Number(!!a.hidden))) {
+          if (!section.hidden && (section === item || section.id.startsWith('text-'))) continue;
+          const label = section.hidden ? '+ ' : t('Move here · ', 'Mover para cá · ');
+          act(menu, label + sectionTitle(section), () => {
+            modifyLayout(
+              page,
+              (list) => {
+                const from = list.findIndex((s) => s.id === section.id);
+                const [restored] = list.splice(from, 1);
+                restored.hidden = false;
+                const destination = item ? list.findIndex((s) => s.id === item.id) : -1;
+                list.splice(destination + 1, 0, restored);
+              },
+              section.id,
+            );
+          });
+        }
+        act(menu, t('Introduction blocks', 'Blocos da apresentação'), () =>
+          openPanel(0, 'intro-blocks'),
+        );
+        const none = el('small', menu, t('No matches', 'Nenhum bloco encontrado'));
+        none.hidden = true;
+        const clean = (value) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+        search.oninput = () => {
+          const q = clean(search.value);
+          for (const option of menu.querySelectorAll('button'))
+            option.hidden = !clean(option.textContent).includes(q);
+          none.hidden = !menu.querySelector('button:not([hidden])');
+        };
+        menu.onkeydown = (e) => {
+          if (!['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key) || e.isComposing) return;
+          const options = Array.from(menu.querySelectorAll('button:enabled:not([hidden])'));
+          if (!options.length) return;
+          if (e.key === 'Enter') {
+            if (e.target === search) {
+              e.preventDefault();
+              options[0].click();
+            }
+            return;
+          }
+          e.preventDefault();
+          const current = options.indexOf(e.target);
+          options[
+            e.key === 'ArrowDown'
+              ? (current + 1) % options.length
+              : current <= 0
+                ? options.length - 1
+                : current - 1
+          ].focus();
+        };
+        search.focus({ preventScroll: true });
+        return;
       } else {
+        if (block) {
+          act(menu, t('Edit block', 'Editar bloco'), () =>
+            openPanel(0, 'intro-blocks', '[data-intro-id="' + block.id + '"] .intro-label'),
+          );
+          act(menu, t('Move block up', 'Subir bloco'), () =>
+            moveIntro(page, blockIndex, blockIndex - 1),
+          ).disabled = blockIndex === 0;
+          act(menu, t('Move block down', 'Descer bloco'), () =>
+            moveIntro(page, blockIndex, blockIndex + 1),
+          ).disabled = blockIndex === blocks.length - 1;
+          act(menu, t('Remove block', 'Remover bloco'), () => toggleIntro(page, blockIndex));
+          el('small', menu, sectionTitle(item));
+        }
         const part = item?.id || 'profile';
         act(menu, t('Edit properties', 'Editar propriedades'), () =>
           openPanel(
             { tech: 1, portfolio: 2, blog: 3 }[part] || 0,
-            part === 'experience' ? 'work' : part.startsWith('text-') ? 'sections' : part,
+            part.startsWith('text-')
+              ? 'sections'
+              : { experience: 'work', intro: 'intro-blocks', demo: 'web-audio' }[part] || part,
           ),
         );
         if (item) {
@@ -1906,7 +2272,7 @@ function editInline(doc, page) {
           act(menu, t('Move down', 'Mover para baixo'), () =>
             moveSection(page, index, index + 1),
           ).disabled = !items[index + 1];
-          act(menu, t('Hide section', 'Ocultar seção'), () => toggleSection(page, index));
+          act(menu, t('Remove from page', 'Remover da página'), () => toggleSection(page, index));
           if (item.id.startsWith('text-')) {
             act(menu, t('Duplicate section', 'Duplicar seção'), () =>
               insertSection(page, index, true),
@@ -1970,8 +2336,83 @@ function editInline(doc, page) {
   }
   items.forEach((item, index) => {
     const section = doc.getElementById(item.id);
-    if (!section || section.hidden) return;
+    if (!section || item.hidden) return;
+    const collection = {
+      experience: [t('Experience', 'Experiência'), page.jobs?.length, 36],
+      portfolio: [t('Project', 'Projeto'), page.projects.length, 12],
+      tech: [t('Skill', 'Habilidade'), page.skills.length, 32],
+      blog: [t('Article', 'Artigo'), data.posts?.length || 0, 100],
+    }[item.id];
+    if (collection && !collection[1]) section.hidden = false;
+    if (section.hidden) return;
     sections.push(section);
+    const heading =
+      ['experience', 'portfolio', 'blog', 'about'].includes(item.id) && section.querySelector('h2');
+    if (heading) {
+      const initial = heading.textContent.trim();
+      heading.replaceChildren(...heading.querySelectorAll(':scope > svg'));
+      const title = el('span', heading, initial);
+      title.dir = 'auto';
+      editable(
+        title,
+        'title',
+        item,
+        140,
+        false,
+        (value) => {
+          if (!page.sections?.includes(item)) page.sections = items;
+          const row = panel.querySelectorAll('.section-label')[index];
+          if (row) row.textContent = value || sectionNames[item.id];
+        },
+        t('Section title', 'Título da seção'),
+      );
+      title.addEventListener('blur', () => {
+        if (!title.textContent.trim()) title.textContent = sectionNames[item.id];
+      });
+    }
+    if (collection) {
+      const [label, count, limit] = collection;
+      const add = act(section, '+ ' + label, () => addItem(item.id), 'studio-add-item');
+      add.disabled = count >= limit;
+      add.setAttribute('aria-label', t('Add ', 'Adicionar ') + label);
+      if (heading) heading.after(add);
+    }
+    if (item.id === 'tech') {
+      section.querySelectorAll('.technologies li').forEach((skill, index) => {
+        skill.tabIndex = 0;
+        skill.setAttribute('role', 'button');
+        skill.setAttribute('aria-label', t('Edit ', 'Editar ') + page.skills[index]);
+        const open = () => skillPanel({ pick: true, index });
+        skill.onclick = open;
+        skill.onkeydown = (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            open();
+          }
+        };
+      });
+    }
+    function insertion(after) {
+      const row = el('div', doc.body);
+      row.className = 'studio-insert';
+      if (after) section.after(row);
+      else section.before(row);
+      const label = after
+        ? t('Insert after ', 'Inserir após ')
+        : t('Insert before ', 'Inserir antes de ');
+      const add = act(row, '+', () => insertAt(add, after ? index : -1));
+      add.innerHTML = lineIcon(sectionPaths.add);
+      add.title = label + sectionTitle(item);
+      add.setAttribute('aria-label', add.title);
+      if (after) {
+        const grip = el('span', row);
+        grip.innerHTML = lineIcon(sectionPaths.move);
+        grip.title = t('Drag ', 'Arrastar ') + sectionTitle(item);
+        dragSection(grip, page, index, () => sections);
+      }
+    }
+    if (sections.length === 1) insertion(false);
+    insertion(true);
     section.dataset.layoutIndex = index;
     if (item.id.startsWith('text-')) {
       for (const [sel, key, limit, label] of [
@@ -1993,8 +2434,7 @@ function editInline(doc, page) {
       }
     }
   });
-  const hero = doc.querySelector('.hero');
-  if (hero) hero.dataset.layoutIndex = '-1';
+
   doc.querySelectorAll('#experience .position').forEach((job, i) => {
     const model = page.jobs?.[i];
     if (model && !model.id) ensureJobAddresses(page.jobs);
@@ -2044,42 +2484,125 @@ function editInline(doc, page) {
       });
     }
   });
+  for (const node of doc.querySelectorAll('[data-intro-block]'))
+    node.dataset.introIndex = introOrder(page).findIndex((b) => b.id === node.dataset.introBlock);
+  const hero = doc.querySelector('#intro:not([hidden])');
+  if (hero) {
+    const copy = hero.querySelector('.hero-copy');
+    const btn = act(
+      copy,
+      t('+ Block', '+ Bloco'),
+      () =>
+        insertAt(
+          btn,
+          Number(hero.dataset.layoutIndex),
+          Array.from(copy.querySelectorAll('[data-intro-block]:not([hidden])')).at(-1)?.dataset
+            .introBlock,
+        ),
+      'intro-add',
+    );
+    btn.title = t('Insert in introduction', 'Inserir na apresentação');
+  }
+  for (const block of introOrder(page)) {
+    if (!block.id.startsWith('note-') || block.hidden) continue;
+    const note = doc.querySelector('[data-intro-block="' + block.id + '"]');
+    editable(
+      note,
+      'text',
+      block,
+      1200,
+      true,
+      () => {},
+      t('Write or type /', 'Escreva ou digite /'),
+    );
+    if (note && block.id === focusNote) {
+      focusNote = null;
+      requestAnimationFrame(() => {
+        note.focus();
+        note.scrollIntoView({ block: 'center' });
+      });
+    }
+  }
+  if (focusJob) {
+    focusJob = false;
+    requestAnimationFrame(() => doc.querySelector('#experience .company bdi')?.focus());
+  }
   const select = (e) => {
-    if (toolbar.contains(e.target)) return;
+    if (
+      toolbar.contains(e.target) ||
+      e.target.closest('.studio-insert,.intro-add,.studio-add-item')
+    )
+      return;
     toolbar.querySelector('.studio-options')?.remove();
     toolbar
       .querySelectorAll('[aria-expanded]')
       .forEach((b) => b.setAttribute('aria-expanded', 'false'));
     const section = e.target.closest('[data-layout-index]');
     if (section && !e.target.closest('button,a,summary,.studio-pencil'))
-      show(Number(section.dataset.layoutIndex));
+      show(
+        Number(section.dataset.layoutIndex),
+        e.target.closest('[data-intro-block]')?.dataset.introBlock,
+      );
     else toolbar.hidden = true;
   };
   doc.addEventListener('focusin', select);
   doc.addEventListener('click', select);
-  doc.addEventListener('keydown', (e) => {
+  const slash = (e) => {
     if (
-      e.key === '/' &&
+      (e.key === '/' || (e.data === '/' && e.inputType === 'insertText')) &&
       !e.isComposing &&
-      e.target.isContentEditable &&
-      !e.target.textContent.trim() &&
-      !toolbar.hidden
+      !e.defaultPrevented &&
+      !e.target.closest('input,textarea,select,dialog,.studio-context') &&
+      (!e.target.isContentEditable ||
+        !e.target.textContent.trim() ||
+        e.ctrlKey ||
+        e.metaKey ||
+        doc.getSelection()?.anchorOffset === 0 ||
+        /\s/.test(
+          doc
+            .getSelection()
+            ?.anchorNode?.textContent?.charAt(doc.getSelection().anchorOffset - 1) || '',
+        ))
     ) {
       e.preventDefault();
+      previousFocus = doc.activeElement;
+      if (toolbar.hidden) {
+        const near =
+          e.target.closest('[data-layout-index]') ||
+          sections.find((n) => n.getBoundingClientRect().bottom > 80);
+        show(near ? Number(near.dataset.layoutIndex) : -1);
+      }
       toolbar.querySelector('.context-add')?.click();
       return;
     }
+  };
+  doc.addEventListener('beforeinput', slash);
+  doc.addEventListener('keydown', (e) => {
+    slash(e);
     if (e.key === 'Escape' && !toolbar.hidden) {
       const open = toolbar.querySelector('[aria-expanded=true]');
       if (open) {
         open.click();
-        open.focus();
+        (previousFocus?.isConnected ? previousFocus : open).focus({ preventScroll: true });
+        previousFocus = null;
         return;
       }
       toolbar.hidden = true;
       doc.activeElement?.blur();
     }
   });
+  if (!sections.length) {
+    const add = act(
+      doc.querySelector('main'),
+      t('+ Insert block', '+ Inserir bloco'),
+      () => {
+        show(-1);
+        toolbar.querySelector('.context-add').click();
+      },
+      'button primary',
+    );
+    add.style.margin = '2rem';
+  }
   if (focusSection) {
     const title = doc.getElementById(focusSection)?.querySelector('h2');
     focusSection = null;
@@ -2100,6 +2623,7 @@ function identity() {
   collectionTitle(head, tools[0]);
   act(head, languages[page.lang] + ' ⌄', () => files.click(), 'outline');
   sectionPanel(page);
+  introPanel(page);
   const intro = panelGroup(t('Introduction', 'Apresentação'), 'profile', navIcons[0]);
   for (const k of ['name', 'role', 'bio']) input(intro, page, k);
   upload(
@@ -2510,9 +3034,10 @@ function appearancePanel(page) {
   host.refreshMode = refresh;
   refresh();
 }
-function skillPanel() {
+function skillPanel({ pick = false, index } = {}) {
   const page = currentPage();
   const items = page.skills.map((name, i) => ({ name, symbol: page.skillIcons?.[i] || '' }));
+  if (pick) return pickSkill(index);
   const heading = el('div', panel);
   heading.className = 'collection-head';
   collectionTitle(heading, tools[1], items.length);
@@ -3051,6 +3576,21 @@ function projectPublication(item) {
   };
 }
 
+function createProject() {
+  const items = currentPage().projects;
+  if (items.length >= 12) return;
+  change(() => {
+    items.unshift({
+      id: crypto.randomUUID(),
+      title: '',
+      description: '',
+      url: '',
+      image: '',
+    });
+    if (tab === 2) inspected = 0;
+  });
+  editDocument(items[0]);
+}
 function projectLibrary() {
   const items = currentPage().projects;
   if (inspected === null || !items[inspected]) {
@@ -3058,24 +3598,7 @@ function projectLibrary() {
     const heading = el('div', panel);
     heading.className = 'collection-head';
     collectionTitle(heading, tools[2], items.length);
-    const add = act(
-      heading,
-      t('+ New project', '+ Novo projeto'),
-      () => {
-        change(() => {
-          items.unshift({
-            id: crypto.randomUUID(),
-            title: '',
-            description: '',
-            url: '',
-            image: '',
-          });
-          inspected = 0;
-        });
-        editDocument(items[0]);
-      },
-      'main',
-    );
+    const add = act(heading, t('+ New project', '+ Novo projeto'), createProject, 'main');
     add.disabled = items.length >= 12;
     if (items.length) showLibrary(items, false);
     else el('p', panel, t('Create your first project.', 'Crie seu primeiro projeto.'));
@@ -3438,6 +3961,32 @@ function editions(parent = panel) {
   );
   add.disabled = picker.length >= Object.keys(languages).length;
 }
+function createArticle() {
+  if ((data.posts?.length || 0) >= 100) return;
+  const entries = postsHere();
+  change(() => {
+    const now = new Date();
+    const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 10);
+    let n = entries.length + 1;
+    while (entries.some((p) => p.slug === 'post-' + n)) n++;
+    data.posts ??= [];
+    data.posts.unshift({
+      lang: currentPage().lang,
+      slug: 'post-' + n,
+      title: '',
+      date,
+      body: '',
+      ...(native ? { mdx: true } : {}),
+      draft: true,
+    });
+    postIndex = 0;
+    if (native && tab === 3) inspected = 0;
+  });
+  if (native) editDocument(postsHere()[0], true);
+  else $('post-title').focus();
+}
 function blog() {
   const entries = postsHere();
   if (native && !catalogs.has(currentPage().lang)) {
@@ -3459,35 +4008,7 @@ function blog() {
   row.className = native ? 'collection-head' : 'blog-heading';
   if (native) collectionTitle(row, tools[3], entries.length);
   else el('h2', row, 'Blog');
-  const add = act(
-    row,
-    t('+ New post', '+ Novo artigo'),
-    () => {
-      change(() => {
-        const now = new Date();
-        const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-          .toISOString()
-          .slice(0, 10);
-        let n = entries.length + 1;
-        while (entries.some((p) => p.slug === 'post-' + n)) n++;
-        data.posts ??= [];
-        data.posts.unshift({
-          lang: currentPage().lang,
-          slug: 'post-' + n,
-          title: '',
-          date,
-          body: '',
-          ...(native ? { mdx: true } : {}),
-          draft: true,
-        });
-        postIndex = 0;
-        if (native) inspected = 0;
-      });
-      if (native) editDocument(postsHere()[0], true);
-      else $('post-title').focus();
-    },
-    'outline',
-  );
+  const add = act(row, t('+ New post', '+ Novo artigo'), createArticle, 'outline');
   add.disabled = (data.posts?.length || 0) >= 100;
   if (native) {
     add.className = 'main';
@@ -3787,7 +4308,25 @@ switchView.id = 'view-mode';
 const eye =
   '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
 $('publish').before(switchView);
-const touchMode = () => native && narrow.matches;
+let canvasOnly = !!native;
+try {
+  if (localStorage.getItem('studio-sidebar') === 'shown') canvasOnly = false;
+} catch {}
+const touchMode = () => native && (narrow.matches || canvasOnly);
+const toggleSidebar = act(
+  document.querySelector('.bar'),
+  '',
+  () => {
+    canvasOnly = !canvasOnly;
+    try {
+      localStorage.setItem('studio-sidebar', canvasOnly ? 'hidden' : 'shown');
+    } catch {}
+    mode(false);
+  },
+  'toggle-sidebar',
+);
+toggleSidebar.hidden = !native;
+document.querySelector('.bar').prepend(toggleSidebar);
 const editorDrawer = el('dialog', document.body);
 editorDrawer.id = 'edit-drawer';
 const drawerBar = el('div', editorDrawer);
@@ -3856,6 +4395,7 @@ function findContent() {
   };
   for (const [part, label] of [
     ['sections', t('Page sections', 'Seções da página')],
+    ['intro-blocks', t('Introduction blocks', 'Blocos da apresentação')],
     ['profile', t('Introduction', 'Apresentação')],
     ['work', t('Experience', 'Experiência')],
     ['contact', t('Contact', 'Contato')],
@@ -3952,10 +4492,16 @@ if (native) {
 }
 function placeEditor() {
   const phone = touchMode();
+  document.body.classList.toggle('canvas-only', !!(canvasOnly && !narrow.matches));
+  toggleSidebar.textContent = canvasOnly
+    ? t('Show sidebar', 'Mostrar painel')
+    : t('Hide sidebar', 'Ocultar painel');
+  toggleSidebar.setAttribute('aria-expanded', String(!canvasOnly));
   document.body.classList.toggle('visual-mobile', !!phone);
   if (phone) {
     editorDrawer.append(panel);
-    historyTools.append($('undo'), $('redo'));
+    if (narrow.matches) historyTools.append($('undo'), $('redo'));
+    else $('files').before($('undo'), $('redo'));
   } else {
     if (editorDrawer.open) editorDrawer.close();
     aside.append(panel);
@@ -4070,7 +4616,13 @@ function enableVisualEditing(doc) {
       pen.innerHTML = lineIcon(penPath);
       node.prepend(pen);
       const edit = (e) => {
-        if (e.target.closest('[contenteditable],.studio-context')) return;
+        if (
+          e.target.closest(
+            '[contenteditable],.studio-context,.studio-insert,.studio-add-item,.intro-add,.technologies li[role=button]',
+          )
+        )
+          return;
+        if (!narrow.matches && !e.target.closest('.studio-pencil')) return;
         if (
           e.target.closest('button,a,summary') &&
           !e.target.closest('.studio-pencil') &&
@@ -4096,7 +4648,7 @@ function enableVisualEditing(doc) {
       node.addEventListener('click', edit, true);
     });
   }
-  bind('.hero-copy', 0, 'profile', t('introduction', 'apresentação'));
+  bind('.hero-copy', 0, 'intro-blocks', t('introduction', 'apresentação'));
   bind('.hero-project', 0, 'cover', t('featured image', 'imagem de destaque'));
   bind('#portfolio .story', 2, 'project', t('project', 'projeto'));
   bind('.position', 0, 'job', t('experience', 'experiência'));

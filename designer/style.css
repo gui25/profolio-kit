@@ -2159,3 +2159,100 @@ dialog .link {
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+[data-portfolio] #panel .intro-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-block: 3px;
+}
+[data-portfolio] #panel .intro-row .move-grip {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  cursor: grab;
+  touch-action: none;
+  color: var(--muted);
+  user-select: none;
+}
+[data-portfolio] #panel .intro-row .move-grip svg {
+  width: 21px;
+  height: 21px;
+}
+.intro-row[data-drop='before'] {
+  box-shadow: 0 -2px var(--accent);
+}
+.intro-row[data-drop='after'] {
+  box-shadow: 0 2px var(--accent);
+}
+[data-portfolio] #panel .intro-row button {
+  min-height: 44px;
+  padding-inline: 7px;
+  font-size: 0.86rem;
+}
+[data-portfolio] #panel .intro-row .intro-label {
+  text-align: start;
+  padding-inline: 2px;
+  overflow-wrap: anywhere;
+}
+[data-portfolio] #panel .intro-row.is-hidden .intro-label {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+[data-portfolio] #panel .intro-settings:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1/-1;
+  gap: 4px;
+  padding-bottom: 8px;
+}
+[data-portfolio] #panel .intro-settings label {
+  flex-basis: 100%;
+  min-width: 0;
+}
+[data-portfolio] #panel .intro-settings button {
+  flex: 1;
+  border: 1px solid var(--line);
+}
+@media (min-width: 781px) {
+  [data-portfolio] body.canvas-only:not(.wide) main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-portfolio] body.canvas-only aside,
+  body.wide .toggle-sidebar {
+    display: none;
+  }
+  body.canvas-only #edit-drawer[open] {
+    display: flex;
+    flex-direction: column;
+    max-height: 85dvh;
+    width: min(520px, 90vw);
+    padding: 0;
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  body.canvas-only #edit-drawer::backdrop {
+    background: #0006;
+    backdrop-filter: blur(3px);
+  }
+  body.canvas-only .drawer-grip {
+    display: none;
+  }
+  body.canvas-only #edit-drawer .drawer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  body.canvas-only #edit-drawer #panel {
+    min-height: 0;
+    overflow: auto;
+    padding: 18px;
+  }
+}
+body.canvas-only #edit-drawer .drawer-bar button.main {
+  width: auto;
+  flex: none;
+  margin: 0;
+}

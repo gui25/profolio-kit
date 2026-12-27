@@ -1,11 +1,11 @@
 import { staticHead } from './public-head.mjs';
 import { createHash } from 'node:crypto';
-import { pageSlug, projectLink } from './native.js';
+import { introPosition, pageSlug, projectLink } from './native.js';
 import { articlePage, experiencePage, projectPage, projectCover } from './article-page.js';
 import { articleBody } from './article-body.js';
 import { indexPage, sitemap } from './search-index.js';
 import { languages, ensureJobAddresses } from '../designer/state.js';
-import { parse, serialize, parseFragment } from 'parse5';
+import { defaultTreeAdapter as tree, parse, serialize, parseFragment } from 'parse5';
 
 const escapeText = (text) =>
   String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -40,12 +40,146 @@ export function routeFor(path) {
   };
 }
 
+const attr = (node, key) => node.attrs?.find((a) => a.name === key)?.value;
+const hasClass = (node, name) => attr(node, 'class')?.split(/\s+/).includes(name);
+const child = (node, name) => node?.childNodes.find((n) => hasClass(n, name));
+function set(node, name, value = '') {
+  if (node && attr(node, name) === undefined) node.attrs.push({ name, value });
+}
+function move(parent, node) {
+  if (node.parentNode) tree.detachNode(node);
+  tree.appendChild(parent, node);
+}
+function introLayout(hero, view) {
+  const inner = child(hero, 'hero-inner');
+  const copy = child(inner, 'hero-copy');
+  if (!copy || !view.introBlocks) return;
+  const blocks = {
+    role: child(copy, 'eyebrow'),
+    name: copy.childNodes.find((n) => attr(n, 'id') === 'name'),
+    bio: child(copy, 'intro'),
+    actions: child(copy, 'actions'),
+    location: child(copy, 'location'),
+    feature: child(inner, 'hero-project'),
+  };
+  for (const block of view.introBlocks) {
+    if (!block.id.startsWith('note-')) continue;
+    const node = parseFragment('<p class="intro-text" dir="auto"></p>').childNodes[0];
+    tree.insertText(node, block.text || '');
+    blocks[block.id] = node;
+  }
+  const custom = view.name.trim() !== 'Profolio Kit' || !!view.email;
+  const visible = (id) => !view.sections?.some((s) => s.id === id && s.hidden);
+  const items = view.introBlocks.map((item) => ({
+    ...item,
+    text: item.text?.trim(),
+    hidden:
+      !blocks[item.id] ||
+      (item.hidden ?? (item.id === 'location' && custom && !item.text?.trim())) ||
+      (item.id === 'feature' &&
+        (!visible('portfolio') ||
+          view.hero === 'text' ||
+          (!view.image && !view.projects.some((p) => p.title.trim())))),
+  }));
+  const position = introPosition(items);
+  if (position) set(inner, 'data-feature-position', position);
+  if (items.every((item) => item.hidden)) set(hero, 'hidden');
+  if (items.some((item) => item.id === 'name' && item.hidden))
+    hero.attrs = hero.attrs.filter((a) => a.name !== 'aria-labelledby');
+  if (position === 'only') set(copy, 'hidden');
+  if (position === 'start') move(inner, copy);
+  for (const { id, hidden, text } of items) {
+    const node = blocks[id];
+    if (!node) continue;
+    set(node, 'data-intro-block', id);
+    if (hidden) set(node, 'hidden');
+    if (id === 'location' && text) {
+      const spans = node.childNodes.filter((n) => n.tagName === 'span');
+      const label = spans[0] || node;
+      label.childNodes = label.childNodes.filter((n) => n.tagName === 'svg');
+      set(label, 'dir', 'auto');
+      tree.insertText(label, text);
+      for (const span of spans.slice(1)) set(span, 'hidden');
+    }
+    if (id === 'actions' && text) {
+      let link = child(node, 'primary');
+      if (custom && link) {
+        const destination =
+          view.email && visible('contact')
+            ? 'contact'
+            : visible('portfolio') && view.projects.length
+              ? 'portfolio'
+              : '';
+        set(link, 'hidden');
+        if (destination) {
+          link = parseFragment('<a class="button primary" data-profile-action></a>').childNodes[0];
+          set(link, 'href', '#' + destination);
+          tree.insertBefore(node, link, node.childNodes[0]);
+        }
+      }
+      if (link) {
+        const arrow = link.childNodes.find((n) => n.tagName === 'span');
+        link.childNodes = [];
+        tree.insertText(link, text + (arrow ? ' ' : ''));
+        if (arrow) tree.appendChild(link, arrow);
+      }
+    }
+    if (id !== 'feature' || position === 'inline') move(copy, node);
+  }
+}
+
+// Arrange the actual HTML before client scripts run. Only plain text is
+// inserted into the fixed markup for custom sections.
+function homeLayout(main, view) {
+  const hero = child(main, 'hero');
+  if (!hero) return;
+  set(hero, 'id', 'intro');
+  introLayout(hero, view);
+  const audio = child(main, 'sample-demo');
+  if (view.webAudio?.hidden) set(audio, 'hidden');
+  if (!view.sections) return;
+  const sections = view.sections.some((s) => s.id === 'intro')
+    ? view.sections
+    : [{ id: 'intro' }, ...view.sections];
+  const after = sections.some((s) => s.id === 'demo') ? null : view.webAudio?.after || 'portfolio';
+  for (const { id, hidden, title, body } of sections) {
+    let node = id === 'demo' ? audio : main.childNodes.find((n) => attr(n, 'id') === id);
+    if (id.startsWith('text-')) {
+      if (hidden) continue;
+      node = parseFragment(
+        '<section class="section studio-text-section"><div class="wrap"><h2 dir="auto"></h2><p dir="auto"></p></div></section>',
+      ).childNodes[0];
+      set(node, 'id', id);
+      set(node, 'aria-labelledby', id + '-title');
+      const [heading, paragraph] = node.childNodes[0].childNodes;
+      set(heading, 'id', id + '-title');
+      tree.insertText(heading, title);
+      tree.insertText(paragraph, body);
+    }
+    if (!node) continue;
+    if (hidden) set(node, 'hidden');
+    if (title && !id.startsWith('text-')) {
+      const findHeading = (parent) =>
+        parent.tagName === 'h2' ? parent : parent.childNodes?.map(findHeading).find(Boolean);
+      const h = findHeading(node);
+      if (h) {
+        h.childNodes = h.childNodes.filter((n) => n.tagName === 'svg');
+        tree.insertText(h, title);
+      }
+    }
+    move(main, node);
+    if (audio && (id === after || (id === 'intro' && after === 'home'))) move(main, audio);
+  }
+}
+
 function renderFields(html, view, item) {
   const doc = parse(html);
   const put = (node, value) => {
     node.childNodes = [{ nodeName: '#text', value, parentNode: node }];
   };
+  let main;
   function visit(node) {
+    if (node.tagName === 'main') main = node;
     const attr = (k) => node.attrs?.find((a) => a.name === k)?.value;
     const has = (k) => attr('class')?.split(' ').includes(k);
     if (item) {
@@ -91,6 +225,7 @@ function renderFields(html, view, item) {
     for (const child of node.childNodes || []) visit(child);
   }
   visit(doc);
+  if (main && !item) homeLayout(main, view);
   return serialize(doc);
 }
 
@@ -251,7 +386,7 @@ export async function readPage(url, { origin, template, snapshot, examples = {} 
           : html,
     };
   html = staticHead(html, path, data);
-  if (view.jobs || section === 'portfolio') {
+  if (view.jobs || section === 'portfolio' || (!section && (view.sections || view.introBlocks))) {
     if (!section) html = renderFields(html, view);
     const item =
       article || (slug && section === 'portfolio' && view.projects.find((p) => p.page === slug));
