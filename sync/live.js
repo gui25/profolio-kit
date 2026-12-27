@@ -4,16 +4,22 @@ import { normalize } from './designer/state.js';
 const script = document.querySelector('script[data-live]');
 const lang = document.documentElement.lang;
 try {
-  const res = await fetch(script.dataset.live, { credentials: 'omit', cache: 'no-store' });
-  if (res.ok) {
-    const data = normalize(await res.json());
+  const state = document.getElementById('public-edition');
+  const res = state
+    ? null
+    : await fetch(script.dataset.live, { credentials: 'omit', cache: 'no-store' });
+  if (state || res.ok) {
+    const data = normalize(state ? JSON.parse(state.textContent) : await res.json());
     const view = lang === data.lang ? data : data.translations?.[lang];
     if (view?.jobs) {
       const detail =
         document.querySelector('.prose') || /[?&](post|project)=/.test(location.search);
       const rich = detail ? await import('./rich.js') : null;
+      const publishedTitle = document.title;
       applyPage(document, view, data.posts, location.pathname, false, null, rich);
-      updateMetadata(document, data, location);
+      if (state) document.title = publishedTitle;
+      else if (!document.querySelector('[data-studio-article]'))
+        updateMetadata(document, data, location);
     }
   }
 } catch {

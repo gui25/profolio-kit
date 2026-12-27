@@ -163,7 +163,9 @@ async function template(lang, blog = false, route = '') {
     const canonical = new URL('/' + key + '/', siteOrigin);
     let res;
     try {
-      res = await fetch(canonical, {
+      const seed = new URL(canonical);
+      seed.searchParams.set('studio-template', '1');
+      res = await fetch(seed, {
         credentials: 'omit',
         cache: 'no-cache',
         signal: AbortSignal.timeout(6000),
@@ -3133,7 +3135,23 @@ function blog() {
     field.autocomplete = 'off';
     field.maxLength = limit;
     field.value = post[key] ?? '';
+    const address =
+      native && key === 'slug' && !post.page
+        ? el(
+            'input',
+            el('label', panel, t('Article URL after publication', 'URL do artigo após publicar')),
+          )
+        : null;
+    if (address) {
+      address.readOnly = true;
+      address.dir = 'ltr';
+      address.onclick = () => address.select();
+    }
     function validate() {
+      if (address)
+        address.value = field.validity.valid
+          ? new URL(native.articleLink({ ...post, slug: field.value }), siteOrigin).href
+          : '';
       if (key === 'date')
         feedback(
           field,

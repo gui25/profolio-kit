@@ -1,0 +1,60 @@
+import { build } from 'esbuild';
+import { gzipSync } from 'node:zlib';
+import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { languages } from '../designer/state.js';
+export async function packageReader(url, output = '.vercel/output') {
+  const fn = output + '/functions/_read.func';
+  await mkdir(fn, { recursive: true });
+  await cp('dist', output + '/static', { recursive: true });
+  const pages = {};
+  let origin;
+  for (const name of await readdir('dist', { recursive: true })) {
+    const lang = name.split('/')[0];
+    if (
+      name !== 'sitemap.xml' &&
+      (!Object.hasOwn(languages, lang) || !name.endsWith('/index.html'))
+    )
+      continue;
+    const path = '/' + name.replace(/index\.html$/, '');
+    const file = 'page-' + Object.keys(pages).length + '.gz';
+    const data = await readFile('dist/' + name);
+    if (!origin && path === '/en/')
+      origin = new URL(data.toString().match(/rel="canonical" href="([^"]+)"/)[1]).origin;
+    pages[path] = file;
+    await writeFile(fn + '/' + file, gzipSync(data));
+  }
+  if (!origin) throw Error('Missing canonical origin');
+  await writeFile(fn + '/pages.json', JSON.stringify({ origin, url, pages }));
+  await build({
+    entryPoints: ['sync/read-node.js'],
+    outfile: fn + '/index.mjs',
+    format: 'esm',
+    bundle: true,
+    platform: 'node',
+    target: 'node22',
+    external: ['./guide.js'],
+    banner: {
+      js: "import {createRequire} from 'node:module';const require=createRequire(import.meta.url);",
+    },
+  });
+  await writeFile(
+    fn + '/.vc-config.json',
+    JSON.stringify({
+      runtime: 'nodejs22.x',
+      handler: 'index.mjs',
+      launcherType: 'Nodejs',
+      shouldAddHelpers: false,
+    }),
+  );
+  const locale = '(?:' + Object.keys(languages).join('|') + ')';
+  const page = locale + '(?:/(?:experience|(?:blog|portfolio)(?:/(?:posts/)?[a-z0-9-]{1,90})?))?';
+  const routes = [
+    { src: '^/(?!api/).*$', headers: { 'Access-Control-Allow-Origin': '*' }, continue: true },
+    { src: '^/(' + page + ')$', status: 308, headers: { Location: '/$1/' } },
+    { src: '^/(' + page + '/|sitemap[.]xml)$', dest: '/_read?__route=$1' },
+    { src: '^/(.+)/$', dest: '/$1/index.html' },
+    { src: '^/$', dest: '/index.html' },
+    { handle: 'filesystem' },
+  ];
+  await writeFile(output + '/config.json', JSON.stringify({ version: 3, routes }));
+}

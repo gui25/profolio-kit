@@ -60,7 +60,7 @@ export function articleLink(post) {
     '/' +
     post.lang +
     '/blog/' +
-    (post.page ? post.page + '/' : '?post=' + encodeURIComponent(post.slug))
+    (post.page ? post.page + '/' : 'posts/' + encodeURIComponent(post.slug) + '/')
   );
 }
 
@@ -702,10 +702,11 @@ export function applyPage(
         entry.description ?? entry.body.replace(/<[^>]*>|[#*`]/g, '').slice(0, 140),
       );
     }
+  if (blog && path === root) for (const extra of all(blog, '.story').slice(3)) extra.remove();
   const params = new URLSearchParams(location.search);
   const project =
     path.startsWith(root + 'portfolio/') && page.projects.find((p) => projectPath(p) === path);
-  const article = entries.find((p) => p.page && path === articleLink(p));
+  const article = entries.find((p) => path === articleLink(p));
   const detail = project || article;
   const paintBody = (body, item) => {
     if (!body) return;
