@@ -31,7 +31,9 @@ vercel deploy ../studio-preview
 
 Wait for the Vercel sync indicator before switching devices. Changes save locally first and sync privately after five seconds of inactivity. A clean editor checks on focus, reconnect and every two minutes while visible. Use Sync to retry or refresh. If edits conflict, export a JSON backup in Files before choosing a version. Keep the complete encoded request under 4 MB.
 
-Choose **Publish → Save and publish on Vercel** to copy the saved revision to public storage. Check for the publication confirmation, then reload the public page after about a minute. Before the first publication the site may show the English example. Treat all published fields, including contact details and links, as public. Coordinate concurrent publications with other editors.
+**Pages → Trash** uses the same private draft as the rest of the editor. It adds no additional Blob store. Its items count toward the draft limit. Wait for **Saved** before restoring on another device. Private backups include deleted items. Versions saved before deletion remain unchanged.
+
+Choose **Publish → Choose pages** for a selective release, including the first one. A new language starts with a neutral profile. The initial selection creates the public snapshot only if it does not already exist. Subsequent selections check the public revision. Use **Publish entire site** to apply all visible changes, including removals and settings. Check for the publication confirmation, then reload the public page after about a minute. Before the first publication the site may show the English example. Treat all published fields, including contact details and links, as public. Coordinate concurrent publications with other editors.
 
 The standard Deploy button and downloaded ZIPs do not provision this setup. Check [Hobby limits](https://vercel.com/docs/plans/hobby) and [Blob usage](https://vercel.com/docs/vercel-blob/usage-and-pricing) before deploying. Autosaves, refreshes, images and visitors consume shared team quotas.
 

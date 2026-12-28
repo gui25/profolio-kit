@@ -96,9 +96,9 @@ export function releaseRows(before, after) {
     const prior = before?.lang === lang ? before : before?.translations?.[lang];
     function group(kind, section, previous, next, identify) {
       const allowed =
-        prior &&
-        !prior.sections?.some((s) => s.id === section && s.hidden) &&
-        (kind !== 'experience' || prior.jobs);
+        !prior ||
+        (!prior.sections?.some((s) => s.id === section && s.hidden) &&
+          (kind !== 'experience' || prior.jobs));
       const old = previous || [],
         fresh = next || [];
       const keyOf = (item) => identify(item) || '';
@@ -656,14 +656,8 @@ export function editorial({
       .then((live) => {
         if (!panel.isConnected) return;
         ready = true;
-        if (!live.data || !live.etag) {
-          summary.textContent = t(
-            'Publish the full site once to enable selective updates.',
-            'Publique o site completo uma vez para habilitar atualizações seletivas.',
-          );
-          update();
-          return;
-        }
+        const first = live.data === null && live.etag === null;
+        if (!first && (!live.data || !live.etag)) throw Error('Invalid live snapshot');
         const rows = releaseRows(live.data, page);
         const diff = changes(live.data, page, t);
         const labels = {
@@ -677,10 +671,12 @@ export function editorial({
           updated: t('Updated', 'Alterado'),
           removed: t('Removed', 'Removido'),
         };
-        summary.textContent = diff.length
-          ? t('Changes by language', 'Alterações por idioma')
-          : t('Matches the live version.', 'Igual à versão publicada.');
-        if (diff.length) {
+        summary.textContent = first
+          ? t('First publication', 'Primeira publicação')
+          : diff.length
+            ? t('Changes by language', 'Alterações por idioma')
+            : t('Matches the live version.', 'Igual à versão publicada.');
+        if (diff.length && !first) {
           const list = el('ul', mount);
           list.className = 'release-list';
           for (const line of diff) el('li', list, line);
@@ -716,6 +712,19 @@ export function editorial({
             const request = { kind: 'batch', items, etag: live.etag };
             try {
               candidate = preview(live.data, page, request);
+              const newLanguages = [...new Set(items.map((item) => item.lang))].filter(
+                (lang) => live.data?.lang !== lang && !live.data?.translations?.[lang],
+              );
+              if (newLanguages.length)
+                note.textContent +=
+                  ' ' +
+                  t(
+                    'These languages start with a neutral Profolio Kit profile until the full site is published',
+                    'Estes idiomas começam com um perfil neutro do Profolio Kit até a publicação completa',
+                  ) +
+                  ' (' +
+                  newLanguages.join(', ') +
+                  ').';
               selection = request;
             } catch {
               note.textContent = t(
@@ -761,6 +770,7 @@ export function editorial({
           refresh();
         }
         const compare =
+          !first &&
           compareVersion &&
           act(mount, t('Compare visually', 'Comparar visualmente'), () =>
             compareVersion(live.data, candidate),

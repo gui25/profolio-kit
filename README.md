@@ -25,21 +25,29 @@
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgui25%2Fprofolio-kit&env=STUDIO_PASSWORD&envDescription=Use%20a%20random%20Studio%20password%20of%20at%20least%2020%20characters.%20Save%20it%20to%20sign%20in%20at%20%2Fdesigner%2F.&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%2C%22envVarPrefix%22%3A%22DRAFT%22%7D%2C%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22public%22%2C%22envVarPrefix%22%3A%22LIVE%22%7D%5D)
 
-**Synced Studio without a terminal.** Choose a unique random password of at least 20 characters, save it in your password manager and confirm the private and public Blob stores. Keep the suggested prefixes. After deployment, open `/designer/` on your production domain, sign in and select **Publish → Publish entire site**. Only share the password with trusted editors. Use a private repository and keep secrets away from untrusted branches. The public reader loads the latest published content. The Studio API requires the password. The editor opens the same localized portfolio visitors see. A protected Function saves private drafts. Publishing updates the active language on the original pages.
+**Synced Studio without a terminal.** Choose a unique random password of at least 20 characters, save it in your password manager and confirm the private and public Blob stores. Keep the suggested prefixes. After deployment, open `/designer/` on your production domain, sign in and open **Publish** to choose pages or publish the entire site. Only share the password with trusted editors. Use a private repository and keep secrets away from untrusted branches. The public reader loads the latest published content. The Studio API requires the password. The editor opens the same localized portfolio visitors see. A protected Function saves private drafts. Publishing updates the active language on the original pages.
 
 ## Studio 2.0
 
-Open `/designer/` and choose **?** for an optional setup checklist. Customize the example, import a backup or start with a blank profile. Starting over saves a local checkpoint and asks for confirmation.
+Open `/designer/` and choose **Settings → Getting started** for an optional setup checklist. Customize the example, import a backup or start with a blank profile. Starting over saves a local checkpoint and asks for confirmation.
 
-| Workspace | What you can do                                                                                                                                      |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Edit      | Click content on the canvas. Use the block handle to select, reorder, copy or delete multiple blocks. Paste across documents in the same tab.        |
-| Pages     | Search titles and URLs, rename, duplicate, move and translate entries. The trash stores removed items in this browser, separately for each language. |
-| Create    | Add an experience, project, article, custom page, section or component.                                                                              |
-| Library   | Browse favorites, recent examples, related components, theme tokens and the embedded Storybook.                                                      |
-| Settings  | Manage languages, SEO, theme, history, keyboard shortcuts and backups.                                                                               |
+| Workspace | What you can do                                                                                                                               |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Edit      | Click content on the canvas. Use the block handle to select, reorder, copy or delete multiple blocks. Paste across documents in the same tab. |
+| Pages     | Search titles and URLs, rename, duplicate, move and translate entries. Removed items sync privately with your workspace.                      |
+| Create    | Add an experience, project, article, custom page, section or component.                                                                       |
+| Library   | Browse favorites, recent examples, related components, theme tokens and the embedded Storybook.                                               |
+| Settings  | Manage languages, SEO, theme, history, keyboard shortcuts and backups.                                                                        |
 
 Press **Ctrl/⌘ K** to search for an action, component or page. On mobile, use the magnifying glass. Use the browser Back button to leave a document or overlay. Copy and paste styles between language editions from the appearance panel.
+
+### Save groups and recover pages
+
+Open a block handle, choose **Select blocks**, select consecutive blocks and choose **Group**. The group survives reopening and syncing. Move, duplicate, copy or delete it as a unit. Choose **Ungroup** to separate the blocks without changing the published layout.
+
+Open **Pages → Trash** to restore a removed page, experience, project or article. The synced edition keeps up to 500 entries within the existing private draft size limit. Check the space indicator before uploading large media. Nothing is automatically purged. The browser edition stores the draft locally. Private JSON backups include the trash, while public exports and releases exclude it.
+
+Older browser-only trash can be imported with **Sync with draft** on the original browser and origin. A different deployment hostname cannot read the previous browser storage.
 
 ### Custom pages
 
@@ -47,7 +55,7 @@ In **Pages → Custom pages**, start blank or choose a case study, services page
 
 ### Review and publish
 
-Make one full publication to establish the live version. For subsequent releases, select individual articles, projects, experiences and custom pages from existing language editions. Unselected changes stay in the draft. Use a full release for removals, new languages, global settings and layout changes. Review the checklist for SEO, media, language coverage and malformed Markdown links. External links are not fetched.
+From your first release, use **Publish → Choose pages** and select articles, projects, experiences or custom pages in any language. The first selective release for a language creates a neutral Profolio Kit profile. Your unselected content and profile details stay private. Later selections preserve the rest of the existing public version. Use **Publish entire site** for profile details, global settings, layout changes and removals. Review the checklist for SEO, media, language coverage and malformed Markdown links. External links are not fetched.
 
 ## Studio and Storybook
 

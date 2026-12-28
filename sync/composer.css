@@ -1530,30 +1530,6 @@ dialog.story-settings[open] {
   width: max-content;
   max-width: calc(100% - 24px);
 }
-@media (max-width: 700px) {
-  .doc-dock:has(.doc-batch:not([hidden])) {
-    width: min(440px, calc(100% - 16px));
-  }
-  .doc-batch {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: 2px;
-  }
-  .doc-batch span {
-    grid-column: span 4;
-  }
-  .doc-batch button {
-    font-size: 13px;
-    padding-inline: 2px;
-    min-width: 0;
-  }
-  .doc-batch button:first-of-type,
-  .doc-batch button:nth-of-type(n + 4) {
-    grid-column: span 2;
-  }
-}
-
 .doc-trail {
   display: flex;
   align-items: center;
@@ -1586,4 +1562,52 @@ dialog.story-settings[open] {
 }
 .reading-doc .doc-trail {
   display: none;
+}
+
+.doc-block[data-group] {
+  border-inline-start: 3px solid var(--hot);
+  padding-inline-start: 12px;
+  background: color-mix(in srgb, var(--hot) 4%, transparent);
+}
+.doc-block[data-group='start'] {
+  border-start-start-radius: 9px;
+  border-start-end-radius: 9px;
+}
+.doc-block[data-group='end'] {
+  border-end-start-radius: 9px;
+  border-end-end-radius: 9px;
+}
+.doc-block[data-group] .doc-grip {
+  color: var(--hot);
+}
+@media (max-width: 760px) {
+  .doc-batch {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .doc-dock:has(.doc-batch:not([hidden])) {
+    width: min(440px, calc(100% - 16px));
+  }
+  .doc-batch span {
+    grid-column: span 4;
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+  .doc-batch button {
+    min-width: 0;
+    padding-inline: 1px;
+    font-size: 12px;
+    grid-column: span 2;
+  }
+  .doc-batch button:first-of-type {
+    grid-column: span 4;
+  }
+  .doc-batch button:nth-of-type(n + 4) {
+    grid-column: span 4;
+  }
+  .doc-batch button:nth-of-type(n + 7) {
+    grid-column: span 6;
+  }
 }

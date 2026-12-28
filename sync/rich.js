@@ -49,7 +49,9 @@ export function parse(body, plain = false) {
   if (!body) return [];
   if (!plain) {
     try {
-      return fromMarkdown(body, syntax).children.map((node) => {
+      // A group is a structural, attribute-free MDX wrapper. Only unwrap top-level
+      // groups. Children keep their source positions for code, media and SSR.
+      function read(node, group) {
         const raw = body.slice(node.position.start.offset, node.position.end.offset);
         const child = node.children?.[0];
         if (
@@ -64,7 +66,18 @@ export function parse(body, plain = false) {
             type: 'mdxJsxFlowElement',
             children: [{ type: 'paragraph', children: child.children }],
           };
-        return { node, raw };
+        return group ? { node, raw, group } : { node, raw };
+      }
+      return fromMarkdown(body, syntax).children.flatMap((node) => {
+        if (
+          node.type !== 'mdxJsxFlowElement' ||
+          node.name !== 'StudioGroup' ||
+          node.attributes.length ||
+          !node.children.length
+        )
+          return [read(node)];
+        const group = node.children.length > 1 ? {} : null;
+        return node.children.map((child) => read(child, group));
       });
     } catch {
       // Old text and incomplete markup remain readable, including braces and angle brackets.
@@ -99,6 +112,10 @@ export function splitListItem(blocks, index, node, tail) {
           },
         ]
       : [];
+    if (block.group) {
+      paragraphBlock.group = block.group;
+      for (const rest of remainder) rest.group = block.group;
+    }
     blocks.splice(index, 1, ...(at ? [block] : []), paragraphBlock, ...remainder);
     return { block: paragraphBlock };
   }
@@ -117,19 +134,35 @@ export function splitListItem(blocks, index, node, tail) {
   list.children.splice(at + 1, 0, next);
   return { block, itemIndex: at + 1 };
 }
+// Reference identity stays local to the document. Parsing a pasted group
+// allocates a new identity, even if its exact content appears right beside it.
+export function blockUnits(blocks) {
+  const units = [];
+  for (const block of blocks) {
+    if (block.group && units.at(-1)?.[0].group === block.group) units.at(-1).push(block);
+    else units.push([block]);
+  }
+  return units;
+}
 export function joinBlocks(blocks) {
-  return blocks
-    .filter(
-      ({ node }) =>
-        !(
-          node.type === 'paragraph' &&
-          node.children.length === 1 &&
-          node.children[0].type === 'image' &&
-          !node.children[0].url
-        ),
-    )
-    .map(({ node, raw }) => raw ?? serialize(node))
-    .filter((s) => s.trim())
+  return blockUnits(blocks)
+    .map((unit) => {
+      const parts = unit
+        .filter(
+          ({ node }) =>
+            !(
+              node.type === 'paragraph' &&
+              node.children.length === 1 &&
+              node.children[0].type === 'image' &&
+              !node.children[0].url
+            ),
+        )
+        .map(({ node, raw }) => raw ?? serialize(node))
+        .filter((s) => s.trim());
+      const text = parts.join('\n\n');
+      return parts.length > 1 ? '<StudioGroup>\n\n' + text + '\n\n</StudioGroup>' : text;
+    })
+    .filter(Boolean)
     .join('\n\n');
 }
 
