@@ -777,6 +777,7 @@ function profile(data, budget) {
         'cover',
         'experienceId',
         'showInExperience',
+        'homeRank',
         'stack',
         'cardMotion',
         'cardBlock',
@@ -786,6 +787,11 @@ function profile(data, budget) {
         'slug',
         'seo',
       ]);
+      if (project.homeRank !== undefined)
+        assert(
+          Number.isInteger(project.homeRank) && project.homeRank >= 0 && project.homeRank <= 3,
+          'Invalid home project position.',
+        );
       if (project.cover !== undefined)
         assert(
           typeof project.cover === 'string' &&
@@ -823,6 +829,7 @@ function profile(data, budget) {
       }
       if (project.seo !== undefined) record(project.seo, ['title', 'description']);
       return {
+        ...(project.homeRank !== undefined ? { homeRank: project.homeRank } : {}),
         ...(project.cover ? { cover: project.cover } : {}),
         ...(project.experienceId
           ? {
