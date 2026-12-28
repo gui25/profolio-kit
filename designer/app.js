@@ -3733,10 +3733,20 @@ frame.onload = () => {
       const text = (
         ['name', 'role', 'contactTitle'].includes(k) ? value.replace(/[\n\r]+/g, ' ') : value
       ).slice(0, max[k]);
-      if (value !== text) e.textContent = text;
-      if (currentPage()[k] === text) return;
-      remember(e);
-      currentPage()[k] = text;
+      if (native && k === 'name') {
+        const page = currentPage();
+        const next = native.splitHeading(value.replace(/[\n\r]+/g, ' '));
+        const heading = next.name + next.nameSuffix;
+        if (value !== heading) e.textContent = heading;
+        if (page.name === next.name && native.nameSuffix(page) === next.nameSuffix) return;
+        remember(e);
+        Object.assign(page, next);
+      } else {
+        if (value !== text) e.textContent = text;
+        if (currentPage()[k] === text) return;
+        remember(e);
+        currentPage()[k] = text;
+      }
       if (native && (k === 'name' || k === 'role')) native.applyField(doc, currentPage(), k, true);
       if (!native && k === 'name') doc.querySelector('.brand').textContent = currentPage().name;
       const field = $('input-' + k);
@@ -3745,6 +3755,7 @@ frame.onload = () => {
     };
     e.oncompositionend = () => e.oninput();
     e.onblur = () => {
+      if (native && k === 'name') native.applyField(doc, currentPage(), k, true);
       group = null;
     };
   }
