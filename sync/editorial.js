@@ -702,8 +702,8 @@ export function editorial({
           candidate = page;
           note.textContent = partial
             ? t(
-                'Only checked pages change. Other edits and removals stay private.',
-                'Só as páginas marcadas serão atualizadas. Outras edições e remoções ficam privadas.',
+                'Only checked pages change. To update the theme, publish the entire site.',
+                'Só as páginas marcadas serão atualizadas. Para atualizar o tema, publique o site completo.',
               )
             : t(
                 'Includes site settings, all languages and removals.',

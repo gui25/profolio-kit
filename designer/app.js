@@ -147,6 +147,26 @@ if (native) {
   if (!['dark', 'light'].includes(previewTheme)) previewTheme = 'dark';
   document.documentElement.dataset.studioTheme = previewTheme;
 }
+function defaultMode(page = currentPage()) {
+  return (
+    page.appearance?.initial ??
+    data.appearance?.initial ??
+    templates.get(page.lang)?.documentElement.dataset.theme ??
+    'dark'
+  );
+}
+function chooseSiteTheme(doc, theme) {
+  const pages = [data, ...Object.values(data.translations || {})];
+  if (pages.some((page) => page.appearance?.initial !== theme)) {
+    remember();
+    for (const page of pages) {
+      page.appearance ??= native.defaultAppearance(page.accent);
+      page.appearance.initial = theme;
+    }
+    update(false, false);
+  }
+  setPreviewTheme(doc, theme);
+}
 function setPreviewTheme(doc, theme) {
   previewTheme = theme;
   document.documentElement.dataset.studioTheme = theme;
@@ -1073,7 +1093,8 @@ function editDocument(item, isPost = false, previewOnly = false, isJob = false) 
     },
     loadPage: () => (isJob ? experiencePage(entry) : documentPage(entry, isPost, original)),
     theme: previewTheme || templates.get(lang)?.documentElement.dataset.theme || 'dark',
-    setPreviewTheme,
+    setPreviewTheme: applyPreviewTheme,
+    chooseSiteTheme,
     lang,
     t,
     origin: siteOrigin,
@@ -1269,6 +1290,7 @@ if (native) {
     if (!data.jobs) seeded = true;
     data = await prepareSite(data);
     await Promise.all([template(currentPage().lang), catalog(currentPage().lang)]);
+    setPreviewTheme(frame.contentDocument, defaultMode());
   } catch {
     syncMessage(
       t(
@@ -1372,6 +1394,7 @@ function timeTravel(from, to) {
   to.push(historyEntry());
   const entry = from.pop();
   ({ data, edition, postIndex } = entry);
+  if (native) setPreviewTheme(frame.contentDocument, defaultMode());
   inspected = entry.tab === tab ? entry.inspected : null;
   update();
 }
@@ -1602,7 +1625,8 @@ function editOriginal(id) {
     origin: siteOrigin,
     t,
     theme: previewTheme,
-    setPreviewTheme,
+    setPreviewTheme: applyPreviewTheme,
+    chooseSiteTheme,
     loadPage: () => experiencePage({ company: '' }),
     canAttach: (media) => attachmentFits(item.content, media, count + 1),
     onEdit: ({ body, description, title, media }) => {
@@ -1723,6 +1747,7 @@ async function openCatalog({ insert, initialId, documentBlock = false } = {}) {
         ? (spec) =>
             change(() => {
               page.appearance = normalizeAppearance(spec);
+              setPreviewTheme(frame.contentDocument, page.appearance.initial);
               page.accent = page.appearance.dark.accent;
             })
         : null,
@@ -2892,7 +2917,8 @@ function componentPicker(project, sectionID, insertAfter) {
       kind: t('Component', 'Componente'),
       theme: previewTheme,
       t,
-      setPreviewTheme,
+      setPreviewTheme: applyPreviewTheme,
+      chooseSiteTheme,
       loadPage: async () => {
         const doc = await experiencePage({ company: '' });
         doc.querySelector('.entry-top')?.remove();
@@ -3670,7 +3696,9 @@ frame.onload = () => {
     rich.mountPreviews(doc, siteOrigin);
     if (doc.querySelector('main > .sample-demo')) bindAudio(doc);
     doc.querySelector('.theme-button')?.addEventListener('click', () => {
-      setPreviewTheme(doc, doc.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
+      const mode = doc.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      if (editing) chooseSiteTheme(doc, mode);
+      else applyPreviewTheme(doc, mode);
     });
     for (const el of doc.querySelectorAll('button[data-dialog]'))
       el.onclick = () => {
@@ -5445,11 +5473,12 @@ function appearancePanel(page) {
     'outline',
   );
   const modes = ui('modes');
-  const view = () => page.appearance || native.defaultAppearance(page.accent);
+  const view = () =>
+    page.appearance || { ...native.defaultAppearance(page.accent), initial: defaultMode(page) };
   for (const mode of ['dark', 'light']) {
     const label = mode === 'light' ? t('Light', 'Claro') : t('Dark', 'Escuro');
     const button = act(modes, label, () => {
-      setPreviewTheme(frame.contentDocument, mode);
+      chooseSiteTheme(frame.contentDocument, mode);
       refresh();
     });
     button.dataset.mode = mode;
@@ -5464,16 +5493,16 @@ function appearancePanel(page) {
   const notice = el(
     'small',
     host,
-    t('Each mode has its own settings.', 'Cada modo tem seus próprios ajustes.'),
+    t(
+      'The selected mode opens the site in all languages after a full publish. Use Preview to try another mode.',
+      'O modo escolhido abre o site em todos os idiomas após publicar o site completo. Para testar outro modo, use Prévia.',
+    ),
   );
   notice.className = 'design-note';
   const initial = act(
     host,
     '',
-    () =>
-      changeSpec((theme) => {
-        theme.initial = previewTheme;
-      }),
+    () => chooseSiteTheme(frame.contentDocument, previewTheme),
     'design-initial',
   );
   const section = (text) => el('h3', host, text);
@@ -5717,7 +5746,9 @@ function appearancePanel(page) {
     remember(key);
     const next = snapshot(view());
     change(next, next[previewTheme]);
+    const switched = next.initial !== defaultMode(page);
     page.appearance = next;
+    if (switched) setPreviewTheme(frame.contentDocument, next.initial);
     page.accent = next.dark.accent;
     native.applyAppearance(frame.contentDocument, page);
     update(false, false);
@@ -7791,9 +7822,11 @@ files.onclick = () => {
     const light = previewTheme === 'light';
     act(
       sheet,
-      light ? t('Use dark mode', 'Usar tema escuro') : t('Use light mode', 'Usar tema claro'),
+      light
+        ? t('Set site to dark', 'Usar tema escuro no site')
+        : t('Set site to light', 'Usar tema claro no site'),
       () => {
-        setPreviewTheme(frame.contentDocument, light ? 'dark' : 'light');
+        chooseSiteTheme(frame.contentDocument, light ? 'dark' : 'light');
         dialog.close();
       },
       'outline',
@@ -7998,6 +8031,10 @@ publish.onclick = () =>
         const stats = el('dl', sheet);
         stats.className = 'publish-summary';
         for (const [label, count] of [
+          [
+            t('Site theme · full release', 'Tema do site · publicação completa'),
+            defaultMode() === 'light' ? t('Light', 'Claro') : t('Dark', 'Escuro'),
+          ],
           [t('Languages', 'Idiomas'), pages.length],
           [
             t('Projects across languages', 'Projetos nos idiomas'),
