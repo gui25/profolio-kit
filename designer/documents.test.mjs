@@ -478,6 +478,12 @@ test('portfolio blocks preserve validated data and local attachments through sav
   ];
   const example = {
     gallery: pair,
+    carousel: pair,
+    terminal: [['hello', 'world']],
+    layers: [
+      ['A', 'x'],
+      ['B', 'y'],
+    ],
     compare: pair,
     video: [['Demo', 'https://example.org/demo.webm']],
     demo: [['Demo', 'https://example.org/']],

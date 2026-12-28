@@ -26,6 +26,17 @@
 
 **Synced Studio without a terminal.** Choose a unique random password of at least 20 characters, save it in your password manager and confirm the private and public Blob stores. Keep the suggested prefixes. After deployment, open `/designer/` on your production domain, sign in and select **Save and publish on Vercel**. Only share the password with trusted editors. Use a private repository and keep secrets away from untrusted branches. The public reader loads the latest published content. The Studio API requires the password. The editor opens the same localized portfolio visitors see. A protected Function saves private drafts. Publishing updates the active language on the original pages.
 
+### Explore the component library
+
+Every new deployment from the repository root includes **Studio → Components** at `/designer/?lang=en#components`. It loads on demand. Use your own portfolio data, change screen size, compare dark and light themes, preview right-to-left text and inspect properties, accessibility, usage and MDX. Choose **Design** to customize typography, spacing, borders and shadows. Individual controls can be reset.
+
+- Open **Pages** to search by name or URL and edit an article, project or experience. Select the pencil to edit its properties.
+- On the homepage, choose **+ → Component library** to insert at that position. Replace a player or project card with **Replace component → Browse components**. Open a native section from its story to edit it in context.
+- Use **Save as** in the library or **Save a reusable copy** on a composition. **Link** keeps homepage and card instances synchronized in this language. **Insert copy** creates independent blocks. Inside a document, type `/library` to insert independent MDX content.
+- The personal library, hidden content and drafts belong in private backups. Public snapshots contain the visible instances without the library. Review the changes in **Publish** or compare a browser checkpoint in **Version history**.
+
+The [developer Storybook](storybook/README.md) uses this same catalog. After `npm ci`, run `npm run storybook` to start it on port 6006. Its dependencies and static output stay separate from the portfolio deployment.
+
 ### Write inside a project or article
 
 In the synced portfolio, tap a card or search **Projects** or **Blog** and choose a title. Use the settings button beside the title to change the card or publication details. Type `/` on an empty line or tap **+** to add a heading, list, checklist, quote, image, code block, table, callout, divider or interactive lab. Choose a lab to try grid columns, corner radius or motion duration. Drag a handle or tap it to move, duplicate or delete a block. Preview the document, then select **Done**. Mark new articles for publication when ready.
@@ -36,7 +47,7 @@ Select **Live preview** from the slash menu to insert a profile, theme, language
 
 In the starter, edit the Web Audio heading and label on the homepage. Use **Edit** to customize the artist, player header and the names of the three built-in tracks. Use the arrows to move the demo or **Remove** to hide it. Restore it under **Profile → Web Audio demo**. Type `/audio` on a new line in a project or blog post to insert an independent player.
 
-Use **Profile** for the introduction, featured image, experience and contact details. Under **Experience**, open a company and choose **Upload icon**. You can also upload icons for individual skills. The editor resizes PNG, JPEG and WebP files up to 12 MB to fit within 192 × 192 pixels. In **Skills**, select a skill to rename it or pick an icon. Use the arrows to reorder skills, or drag them on desktop.
+Use **Editor → Profile** for the introduction, featured image, experience and contact details. Under **Experience**, open a company and choose **Upload icon**. You can also upload icons for individual skills. The editor resizes PNG, JPEG and WebP files up to 12 MB to fit within 192 × 192 pixels. In **Skills**, select a skill to rename it or pick an icon. Use the arrows to reorder skills, or drag them on desktop.
 
 The editor starts with the visible MDX entries in the selected language. Changes sync to the private workspace. Publishing updates the public reader at the existing addresses and leaves the source files in Git untouched. The original static pages remain available as a fallback. Keep confidential material out of the public sources. The complete sync request, including attachments, must fit in 4 MB.
 
@@ -75,10 +86,9 @@ Edit profiles and projects in up to 30 languages. Each blog article starts as a 
 
 ## Use browser Studio
 
-1. [Open Studio](https://profolio-kit.vercel.app/designer/) or select **Studio ↗** in the starter. No install, account, API key, database or second project is needed to edit. The editor interface is available in English and Portuguese. Choose from 30 languages for the page labels and supply your own text.
-2. Edit the page and preview your changes. One draft is saved per site origin in this browser. Save a backup before starting another page. Clearing site data, changing domains or switching devices can leave you without your draft. Keep your **JSON backup** private. It restores your browser draft and is separate from the full template’s `site.json`.
-3. Export the **public ZIP**. By default it contains a standalone `index.html`. Review it before publishing. Keep your backup separate.
-4. For a new site without Git, drop the ZIP on [Vercel Drop](https://vercel.com/drop). For updates, sign in and drop the updated files on the **existing project** in the Vercel dashboard. [This update path requires a project without a Git connection](https://vercel.com/changelog/vercel-drop). Starting again on the Drop page creates a new project.
+1. Open `/designer/` on a static build hosted at the domain root. The visual Studio and its component library run in the browser. No cloud account or write endpoint is required.
+2. Use **Export** to download a private backup or sanitized public JSON. A browser draft does not update the hosted site. To publish through Studio, use the synced deploy above and restore the backup in **More options**.
+3. For the original single-page ZIP editor, choose **Export → Open standalone ZIP editor** or visit `/designer/?standalone=1`. This mode has its own draft and remains available on subpath hosts. Review the standalone ZIP before sharing it.
 
 Select **Include Studio** to also publish the static editor and a public copy of the page data. Open `/designer/` on that domain from any device to start from the published version. Studio checks the published copy on focus, reconnect and every minute while visible. A clean copy follows new publications automatically. If the browser has unpublished changes, Studio keeps them and offers a comparison in **Files**. Back up your draft before choosing **Load published version**. **Keep this draft** preserves your edits locally. Private drafts do not leave the browser. Anyone can edit a local copy. Publishing changes requires access to the Vercel project. Neither ZIP includes private draft history, the full template’s multilingual routes or its MDX blog. Browser Studio cannot push to Git or change a live deployment. To customize the complete site created by the Deploy button, use local Studio or the optional private Studio. Private Studio requires a private repository under your personal GitHub account, a separate protected Vercel project and your own GitHub App.
 

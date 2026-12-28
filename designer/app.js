@@ -1,6 +1,10 @@
 import { studioRequest, fingerprint, reconcile, watchPublished } from './sync.js';
 import {
   defaults,
+  saveComponent,
+  linkComponent,
+  removeComponent,
+  updateComponent,
   publicContent,
   normalize,
   labels,
@@ -12,6 +16,7 @@ import {
   sectionOrder,
   validEmail,
   ensureJobAddresses,
+  normalizeAppearance,
   appearanceFonts,
   appearanceRanges,
   themeFile,
@@ -32,6 +37,12 @@ const panel = $('panel'),
   frame = $('preview'),
   dialog = $('dialog'),
   sheet = $('sheet');
+const localStudio =
+  document.documentElement.dataset.localStudio === 'true' &&
+  !document.documentElement.dataset.published &&
+  location.pathname.startsWith('/designer/') &&
+  !new URLSearchParams(location.search).has('standalone');
+if (localStudio) document.documentElement.dataset.portfolio = 'self';
 const source = document.documentElement.dataset.portfolio;
 if (source) setTimeout(() => document.body.removeAttribute('data-opening'), 6000);
 const native = source ? await import('./native.js') : null;
@@ -46,6 +57,7 @@ const journal = native
       dialog,
       normalize,
       publicContent,
+      compareVersion,
       getData: () => data,
       currentPage,
       restore(next) {
@@ -190,6 +202,13 @@ async function template(lang, blog = false, route = '') {
       const key = node.hasAttribute('src') ? 'src' : 'href';
       node.setAttribute(key, new URL(node.getAttribute(key), canonical).href);
     }
+    if (localStudio)
+      for (const href of ['/live.css', '/reader.css']) {
+        if (doc.querySelector('link[href$="' + href + '"]')) continue;
+        const link = el('link', doc.head);
+        link.rel = 'stylesheet';
+        link.href = href;
+      }
     const required = !route ? '.hero-copy' : route.includes('/') ? '.reading .prose' : '.listing';
     if (!doc.querySelector(required)) throw Error('Unexpected page');
     templates.set(key, doc);
@@ -949,6 +968,7 @@ function editDocument(item, isPost = false, previewOnly = false, isJob = false) 
   let wasStored = !isPost || data.posts?.includes(item);
   const originalItem = snapshot(item);
   compose({
+    pickDocumentBlock,
     entry: { ...entry, body: entryBody, mdx: inherited || entry.mdx },
     previewOnly,
     experience: isJob,
@@ -1404,6 +1424,473 @@ function paint(reset = false, showIndex = false) {
   } else frame.srcdoc = renderSite(currentPage());
 }
 // Both the card and the page use the same block editor, with independent content.
+// The catalog mounts the same sanitized templates as the visual editor.
+function compareVersion(previous, next) {
+  const modal = el('dialog', document.body);
+  modal.id = 'visual-compare';
+  modal.setAttribute('aria-label', t('Visual comparison', 'Comparação visual'));
+  const bar = el('div', modal);
+  const route = el('select', bar);
+  route.setAttribute('aria-label', t('Page', 'Página'));
+  for (const key of ['', 'experience', 'portfolio', 'blog'])
+    route.add(new Option(sectionNames[key] || t('Home', 'Início'), key));
+  route.value = previewList || '';
+  const close = act(bar, t('Close', 'Fechar'), () => modal.close());
+  const pair = el('div', modal);
+  pair.className = 'version-pair';
+  let revision = 0;
+  const lang = currentPage().lang;
+  function refresh() {
+    pair.replaceChildren();
+    const id = ++revision;
+    for (const [model, label] of [
+      [previous, t('Previous version', 'Versão anterior')],
+      [next, t('Current draft', 'Rascunho atual')],
+    ]) {
+      const column = el('section', pair);
+      el('strong', column, label);
+      const preview = el('iframe', column);
+      preview.title = label;
+      preview.setAttribute('sandbox', '');
+      canvasDocument(model, lang, route.value, false)
+        .then((doc) => {
+          if (revision === id && modal.open)
+            preview.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
+        })
+        .catch(() => {
+          preview.remove();
+          el('p', column, t('No preview for this language.', 'Sem prévia neste idioma.'));
+        });
+    }
+  }
+  route.onchange = refresh;
+  modal.onclose = () => {
+    revision++;
+    modal.remove();
+  };
+  modal.showModal();
+  refresh();
+  close.focus();
+}
+async function canvasDocument(model, lang, route = '', preview = true) {
+  const page = model.lang === lang ? model : model.translations?.[lang];
+  if (!page) throw Error(t('Language not available', 'Idioma indisponível'));
+  const doc = (await template(lang, false, route)).cloneNode(true);
+  doc.documentElement.dataset.theme = previewTheme;
+  doc.documentElement.dataset.root = siteOrigin + '/';
+  native.applyPage(
+    doc,
+    page,
+    model.posts,
+    '/' + lang + '/' + (route ? route + '/' : ''),
+    preview,
+    null,
+    rich,
+    siteOrigin,
+  );
+  return doc;
+}
+function canFit(model) {
+  return new Blob([JSON.stringify(model)]).size < 3950000;
+}
+function requireRoom(model) {
+  if (!canFit(model))
+    throw Error(
+      t(
+        'Use a smaller component or remove unused media.',
+        'Use um componente menor ou remova mídias sem uso.',
+      ),
+    );
+}
+function saveOriginal(name, content, id) {
+  const trial = snapshot(data);
+  const saved = saveComponent(currentPage(trial), name, content, id);
+  requireRoom(trial);
+  change(() => {
+    saveComponent(currentPage(), name, content, id);
+  });
+  return saved;
+}
+function storeInstance(content) {
+  const modal = el('dialog', document.body);
+  modal.className = 'component-picker';
+  modal.id = 'save-original';
+  const form = el('form', modal);
+  const title = t('Save to library', 'Salvar na biblioteca');
+  modal.setAttribute('aria-label', title);
+  el('h2', form, title);
+  const input = el('input', el('label', form, t('Name', 'Nome')));
+  input.required = true;
+  input.maxLength = 80;
+  input.value = content.title || '';
+  input.autofocus = true;
+  const note = el(
+    'small',
+    form,
+    t(
+      'Private to this language. The current block stays independent.',
+      'Privado neste idioma. O bloco atual continua independente.',
+    ),
+  );
+  note.setAttribute('role', 'status');
+  const save = el('button', form, t('Save', 'Salvar'));
+  save.type = 'submit';
+  save.className = 'main';
+  act(form, t('Cancel', 'Cancelar'), () => modal.close());
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    try {
+      saveOriginal(input.value, content);
+      modal.close();
+      openCatalog();
+    } catch (err) {
+      note.textContent = err.message;
+    }
+  };
+  modal.onclose = () => modal.remove();
+  modal.showModal();
+}
+function editOriginal(id) {
+  const page = currentPage();
+  const item = page.library?.find((entry) => entry.id === id);
+  if (!item) return;
+  const count = linkedOwners(page, id).length;
+  if (
+    count &&
+    !confirm(
+      t(
+        'Changes also update linked instances: ',
+        'As alterações também atualizam as instâncias vinculadas: ',
+      ) + count,
+    )
+  )
+    return;
+  const key = {};
+  compose({
+    entry: { title: '', description: '', ...snapshot(item.content) },
+    kind: item.name,
+    lang: page.lang,
+    origin: siteOrigin,
+    t,
+    theme: previewTheme,
+    setPreviewTheme,
+    loadPage: () => experiencePage({ company: '' }),
+    canAttach: (media) => attachmentFits(item.content, media, count + 1),
+    onEdit: ({ body, description, title, media }) => {
+      if (page !== currentPage()) return;
+      const next = { body, description, title, media, mdx: true };
+      try {
+        const trial = snapshot(data);
+        saveComponent(currentPage(trial), item.name, next, id);
+        requireRoom(trial);
+        remember(key);
+        saveComponent(page, item.name, next, id);
+        update(false, false);
+      } catch (e) {
+        error(e);
+      }
+    },
+    onClose: () => {
+      group = null;
+      draw();
+      paint();
+      openCatalog({ initialId: 'custom-' + id });
+    },
+  });
+}
+function linkedOwners(page, id) {
+  return [
+    ...(page.sections || []).map((s) => s.content),
+    ...page.projects.map((p) => p.cardBlock),
+  ].filter((c) => c?.libraryId === id);
+}
+function attachmentFits(entry, media, n = 1) {
+  const bytes = (v) => new Blob([JSON.stringify(v)]).size;
+  return bytes(data) + n * (bytes(media) - bytes(entry.media || {})) < 3900000;
+}
+function storyUsage(story) {
+  const page = currentPage(),
+    found = new Set();
+  const tag = story.body?.match(/<([A-Z]\w*)\b/)?.[1];
+  const type = story.body?.match(/\btype="([^"]+)"/)?.[1];
+  function check(content, name) {
+    if (!content) return;
+    if (
+      story.itemId
+        ? content.libraryId === story.itemId
+        : story.body &&
+          (content.body?.includes(story.body) ||
+            (tag &&
+              content.body?.includes('<' + tag) &&
+              (!type || content.body.includes('type="' + type + '"'))))
+    )
+      found.add(name);
+  }
+  for (const s of orderFor(page)) {
+    if (story.section === s.id && !s.hidden)
+      found.add(t('Home', 'Início') + ' / ' + sectionTitle(s));
+    check(s.content, t('Home', 'Início') + ' / ' + (s.content?.title || sectionTitle(s)));
+  }
+  for (const item of page.projects) {
+    check(item.cardBlock, t('Card', 'Card') + ' / ' + item.title);
+    check(item, item.title);
+  }
+  for (const item of [...postsHere(), ...page.jobs]) check(item, item.title || item.company);
+  if (story.selector && frame.contentDocument?.querySelector(story.selector))
+    found.add(sectionNames[previewList] || t('Home', 'Início'));
+  return [...found];
+}
+function jumpSection(id) {
+  const page = currentPage(),
+    items = orderFor(page),
+    i = items.findIndex((s) => s.id === id);
+  if (i < 0) {
+    visitCollection(['experience', 'portfolio', 'blog'].includes(id) ? id : '');
+    return;
+  }
+  if (items[i].hidden) toggleSection(page, i);
+  visitCollection('', id);
+}
+function openInspector(i, part = '') {
+  if (document.body.classList.contains('wide')) mode(false);
+  if (touchMode()) showFields(i, part);
+  else {
+    tab = i;
+    inspected = null;
+    profileSection = part;
+    draw();
+    panel.scrollTop = 0;
+    panel.querySelector('[open]')?.scrollIntoView({ block: 'nearest' });
+  }
+}
+async function openCatalog({ insert, initialId, documentBlock = false } = {}) {
+  const page = currentPage();
+  try {
+    const { openLibrary } = await import('./library.js');
+    if (page !== currentPage()) return;
+    const guard =
+      (fn) =>
+      (...args) => {
+        if (page === currentPage())
+          try {
+            return fn(...args);
+          } catch (e) {
+            error(e);
+            alert(e.message);
+          }
+      };
+    openLibrary({
+      t,
+      page,
+      lang: page.lang,
+      theme: previewTheme,
+      origin: siteOrigin,
+      rich,
+      native,
+      initialId,
+      loadPage: (route) => canvasDocument(data, page.lang, route),
+      mountGuide: async (win) => (await import('./guide.js')).mountGuide(win),
+      applyTokens: !insert
+        ? (spec) =>
+            change(() => {
+              page.appearance = normalizeAppearance(spec);
+              page.accent = page.appearance.dark.accent;
+            })
+        : null,
+      openRoute: (route) => visitCollection(route),
+      onlyBlocks: !!insert,
+      allowLinks: !documentBlock,
+      items: page.library || [],
+      usage: storyUsage,
+      design: () => openInspector(0, 'color'),
+      section: jumpSection,
+      edit: editOriginal,
+      remove: guard((id) => {
+        change(() => removeComponent(page, id));
+        openCatalog();
+      }),
+      save: guard((name, content) => {
+        saveOriginal(name, content);
+        openCatalog();
+      }),
+      insert: guard((content, mode) => {
+        const next = mode && !documentBlock ? linkComponent(page, mode) : snapshot(content);
+        if (insert) return insert(next);
+        const items = orderFor(page);
+        if (items.length >= homeSections.length + 12)
+          throw Error(
+            t(
+              'Remove a section before inserting another.',
+              'Remova uma seção antes de inserir outra.',
+            ),
+          );
+        const item = {
+          id: 'text-' + crypto.randomUUID(),
+          title: next.title || '',
+          body: '',
+          content: next,
+        };
+        requireRoom([data, item]);
+        const before = items.findIndex((s) => s.id === 'contact');
+        if (document.body.classList.contains('wide')) mode(false);
+        previewList = '';
+        tab = 0;
+        modifyLayout(
+          page,
+          (list) => list.splice(before < 0 ? list.length : before, 0, item),
+          item.id,
+        );
+      }),
+    });
+  } catch (e) {
+    error(e);
+    alert(t('Could not open the library. ', 'Não foi possível abrir a biblioteca. ') + e.message);
+  }
+}
+function pickDocumentBlock(insert) {
+  return openCatalog({ insert, documentBlock: true });
+}
+function pageExplorer() {
+  const page = currentPage();
+  open(t('Pages', 'Páginas'));
+  const query = el('input', sheet);
+  query.type = 'search';
+  query.placeholder = t('Search title or URL', 'Buscar título ou URL');
+  query.setAttribute('aria-label', query.placeholder);
+  const tree = el('div', sheet);
+  tree.className = 'page-map';
+  function go(fn) {
+    dialog.close();
+    if (document.body.classList.contains('wide')) mode(false);
+    fn();
+  }
+  const base = '/' + page.lang + '/';
+  const row = (parent, name, url, open, props) => {
+    const wrap = el('div', parent);
+    wrap.className = 'map-item';
+    const button = act(wrap, '', () => go(open));
+    el('strong', button, name || t('Untitled', 'Sem título')).dir = 'auto';
+    el('small', button, url).dir = 'ltr';
+    if (props) {
+      const opt = act(wrap, '', () => go(props));
+      opt.innerHTML = lineIcon(penPath);
+      opt.setAttribute('aria-label', t('Properties', 'Propriedades') + ' · ' + name);
+    }
+  };
+  row(tree, t('Home', 'Início'), base, () => visitCollection(''));
+  for (const [key, items, add] of [
+    ['experience', page.jobs, () => addExperience(page, true)],
+    ['portfolio', page.projects, createProject],
+    ['blog', postsHere(), createArticle],
+  ]) {
+    const job = key === 'experience',
+      post = key === 'blog';
+    const group = el('section', tree);
+    row(group, page.listings?.[key]?.title || sectionNames[key], base + key + '/', () =>
+      visitCollection(key),
+    );
+    for (const item of items) {
+      const name = job ? [item.company, item.title].filter(Boolean).join(' · ') : item.title;
+      const url = job
+        ? item.slug
+          ? base + 'experience/' + item.slug + '/'
+          : ''
+        : post
+          ? native.articleLink(item)
+          : native.projectLink(item, page.lang);
+      row(
+        group,
+        name,
+        (item.draft ? t('Draft · ', 'Rascunho · ') : '') +
+          (url || t('Address pending', 'Endereço pendente')),
+        () => editDocument(item, post, false, job),
+        () => openProperties(item, post, job),
+      );
+    }
+    const plus = act(
+      group,
+      '+ ' + t('New', 'Criar') + ' · ' + sectionNames[key],
+      () => go(add),
+      'map-add',
+    );
+    plus.disabled = job
+      ? items.length >= 36
+      : post
+        ? (data.posts?.length || 0) >= 100
+        : items.length >= 12;
+  }
+  query.oninput = () => {
+    const q = query.value.trim().toLowerCase();
+    for (const r of tree.querySelectorAll('.map-item'))
+      r.hidden = !r.textContent.toLowerCase().includes(q);
+    for (const g of tree.querySelectorAll('section'))
+      g.hidden = !g.querySelector('.map-item:not([hidden])');
+  };
+}
+function editorTools() {
+  open(t('Edit this page', 'Editar esta página'));
+  for (const [i, name] of tools.entries())
+    act(sheet, name, () => {
+      dialog.close();
+      openInspector(i);
+    });
+  act(sheet, t('Arrange sections', 'Organizar seções'), () => {
+    dialog.close();
+    openInspector(0, 'sections');
+  });
+  act(sheet, t('Site icon', 'Ícone do site'), () => {
+    dialog.close();
+    editSiteIcon();
+  });
+}
+function publishingTools() {
+  open(t('Publishing', 'Publicação'));
+  act(
+    sheet,
+    localStudio ? t('Export', 'Exportar') : t('Review and publish', 'Revisar e publicar'),
+    () => {
+      dialog.close();
+      publish.click();
+    },
+    'main',
+  );
+  act(sheet, 'SEO · ' + languages[currentPage().lang], journal.seo);
+  act(sheet, t('Version history', 'Histórico de versões'), journal.history);
+  editions(sheet);
+  if (data.translations && Object.keys(data.translations).length)
+    act(sheet, t('Translations', 'Traduções'), journal.translations);
+}
+function workspaceNav() {
+  const nav = el('nav', document.querySelector('aside'));
+  nav.id = 'workspace-nav';
+  nav.setAttribute('aria-label', t('Studio tools', 'Ferramentas do Studio'));
+  for (const [id, label, icon, action] of [
+    ['editor', t('Editor', 'Editor'), penPath, editorTools],
+    ['pages', t('Pages', 'Páginas'), 'M6 3h8l5 5v13H6z M14 3v6h5M9 13h7M9 17h5', pageExplorer],
+    [
+      'library',
+      t('Components', 'Componentes'),
+      'M12 2l5 5-5 5-5-5zM6 12l5 5-5 5-5-5zM18 12l5 5-5 5-5-5z',
+      () => openCatalog(),
+    ],
+    ['design', 'Design', 'M4 7h16M4 17h16M9 4v6M15 14v6', () => openInspector(0, 'color')],
+    [
+      'publish',
+      localStudio ? t('Export', 'Exportar') : t('Publish', 'Publicar'),
+      'M12 16V3M6 9l6-6 6 6M4 14v7h16v-7',
+      publishingTools,
+    ],
+  ]) {
+    const button = act(nav, '', action);
+    button.id = 'workspace-' + id;
+    button.innerHTML = lineIcon(icon);
+    el('span', button, label);
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  }
+  return nav;
+}
+
 function componentPicker(project, sectionID, insertAfter) {
   const page = currentPage();
   const existing = page.sections?.find((s) => s.id === sectionID);
@@ -1443,6 +1930,7 @@ function componentPicker(project, sectionID, insertAfter) {
     choose.close();
     const groupKey = {};
     compose({
+      pickDocumentBlock,
       entry: { title: '', description: '', ...entry, mdx: true },
       lang: page.lang,
       origin: siteOrigin,
@@ -1456,12 +1944,19 @@ function componentPicker(project, sectionID, insertAfter) {
         return doc;
       },
       canAttach: (media) =>
-        new Blob([JSON.stringify(data), JSON.stringify(media)]).size -
-          JSON.stringify(entry.media || {}).length <
-        3900000,
+        attachmentFits(
+          entry,
+          media,
+          entry.libraryId ? 1 + linkedOwners(page, entry.libraryId).length : 1,
+        ),
       onEdit: ({ title, description, body, media }) => {
         remember(groupKey);
-        commit({ title, description, body, mdx: true, media });
+        try {
+          commit(updateComponent(page, entry, { title, description, body, mdx: true, media }));
+        } catch (e) {
+          error(e);
+          return;
+        }
         update(false, false);
       },
       onClose: () => {
@@ -1470,6 +1965,44 @@ function componentPicker(project, sectionID, insertAfter) {
         paint();
       },
     });
+  }
+  act(
+    choose,
+    t('Browse components', 'Explorar componentes'),
+    () => {
+      choose.close();
+      openCatalog({
+        insert: (next) => {
+          if (content && !confirm(t('Replace this instance?', 'Substituir esta instância?')))
+            return;
+          requireRoom([data, next]);
+          if (!project) anchor = newID;
+          change(() => commit(next));
+        },
+      });
+    },
+    'main',
+  );
+  if (content) {
+    act(choose, t('Save a reusable copy', 'Salvar cópia reutilizável'), () => {
+      choose.close();
+      storeInstance(content);
+    });
+    if (content.libraryId) {
+      el(
+        'small',
+        choose,
+        t(
+          'Linked · Editing updates all instances',
+          'Vinculado · Editar atualiza todas as instâncias',
+        ),
+      );
+      act(choose, t('Unlink this instance', 'Desvincular esta instância'), () => {
+        const { libraryId, ...copy } = content;
+        choose.close();
+        change(() => commit(copy));
+      });
+    }
   }
   if (project)
     act(choose, t('Cover and animation', 'Capa e animação'), () => {
@@ -3305,6 +3838,26 @@ function editInline(doc, page) {
             });
           }).disabled = blocks.length >= 14;
         }
+        act(menu, t('Component library', 'Biblioteca de componentes'), () => {
+          toolbar.hidden = true;
+          openCatalog({
+            insert: (next) => {
+              requireRoom([data, next]);
+              const id = 'text-' + crypto.randomUUID();
+              modifyLayout(
+                page,
+                (list) =>
+                  list.splice(index + 1, 0, {
+                    id,
+                    title: next.title || '',
+                    body: '',
+                    content: next,
+                  }),
+                id,
+              );
+            },
+          });
+        }).disabled = items.length >= homeSections.length + 12;
         act(menu, t('Interactive component', 'Componente interativo'), () =>
           componentPicker(null, null, index),
         ).disabled = items.length >= homeSections.length + 12;
@@ -3929,6 +4482,15 @@ function appearancePanel(page) {
     node.className = 'design-' + name;
     return node;
   };
+  act(
+    host,
+    t('Preview component library', 'Ver biblioteca de componentes'),
+    () => {
+      if (editorDrawer.open) editorDrawer.close();
+      openCatalog({ initialId: 'colors' });
+    },
+    'outline',
+  );
   const modes = ui('modes');
   const view = () => page.appearance || native.defaultAppearance(page.accent);
   for (const mode of ['dark', 'light']) {
@@ -3982,6 +4544,21 @@ function appearancePanel(page) {
     sample.setAttribute('aria-hidden', 'true');
     el('span', button, names[preset.name] || preset.name);
   }
+  function resetToken(parent, key, label) {
+    const reset = act(
+      parent,
+      '↺',
+      (e) => {
+        e.preventDefault();
+        changeSpec((_, spec) => {
+          spec[key] = native.defaultAppearance()[previewTheme][key];
+        });
+      },
+      'token-reset',
+    );
+    reset.title = t('Reset ', 'Restaurar ') + label;
+    reset.setAttribute('aria-label', reset.title);
+  }
   const paints = ui('colors');
   const colorLabels = {
     accent: t('Accent', 'Destaque'),
@@ -4004,6 +4581,7 @@ function appearancePanel(page) {
     const label = el('label', row, title);
     const hex = el('input', row);
     label.htmlFor = hex.id = 'theme-' + key;
+    resetToken(row, key, title);
     hex.autocomplete = 'off';
     hex.maxLength = 7;
     hex.spellcheck = false;
@@ -4051,6 +4629,7 @@ function appearancePanel(page) {
   ]) {
     const select = el('select', el('label', fonts, title));
     select.dataset.font = key;
+    resetToken(select.parentElement, key, title);
     for (const font of appearanceFonts) select.add(new Option(fontsById[font], font));
     select.onchange = () =>
       changeSpec((_, spec) => {
@@ -4077,6 +4656,7 @@ function appearancePanel(page) {
     const range = el('input', label);
     range.type = 'range';
     range.dataset.size = key;
+    resetToken(label, key, title);
     [range.min, range.max] = appearanceRanges[key];
     range.oninput = () =>
       changeSpec((_, spec) => {
@@ -5407,7 +5987,7 @@ function draw() {
   const y = panel.scrollTop;
   panel.replaceChildren();
   if (!data.translations?.[edition]) edition = null;
-  const multilingual = cloud || !!data.translations || !!data.posts;
+  const multilingual = native || cloud || !!data.translations || !!data.posts;
   $('tabs').children[3].hidden = !multilingual;
   if (!multilingual && tab === 3) tab = 1;
   if (multilingual && !native) editions();
@@ -5697,14 +6277,17 @@ if (native) {
     button.disabled = source.disabled;
   }
 }
+const workspace = native ? workspaceNav() : null;
 function placeEditor() {
   const phone = touchMode();
   if (native) {
     if (narrow.matches) {
+      aside.append(workspace);
       hint.before(pagePicker);
       quickTools.append($('status'));
     } else {
       document.querySelector('.bar').insertBefore(pagePicker, $('sizes'));
+      pagePicker.after(workspace);
       document.querySelector('.tools').before($('status'));
     }
   }
@@ -5975,7 +6558,7 @@ files.onclick = () => {
     visit.href = publicURL();
     visit.target = '_blank';
     visit.rel = 'noopener noreferrer';
-    if (!conflict)
+    if (cloud && !conflict)
       act(
         sheet,
         t('Sync now', 'Sincronizar agora'),
@@ -6121,11 +6704,44 @@ $('restore').onchange = async (e) => {
   }
 };
 const publish = $('publish');
-publish.textContent = t('Publish', 'Publicar');
+publish.textContent = localStudio ? t('Export', 'Exportar') : t('Publish', 'Publicar');
 publish.onclick = () =>
   validated((documentData) => {
     const d = profileOnly(documentData);
-    open(cloud ? t('Publish site', 'Publicar site') : t('Publish a page', 'Publicar uma página'));
+    open(
+      localStudio
+        ? t('Local Studio', 'Studio local')
+        : cloud
+          ? t('Publish site', 'Publicar site')
+          : t('Publish a page', 'Publicar uma página'),
+    );
+    if (localStudio) {
+      el(
+        'p',
+        sheet,
+        t(
+          'Saved in this browser. Import your backup in a synced Studio to publish.',
+          'Salvo neste navegador. Para publicar, restaure o backup em um Studio sincronizado.',
+        ),
+      );
+      act(
+        sheet,
+        t('Download private backup', 'Baixar backup privado'),
+        () => download(backup(documentData), 'profolio.json'),
+        'main',
+      );
+      act(sheet, t('Export public data', 'Exportar dados públicos'), () =>
+        download(backup(publicContent(documentData)), 'portfolio.json'),
+      );
+      const old = el(
+        'a',
+        sheet,
+        t('Open standalone ZIP editor ↗', 'Abrir editor de página ZIP ↗'),
+      );
+      old.className = 'link';
+      old.href = '?standalone=1&lang=' + encodeURIComponent(requested);
+      return;
+    }
     if (cloud) {
       if (native) {
         const pages = [documentData, ...Object.values(documentData.translations || {})];
@@ -6238,7 +6854,7 @@ publish.onclick = () =>
           download(zipSite(renderSite(d)), 'profolio.zip');
           return;
         }
-        const publicPage = snapshot(d);
+        const publicPage = publicContent(d);
         if (d.hero === 'text') publicPage.image = '';
         if (d.grid === 'compact')
           publicPage.projects.forEach((p) => {
@@ -6286,6 +6902,11 @@ publish.onclick = () =>
 buttons();
 draw();
 paint();
+if (native && location.hash === '#components') openCatalog();
+if (native)
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#components' && !document.querySelector('dialog[open]')) openCatalog();
+  });
 
 if (isPublished)
   watchPublished(
@@ -6381,6 +7002,8 @@ async function pullDraft(initial = false) {
         $('composer') ||
         $('doc-properties') ||
         $('component-picker') ||
+        $('studio-library') ||
+        $('save-original') ||
         $('site-icon')))
   )
     return;
@@ -6395,6 +7018,8 @@ async function pullDraft(initial = false) {
       $('composer') ||
       $('doc-properties') ||
       $('component-picker') ||
+      $('studio-library') ||
+      $('save-original') ||
       $('site-icon')
     )
       return;
@@ -6420,6 +7045,8 @@ async function pullDraft(initial = false) {
       $('composer') ||
       $('doc-properties') ||
       $('component-picker') ||
+      $('studio-library') ||
+      $('save-original') ||
       $('site-icon')
     )
       return;

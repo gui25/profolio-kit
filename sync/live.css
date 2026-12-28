@@ -1420,3 +1420,174 @@ main:has(.studio-insert) {
     font-size: 12px;
   }
 }
+
+/* Media blocks are progressively enhanced from ordinary figures and labelled rows. */
+.story-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.story-controls button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 12px;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius, 10px);
+  cursor: pointer;
+  font-size: 1rem;
+}
+.story-controls button:hover {
+  color: var(--hot);
+  border-color: var(--hot);
+}
+.story-controls output {
+  color: var(--muted);
+  font: 500 0.9rem var(--mono);
+  direction: ltr;
+}
+.story-block[data-kind='carousel'] .story-items {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.story-block[data-kind='carousel'] figure {
+  margin: 0;
+  flex: none;
+  width: 100%;
+  scroll-snap-align: start;
+}
+.story-block[data-kind='carousel'] figure img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2/1;
+  object-fit: contain;
+  background: var(--strip);
+  border-radius: var(--radius, 12px);
+}
+.story-block[data-kind='carousel'] figcaption {
+  margin: 8px 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.story-block[data-kind='terminal'] .story-items {
+  display: grid;
+  gap: 1em;
+  border: 1px solid var(--outline);
+  background: var(--strip);
+  border-radius: var(--radius, 12px);
+  padding: 1.1rem;
+  font: 500 0.93rem/1.5 var(--mono);
+}
+.story-block[data-kind='terminal'] .story-items:before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  background: var(--hot);
+  border-radius: 50%;
+  box-shadow:
+    16px 0 var(--outline),
+    32px 0 var(--outline);
+}
+.story-block[data-kind='terminal'] b {
+  display: block;
+  width: fit-content;
+  color: var(--text);
+  max-width: 100%;
+}
+.story-block[data-kind='terminal'] b:before {
+  content: '$ ';
+  color: var(--hot);
+}
+.story-block[data-kind='terminal'] .story-controls {
+  justify-content: flex-end;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-replay b {
+    animation: story-type 0.65s steps(15) calc(var(--step) * 1.25s) both;
+  }
+  .story-replay span {
+    animation: story-response 0.25s ease-out calc(var(--step) * 1.25s + 0.65s) both;
+  }
+}
+@keyframes story-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes story-response {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.story-scene {
+  display: grid;
+  place-items: center;
+  perspective: 780px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 12px);
+  background: radial-gradient(ellipse at 50% 50%, var(--soft), transparent 75%), var(--strip);
+  height: clamp(220px, 70cqi, 340px);
+  margin-bottom: 14px;
+  touch-action: pan-y;
+}
+.story-scene > div {
+  position: relative;
+  width: min(57%, 260px);
+  aspect-ratio: 2;
+  transform-style: preserve-3d;
+  transform: rotateX(58deg) rotateZ(calc(-22deg + var(--turn, 0deg)));
+}
+.story-scene > div > div {
+  position: absolute;
+  inset: 0;
+  padding: 9px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 clamp(0.75rem, 4cqi, 1.05rem) var(--mono);
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  color: var(--muted);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius, 12px);
+  box-shadow:
+    0 6px 0 var(--line),
+    0 12px 30px #0002;
+  transform: translateZ(calc(var(--layer) * clamp(39px, 12cqi, 56px)));
+}
+.story-scene .selected {
+  background: var(--hot);
+  color: var(--bg);
+  border-color: var(--hot);
+  transform: translateZ(calc(var(--layer) * clamp(39px, 12cqi, 56px))) translateX(-14%);
+}
+.story-scene + .story-items {
+  text-align: center;
+}
+.story-scene + .story-items > [hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-scene > div,
+  .story-scene > div > div {
+    transition:
+      transform 0.22s ease-out,
+      background-color 0.2s;
+  }
+}

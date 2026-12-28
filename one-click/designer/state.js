@@ -368,7 +368,105 @@ function readComponent(value, budget) {
     result.description = text(value.description, 600, 'component description');
   return result;
 }
-function readSections(items, budget) {
+// Templates are private to a single language. Links carry validated snapshots so
+// a published page never needs the private catalog to display its components.
+const libraryLimit = 48;
+function componentName(value) {
+  const name = text(value, 80, 'component name').trim();
+  assert(name, 'Name the component.');
+  return name;
+}
+
+function readLibrary(items, budget) {
+  assert(Array.isArray(items) && items.length <= libraryLimit, 'Use up to 48 saved components.');
+  const seen = new Set();
+  return Array.from(items, (entry) => {
+    record(entry, ['id', 'name', 'content']);
+    const { id } = entry;
+    assert(
+      typeof id === 'string' &&
+        /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id) &&
+        !seen.has(id),
+      'Invalid or duplicate component ID.',
+    );
+    seen.add(id);
+    return { id, name: componentName(entry.name), content: readComponent(entry.content, budget) };
+  });
+}
+
+function savedComponent(library, id) {
+  const entry = library?.find((item) => item.id === id);
+  assert(entry, 'Unknown saved component.');
+  return entry;
+}
+
+function readInstance(value, budget, library) {
+  if (value?.libraryId === undefined) return readComponent(value, budget);
+  const { libraryId, ...snapshot } = value;
+  const { content } = savedComponent(library, libraryId);
+  const instance = readComponent(snapshot, budget);
+  // A malformed import must not silently replace a visible block with private
+  // content or expand a tiny input into many copies of a large attachment.
+  assert(
+    ['body', 'title', 'description'].every((key) => content[key] === instance[key]) &&
+      Object.keys(content.media ?? {}).length === Object.keys(instance.media ?? {}).length &&
+      Object.entries(content.media ?? {}).every(([key, image]) => instance.media?.[key] === image),
+    'Linked component differs from its saved version.',
+  );
+  return { ...instance, libraryId };
+}
+
+function* componentSlots(page) {
+  for (const section of page.sections ?? []) if (section.content) yield [section, 'content'];
+  for (const project of page.projects) if (project.cardBlock) yield [project, 'cardBlock'];
+}
+
+export function linkComponent(page, id) {
+  const { content } = savedComponent(page.library, id);
+  return { ...structuredClone(content), libraryId: id };
+}
+
+export function saveComponent(page, name, content, id) {
+  const previous = id === undefined ? null : savedComponent(page.library, id);
+  assert(previous || (page.library?.length ?? 0) < libraryLimit, 'Use up to 48 saved components.');
+  // Saving an instance as a new template creates an independent original.
+  const { libraryId, ...fields } = content;
+  const entry = {
+    id: previous?.id ?? crypto.randomUUID(),
+    name: componentName(name),
+    content: readComponent(fields, { size: 0 }),
+  };
+  if (!previous) {
+    (page.library ??= []).push(entry);
+  } else {
+    page.library[page.library.indexOf(previous)] = entry;
+    for (const [owner, key] of componentSlots(page)) {
+      if (owner[key].libraryId !== id) continue;
+      owner[key] = linkComponent(page, id);
+      if (key === 'content' && owner.id.startsWith('text-'))
+        owner.title = entry.content.title ?? '';
+    }
+  }
+  return entry;
+}
+
+export function updateComponent(page, content, next) {
+  const { libraryId, ...fields } = next;
+  if (!content?.libraryId) return readComponent(fields, { size: 0 });
+  const item = savedComponent(page.library, content.libraryId);
+  saveComponent(page, item.name, fields, item.id);
+  return linkComponent(page, item.id);
+}
+
+export function removeComponent(page, id) {
+  const entry = savedComponent(page.library, id);
+  for (const [owner, key] of componentSlots(page))
+    if (owner[key].libraryId === id) delete owner[key].libraryId;
+  page.library.splice(page.library.indexOf(entry), 1);
+  if (!page.library.length) delete page.library;
+}
+
+function readSections(items, budget, library) {
   assert(Array.isArray(items) && items.length <= homeSections.length + 12, 'Invalid sections.');
   const seen = new Set();
   const result = items.map((item) => {
@@ -380,7 +478,7 @@ function readSections(items, budget) {
     const section = { id, ...(hidden === undefined ? {} : { hidden }) };
     if (item.content !== undefined) {
       assert(id === 'demo' || id.startsWith('text-'), 'Invalid component slot.');
-      section.content = readComponent(item.content, budget);
+      section.content = readInstance(item.content, budget, library);
     }
     if (homeSections.includes(id)) {
       assert(item.body === undefined, 'Invalid section fields.');
@@ -512,6 +610,7 @@ function profile(data, budget) {
     'skillIcons',
     'webAudio',
     'sections',
+    'library',
     'introBlocks',
     'listings',
     'uiText',
@@ -575,6 +674,7 @@ function profile(data, budget) {
     assert(budget.size <= totalLimit, 'Keep encoded images under 12 MiB in total.');
     return result;
   }
+  const library = data.library === undefined ? undefined : readLibrary(data.library, budget);
   let sections = {};
   if (data.jobs !== undefined) {
     assert(Array.isArray(data.jobs) && data.jobs.length <= 36, 'Invalid experience');
@@ -629,10 +729,13 @@ function profile(data, budget) {
   }
   return {
     ...sections,
+    ...(library?.length ? { library } : {}),
     ...(data.uiText !== undefined ? { uiText: readUIText(data.uiText) } : {}),
     ...(data.listings !== undefined ? { listings: readListings(data.listings) } : {}),
     ...(data.introBlocks !== undefined ? { introBlocks: readIntroBlocks(data.introBlocks) } : {}),
-    ...(data.sections !== undefined ? { sections: readSections(data.sections, budget) } : {}),
+    ...(data.sections !== undefined
+      ? { sections: readSections(data.sections, budget, library) }
+      : {}),
     ...(data.webAudio !== undefined ? { webAudio: validateAudio(data.webAudio, true) } : {}),
     ...(data.seo
       ? {
@@ -696,7 +799,7 @@ function profile(data, budget) {
       return {
         ...(project.cardMotion !== undefined ? { cardMotion: project.cardMotion } : {}),
         ...(project.cardBlock !== undefined
-          ? { cardBlock: readComponent(project.cardBlock, budget) }
+          ? { cardBlock: readInstance(project.cardBlock, budget, library) }
           : {}),
         ...(project.slug !== undefined ? { slug: project.slug } : {}),
         ...(project.seo !== undefined
@@ -802,6 +905,8 @@ export function normalize(data) {
 export function publicContent(data) {
   const page = normalize(data);
   for (const view of [page, ...Object.values(page.translations ?? {})]) {
+    delete view.library;
+    for (const [owner, key] of componentSlots(view)) delete owner[key].libraryId;
     // The reader never receives editable data for hidden sections.
     if (view.sections) {
       const hidden = new Set(view.sections.filter((item) => item.hidden).map((item) => item.id));
@@ -885,7 +990,13 @@ export function lastBase() {
 }
 function draft(value, base) {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('profolio-kit-designer', 1);
+    const request = indexedDB.open(
+      globalThis.document?.documentElement?.dataset?.localStudio &&
+        globalThis.document.documentElement.dataset.portfolio
+        ? 'profolio-local-visual'
+        : 'profolio-kit-designer',
+      1,
+    );
     request.onupgradeneeded = () => request.result.createObjectStore('drafts');
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {

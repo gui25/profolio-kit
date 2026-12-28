@@ -31,6 +31,7 @@ export function changes(a, b, t) {
     [
       t('Design and sections', 'Design e seções'),
       [
+        'library',
         'favicon',
         'uiText',
         'listings',
@@ -90,6 +91,7 @@ export function editorial({
   normalize,
   publicContent,
   getData,
+  compareVersion,
   currentPage,
   restore,
   change,
@@ -148,6 +150,10 @@ export function editorial({
           new Date(v.at).toLocaleString(document.documentElement.lang) + ' · ' + v.label,
         );
         el('p', row, v.data.name + ' · ' + v.data.role);
+        if (compareVersion)
+          act(row, t('Compare visually', 'Comparar visualmente'), () =>
+            compareVersion(v.data, getData()),
+          );
         const diff = changes(v.data, getData(), t);
         el('p', row, diff.join(' / ') || t('Same content', 'Conteúdo idêntico'));
         act(
@@ -510,6 +516,10 @@ export function editorial({
           );
           return;
         }
+        if (compareVersion)
+          act(box, t('Compare visually', 'Comparar visualmente'), () =>
+            compareVersion(live.data, page),
+          );
         const diff = changes(live.data, page, t);
         summary.textContent =
           diff.join(' / ') || t('Matches the live version.', 'Igual à versão publicada.');

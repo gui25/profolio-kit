@@ -23,7 +23,10 @@
     "dev": "npm run studio",
     "preview": "node scripts/preview.ts",
     "build:studio": "node scripts/cloud.ts",
-    "build:all": "turbo run build --filter=@profolio/website --filter=@profolio/studio"
+    "build:all": "turbo run build --filter=@profolio/website --filter=@profolio/studio",
+    "storybook": "npm run build && npm --prefix storybook ci && npm --prefix storybook start",
+    "storybook:build": "npm run build && npm --prefix storybook ci && npm --prefix storybook run build",
+    "storybook:test": "npm --prefix storybook test && node storybook/studio.mjs"
   },
   "devDependencies": {
     "@mdx-js/mdx": "3.1.1",

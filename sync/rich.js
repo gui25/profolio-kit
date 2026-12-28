@@ -15,6 +15,7 @@ export function withPreview(body, type, plain = false) {
 }
 export function mountPreviews(doc, origin) {
   mountComparisons(doc);
+  for (const host of doc.querySelectorAll('.story-block[data-kind]')) mountWidget(host);
   for (const host of doc.querySelectorAll('[data-pending-preview]')) {
     const config = JSON.parse(host.dataset.pendingPreview);
     delete host.dataset.pendingPreview;
@@ -145,6 +146,9 @@ export function safeTarget(value, image = false) {
 // Structured MDX blocks are plain data, never executable component props.
 // Keep attachments in Markdown image nodes so existing draft pruning still works.
 export const blockKinds = {
+  carousel: ['Image carousel', 'Carrossel de imagens', '◧', 'photos slider fotos slides'],
+  terminal: ['Animated terminal', 'Terminal animado', '>_', 'commands code comandos código'],
+  layers: ['3D layers', 'Camadas 3D', '◈', 'depth perspective stack perspectiva interação'],
   gallery: ['Gallery', 'Galeria', '▧', 'fotos photos slides imagens'],
   video: ['Video', 'Vídeo', '▷', 'youtube vimeo mp4 player'],
   demo: ['Project demo', 'Demo do projeto', '↗', 'demonstração projeto live link site'],
@@ -180,6 +184,8 @@ function validBlock(kind, title, rows) {
   if (kind === 'toc') return rows.length === 0;
   if (!rows.length) return false;
   if (kind === 'compare' && rows.length !== 2) return false;
+  if (kind === 'carousel' && rows.length < 2) return false;
+  if (kind === 'layers' && (rows.length < 2 || rows.length > 4)) return false;
   if (kind === 'columns' && (rows.length < 2 || rows.length > 3)) return false;
   const link = ['video', 'demo', 'github', 'figma'].includes(kind);
   if (link && rows.length !== 1) return false;
@@ -193,7 +199,7 @@ function validBlock(kind, title, rows) {
     const [label, value] = pair;
     if (label.length > 160 || !value.trim()) return false;
     if (link) return blockUrl(kind, value);
-    if (['gallery', 'compare'].includes(kind))
+    if (['gallery', 'compare', 'carousel'].includes(kind))
       return /^\/media\/studio-[a-f0-9-]{36}\.webp$/.test(value);
     return !!label.trim();
   });
@@ -201,7 +207,7 @@ function validBlock(kind, title, rows) {
 
 export function portfolioNode(kind, title, rows) {
   if (!validBlock(kind, title, rows)) throw new TypeError('Invalid portfolio block');
-  const images = kind === 'gallery' || kind === 'compare';
+  const images = ['gallery', 'compare', 'carousel'].includes(kind);
   const settings = encodeURIComponent(
     JSON.stringify([title, images ? rows.map(([alt]) => alt) : rows]),
   );
@@ -241,7 +247,7 @@ export function readPortfolio(node) {
     const pair = JSON.parse(decodeURIComponent(data));
     if (!Array.isArray(pair) || pair.length !== 2) return null;
     let [title, rows] = pair;
-    if (kind === 'gallery' || kind === 'compare') {
+    if (['gallery', 'compare', 'carousel'].includes(kind)) {
       if (rows.length !== node.children.length) return null;
       rows = rows.map((label, i) => {
         const p = node.children[i],
@@ -305,7 +311,7 @@ function renderPortfolio(host, config, env) {
     grid.setAttribute('aria-label', name);
     return host;
   }
-  if (kind === 'gallery' || kind === 'compare') {
+  if (['gallery', 'compare', 'carousel'].includes(kind)) {
     rows.forEach(([alt, url], i) => {
       const figure = part(grid, 'figure');
       renderNode(figure, { type: 'image', url, alt }, env);
@@ -358,7 +364,110 @@ function renderPortfolio(host, config, env) {
       part(item, 'span', value);
     }
   mountComparisons(host);
+  mountWidget(host);
   return host;
+}
+
+// Both the detached Studio DOM and the published reader use this enhancement.
+// Keep the transcript and its media readable when scripts are disabled.
+function mountWidget(host) {
+  const kind = host.dataset.kind;
+  const doc = host.ownerDocument;
+  if (
+    !doc.defaultView ||
+    !['carousel', 'terminal', 'layers'].includes(kind) ||
+    host.querySelector(':scope > .story-controls')
+  )
+    return;
+  const grid = host.querySelector(':scope > .story-items');
+  if (!grid?.children.length) return;
+  const rows = [...grid.children];
+  const pt = doc.documentElement.lang.startsWith('pt');
+  const reduced = () => doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tools = part(host, 'div');
+  tools.className = 'story-controls';
+  const control = (text, name) => {
+    const button = part(tools, 'button', text);
+    button.type = 'button';
+    button.setAttribute('aria-label', name);
+    return button;
+  };
+  if (kind === 'terminal') {
+    grid.dir = 'ltr';
+    const action = pt ? 'Repetir animação' : 'Replay animation';
+    const replay = control('↻ ' + action, action);
+    for (const [i, row] of rows.entries()) row.style.setProperty('--step', String(i));
+    replay.onclick = () => {
+      grid.classList.remove('story-replay');
+      if (!reduced()) {
+        void grid.offsetWidth;
+        grid.classList.add('story-replay');
+      }
+    };
+    grid.classList.add('story-replay');
+    return;
+  }
+  const rtl = doc.documentElement.dir === 'rtl';
+  const prev = control(rtl ? '→' : '←', pt ? 'Anterior' : 'Previous');
+  const count = part(tools, 'output');
+  count.setAttribute('aria-live', 'polite');
+  const next = control(rtl ? '←' : '→', pt ? 'Próximo' : 'Next');
+  let current = 0;
+  const update = (index) => {
+    current = (index + rows.length) % rows.length;
+    count.textContent = current + 1 + ' / ' + rows.length;
+  };
+  if (kind === 'carousel') {
+    grid.tabIndex = 0;
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', pt ? 'Carrossel de imagens' : 'Image carousel');
+    const go = (step) => {
+      update(current + step);
+      grid.scrollTo({
+        left: (rtl ? -1 : 1) * current * grid.clientWidth,
+        behavior: reduced() ? 'instant' : 'smooth',
+      });
+    };
+    prev.onclick = () => go(-1);
+    next.onclick = () => go(1);
+    grid.onkeydown = (e) => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      go((e.key === 'ArrowRight' ? 1 : -1) * (rtl ? -1 : 1));
+    };
+    grid.onscroll = () => {
+      if (grid.clientWidth) update(Math.round(Math.abs(grid.scrollLeft) / grid.clientWidth));
+    };
+    update(0);
+    return;
+  }
+  const scene = part(host, 'div');
+  scene.className = 'story-scene';
+  scene.setAttribute('aria-hidden', 'true');
+  grid.before(scene);
+  const deck = part(scene, 'div');
+  const tiles = rows.map((row, i) => {
+    const tile = part(deck, 'div', row.querySelector('b').textContent);
+    tile.style.setProperty('--layer', String(i - (rows.length - 1) / 2));
+    return tile;
+  });
+  const show = (index) => {
+    update(index);
+    rows.forEach((row, i) => {
+      row.hidden = i !== current;
+      tiles[i].classList.toggle('selected', i === current);
+    });
+  };
+  grid.setAttribute('aria-live', 'polite');
+  prev.onclick = () => show(current - 1);
+  next.onclick = () => show(current + 1);
+  scene.onpointermove = (event) => {
+    if (reduced()) return;
+    const box = scene.getBoundingClientRect();
+    scene.style.setProperty('--turn', ((event.clientX - box.left) / box.width) * 36 - 18 + 'deg');
+  };
+  scene.onpointerleave = scene.onpointerup = () => scene.style.removeProperty('--turn');
+  show(0);
 }
 
 function mountComparisons(scope) {
