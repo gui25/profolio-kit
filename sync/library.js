@@ -184,6 +184,8 @@ export function openLibrary(ctx) {
   close.setAttribute('aria-label', t('Close library', 'Fechar biblioteca'));
   if (ctx.onlyBlocks) close.style.marginInlineStart = 'auto';
   const rail = node(modal, 'div', 'lib-rail');
+  rail.id = 'library-browser';
+  browse.setAttribute('aria-controls', rail.id);
   const search = node(rail, 'input');
   search.type = 'search';
   search.placeholder = t('Find a component…', 'Buscar componente…');
@@ -218,9 +220,16 @@ export function openLibrary(ctx) {
     showList();
   });
   const results = node(rail, 'div', 'lib-results');
+  results.id = 'library-results';
+  results.setAttribute('role', 'group');
+  results.setAttribute('aria-label', t('Components', 'Componentes'));
+  search.setAttribute('aria-controls', results.id);
+  const announcement = node(rail, 'span', 'lib-status');
+  announcement.setAttribute('role', 'status');
   const workspace = node(modal, 'div', 'lib-work');
   const titlebar = node(workspace, 'div', 'lib-title');
   const title = node(titlebar, 'h3');
+  title.tabIndex = -1;
   const favorite = button(
     titlebar,
     '',
@@ -320,20 +329,27 @@ export function openLibrary(ctx) {
   function toggleMenu(open) {
     modal.toggleAttribute('data-menu', open);
     browse.setAttribute('aria-expanded', String(open));
-    if (open && !menuMedia.matches) search.focus();
-    else if (menuMedia.matches) browse.focus();
+    if (menuMedia.matches && modal.open) {
+      if (open) results.querySelector('[aria-current]')?.focus({ preventScroll: false });
+      if (!open || !results.querySelector('[aria-current]')) browse.focus();
+    }
   }
   function choose(story) {
     toggleMenu(false);
     recent = [story.id, ...recent.filter((id) => id !== story.id)].slice(0, 12);
     saveList('recent', recent);
-    if (current === story) return showList();
-    current = story;
-    values = {};
-    variant = 0;
-    state = stateMenu.value = 'default';
-    tab = 'controls';
-    refresh();
+    if (current === story) showList();
+    else {
+      current = story;
+      values = {};
+      variant = 0;
+      state = stateMenu.value = 'default';
+      tab = 'controls';
+      refresh();
+    }
+    // The selected result has been replaced. Move focus into the visible
+    // inspector instead of losing the next Tab to the document body.
+    title.focus({ preventScroll: true });
   }
   function showList() {
     const term = fold(search.value.trim());
@@ -407,6 +423,7 @@ export function openLibrary(ctx) {
       }
     }
     total.textContent = String(count);
+    announcement.textContent = t('Results', 'Resultados') + ' · ' + count;
     if (!count)
       node(
         results,
@@ -425,15 +442,72 @@ export function openLibrary(ctx) {
             : t('No matches. Try another name.', 'Nenhum resultado. Tente outro nome.'),
       );
   }
-  search.oninput = showList;
+  search.oninput = () => {
+    results.scrollTop = 0;
+    showList();
+  };
   search.onkeydown = (e) => {
-    if (e.key === 'Enter') results.querySelector('button')?.click();
+    if (e.isComposing) return;
+    if (e.key === 'Enter' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const first = results.querySelector('button');
+      if (e.key === 'Enter') first?.click();
+      else first?.focus();
+    }
+  };
+  results.onkeydown = (e) => {
+    if (
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      !['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+    )
+      return;
+    const items = Array.from(results.querySelectorAll('button'));
+    const index = items.indexOf(e.target);
+    if (index < 0) return;
+    e.preventDefault();
+    if (e.key === 'ArrowUp' && !index) return search.focus();
+    const next =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? items.length - 1
+          : index + (e.key === 'ArrowDown' ? 1 : -1);
+    items[next]?.focus();
+  };
+  rail.onkeydown = (e) => {
+    if (e.key === 'Escape' && !e.isComposing && search.value) {
+      e.preventDefault();
+      search.value = '';
+      search.oninput();
+      search.focus();
+    }
   };
   const sections = {
     controls: t('Properties', 'Propriedades'),
     access: t('Accessibility', 'Acessibilidade'),
     code: t('Code', 'Código'),
     usage: t('Usage', 'Uso'),
+  };
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-label', t('Component details', 'Detalhes do componente'));
+  panel.id = 'library-panel';
+  panel.setAttribute('role', 'tabpanel');
+  panel.tabIndex = 0;
+  tabs.onkeydown = (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const items = Array.from(tabs.children);
+    const index = items.indexOf(e.target);
+    const next =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? items.length - 1
+          : (index + items.length + (e.key === 'ArrowRight' ? 1 : -1)) % items.length;
+    items[next].focus();
+    items[next].click();
   };
   for (const [id, name] of Object.entries(sections)) {
     const b = button(tabs, name, () => {
@@ -442,6 +516,9 @@ export function openLibrary(ctx) {
       b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
     b.dataset.panel = id;
+    b.id = 'library-tab-' + id;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-controls', panel.id);
   }
   const body = () => (current.itemId ? current.content.body : storyBody(current, variant, values));
   const content = () => ({ ...structuredClone(current.content || {}), body: body(), mdx: true });
@@ -502,8 +579,12 @@ export function openLibrary(ctx) {
     else button(footer, t('Edit design', 'Editar design'), () => finish(ctx.design), 'lib-primary');
   }
   function inspect() {
-    for (const btn of tabs.children)
-      btn.setAttribute('aria-pressed', String(btn.dataset.panel === tab));
+    for (const btn of tabs.children) {
+      const selected = btn.dataset.panel === tab;
+      btn.setAttribute('aria-selected', String(selected));
+      btn.tabIndex = selected ? 0 : -1;
+      if (selected) panel.setAttribute('aria-labelledby', btn.id);
+    }
     panel.replaceChildren();
     panel.scrollTop = 0;
     if (tab === 'controls') {
@@ -513,13 +594,16 @@ export function openLibrary(ctx) {
         const field = node(panel, 'label', '', t('Variant', 'Variante'));
         select(
           field,
-          label(current.name),
+          t('Variant', 'Variante') + ' · ' + label(current.name),
           Object.fromEntries(current.variants.map((v, i) => [i, label(v.name)])),
           variant,
           (v) => {
             variant = Number(v);
             values = {};
+            const offset = panel.scrollTop;
             inspect();
+            panel.scrollTop = offset;
+            panel.querySelector('select')?.focus({ preventScroll: true });
             draw();
             actions();
           },
@@ -539,13 +623,29 @@ export function openLibrary(ctx) {
           input.step = lab.step;
           input.value = values[field.key] ?? [lab.initial, lab.min, lab.max][variant];
         } else input.value = values[field.key] ?? sample ?? field.value;
-        input.maxLength = 160;
+        if (input.type === 'text')
+          input.maxLength = current.preview
+            ? ['artist', 'track1'].includes(field.key)
+              ? 32
+              : 120
+            : field.key === 'url'
+              ? 2048
+              : 160;
+        if (input.type === 'number')
+          input.onblur = () => {
+            const fallback = [lab.initial, lab.min, lab.max][variant];
+            const n = Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : fallback;
+            const exact = Math.min(lab.max, Math.max(lab.min, Math.round(n / lab.step) * lab.step));
+            if (input.value !== String(exact)) {
+              input.value = String(exact);
+              input.oninput();
+            }
+          };
         input.oninput = () => {
           values[field.key] = input.value;
           clearTimeout(debounce);
           debounce = setTimeout(() => {
             draw();
-            actions();
           }, 180);
         };
       }
@@ -638,7 +738,9 @@ export function openLibrary(ctx) {
           const matches = Array.from(doc.querySelectorAll(query)).filter(
             (n) =>
               n.getClientRects().length &&
-              (n.tagName === 'IMG' || (n.tabIndex >= 0 && !n.disabled)),
+              doc.defaultView.getComputedStyle(n).visibility === 'visible' &&
+              (n.tagName === 'IMG' ||
+                (n.tabIndex >= 0 && !n.matches(':disabled') && !n.closest('[inert]'))),
           );
           const stat = node(panel, 'div', 'lib-stat', name);
           node(stat, 'b', '', String(matches.length));
@@ -735,8 +837,10 @@ export function openLibrary(ctx) {
               e.key === 'Escape' &&
               !e.defaultPrevented &&
               !item.doc.querySelector('dialog[open]')
-            )
-              modal.close();
+            ) {
+              e.preventDefault();
+              exitLayer();
+            }
           });
         } catch {
           if (token !== generation) return;
@@ -759,18 +863,18 @@ export function openLibrary(ctx) {
     draw();
     workspace.scrollTop = 0;
   }
-  modal.addEventListener('cancel', (e) => {
-    if (modal.hasAttribute('data-storybook')) {
-      e.preventDefault();
-      toggleBook();
-    } else if (modal.hasAttribute('data-expanded') && !modal.hasAttribute('data-menu')) {
-      e.preventDefault();
+  function exitLayer() {
+    if (modal.hasAttribute('data-storybook')) toggleBook();
+    else if (menuMedia.matches && modal.hasAttribute('data-menu')) toggleMenu(false);
+    else if (modal.hasAttribute('data-expanded')) {
       modal.removeAttribute('data-expanded');
       updateSize();
-    } else if (modal.hasAttribute('data-menu')) {
-      e.preventDefault();
-      toggleMenu(false);
-    }
+      enlarge.focus();
+    } else modal.close();
+  }
+  modal.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    exitLayer();
   });
   modal.onclose = () => {
     generation++;

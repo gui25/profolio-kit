@@ -81,6 +81,20 @@ try {
   await p.keyboard.press('Escape');
   await f.locator('.studio-component h2').first().waitFor();
   assert.deepEqual(await f.locator('.studio-component h2').allTextContents(), ['Edited example']);
+  const email = f.locator('.canvas-email input');
+  const heading = f.locator('#contact-heading');
+  const original = await heading.textContent();
+  await email.fill('broken@');
+  await p.locator('#publish').tap();
+  assert.equal(await p.locator('#dialog').isVisible(), false);
+  assert.equal(await email.getAttribute('aria-invalid'), 'true');
+  assert.ok(await email.evaluate((el) => el === el.ownerDocument.activeElement));
+  await email.fill('contact@example.org');
+  assert.equal(
+    await f.locator('#contact a[href^="mailto:"]').first().getAttribute('href'),
+    'mailto:contact@example.org',
+  );
+  assert.equal(await heading.textContent(), original);
   await p.locator('#workspace-pages').tap();
   await p.locator('.map-item button').filter({ hasText: '/en/blog/' }).first().tap();
   await p.waitForURL((url) => url.hash === '#edit/blog');

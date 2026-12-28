@@ -3232,3 +3232,24 @@ body.canvas-only #edit-drawer .history-actions button {
   width: auto;
   margin: 0;
 }
+
+/* Keep controls reachable at high zoom and give feedback room to wrap. */
+[data-portfolio] .publish-summary dd {
+  margin: 0;
+  align-self: center;
+  text-align: end;
+}
+[data-portfolio] #sheet [role='status'] {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 781px) {
+  [data-portfolio] body .studio-header #status[role='button'] {
+    min-height: 40px;
+  }
+}
+@media (min-width: 408px) and (max-width: 539px) {
+  [data-portfolio] body.visual-mobile:not(.wide) .studio-header .brand {
+    width: 30px;
+    height: 44px;
+  }
+}

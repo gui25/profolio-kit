@@ -44,6 +44,7 @@
 #studio-library button:hover {
   background: var(--soft);
 }
+#studio-library button[aria-selected='true'],
 #studio-library button[aria-pressed='true'],
 #studio-library button[aria-current='true'] {
   background: color-mix(in srgb, var(--accent) 14%, var(--surface));
@@ -590,5 +591,54 @@
   }
   #studio-library .lib-top .lib-embedded:not([hidden]) {
     padding-inline: 6px;
+  }
+}
+
+#studio-library .lib-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+#studio-library :is(button, input, select, summary, a, [role='tabpanel']):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+#studio-library .lib-rail input {
+  width: 100%;
+}
+@media (max-width: 800px) {
+  #studio-library .lib-title h3 {
+    font-size: 16px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  #studio-library :is(.lib-browse, .lib-favorite, .lib-expand, .lib-close, .lib-tools button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #studio-library .lib-tabs {
+    padding-inline: 5px;
+    gap: 2px;
+  }
+  #studio-library .lib-tabs button {
+    padding-inline: 5px;
+  }
+  #studio-library .lib-rail {
+    padding-top: 8px;
+  }
+}
+@media (max-height: 510px) and (min-width: 801px) {
+  #studio-library .lib-work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #studio-library .lib-tabs {
+    display: flex;
+    overflow: auto;
+    flex: none;
   }
 }
