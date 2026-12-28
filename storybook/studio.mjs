@@ -18,7 +18,7 @@ try {
   p.on('dialog', (dialog) =>
     dialog.accept(dialog.type() === 'prompt' ? 'Linked example' : undefined),
   );
-  await p.route('**/*', async (route) => {
+  await p.context().route('**/*', async (route) => {
     const url = new URL(route.request().url());
     const file = resolve(
       root,
@@ -45,6 +45,18 @@ try {
   const f = p.frameLocator('#preview'),
     book = p.locator('#studio-library');
   await book.locator('[data-story=grid-lab]').tap();
+  const link = book.locator('.lib-storybook');
+  await link.waitFor();
+  const [tab] = await Promise.all([p.context().waitForEvent('page'), link.tap()]);
+  await tab.waitForLoadState();
+  assert.equal(new URL(tab.url()).pathname, '/storybook/');
+  assert.equal(new URL(tab.url()).searchParams.get('path'), '/story/profolio-grid-lab--default');
+  await tab
+    .frameLocator('#storybook-preview-iframe')
+    .frameLocator('iframe[data-ready=true]')
+    .locator('[data-lab=grid] input')
+    .waitFor({ timeout: 15000 });
+  await tab.close();
   await book.locator('.lib-tools select').nth(1).selectOption('compare');
   for (const mode of ['dark', 'light'])
     await book
@@ -53,6 +65,7 @@ try {
       .waitFor();
   await book.locator('.lib-footer button').first().tap();
   await book.locator('[data-story^=custom-]').first().tap();
+  assert.equal(new URL(await link.getAttribute('href')).searchParams.has('path'), false);
   await book.locator('.lib-link').tap();
   await f.locator('.studio-component').first().waitFor();
   await p.locator('#workspace-library').tap();

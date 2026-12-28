@@ -5,12 +5,13 @@
 </p>
 
 <p align="center">
-  Build a portfolio, résumé and MDX blog in 30 languages. Edit visually and publish a static site.
+  A portfolio, résumé and MDX blog in 30 languages, with a visual Studio and a hosted Storybook.
 </p>
 
 <p align="center">
   <strong><a href="https://profolio-kit.vercel.app/">View live demo</a></strong> ·
-  <a href="https://profolio-kit.vercel.app/designer/">Open browser Studio</a> ·
+  <a href="https://profolio-kit.vercel.app/designer/">Open Studio</a> ·
+  <a href="https://profolio-kit.vercel.app/storybook/">Explore Storybook</a> ·
   <a href="https://gui25.github.io/profolio-kit/">Try your name and colors</a> ·
   <strong><a href="https://github.com/gui25/profolio-kit/generate">Use this template</a></strong>
 </p>
@@ -26,6 +27,20 @@
 
 **Synced Studio without a terminal.** Choose a unique random password of at least 20 characters, save it in your password manager and confirm the private and public Blob stores. Keep the suggested prefixes. After deployment, open `/designer/` on your production domain, sign in and select **Save and publish on Vercel**. Only share the password with trusted editors. Use a private repository and keep secrets away from untrusted branches. The public reader loads the latest published content. The Studio API requires the password. The editor opens the same localized portfolio visitors see. A protected Function saves private drafts. Publishing updates the active language on the original pages.
 
+## Studio and Storybook
+
+Both Vercel options in this README include the visual library and the developer Storybook in one deployment. Leave the root build command on its default. No local setup, additional project or separate Storybook account is required.
+
+| Open                                                                               | Use it to                                                                                                    |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Studio → Components** at `/designer/?lang=en#components`                         | Preview your content, compare themes and insert or reuse blocks.                                             |
+| **Storybook ↗** in the library header                                             | Open the selected built-in component in a new tab with its variant, state and theme. Your editor stays open. |
+| [Developer Storybook](https://profolio-kit.vercel.app/storybook/) at `/storybook/` | Browse Docs, adjust Controls, change viewport and run accessibility checks.                                  |
+
+Try the [interactive grid](https://profolio-kit.vercel.app/storybook/?path=/story/profolio-grid-lab--default) or its [documentation](https://profolio-kit.vercel.app/storybook/?path=/docs/profolio-grid-lab--docs). The toolbar includes English, Brazilian Portuguese and Arabic with right-to-left layout.
+
+**What gets published?** Storybook is a public, static catalog built from repository examples. It loads separately from the portfolio. It does not read your Studio workspace. Private components open the catalog home without sending their names or content. Publishing in Studio updates the portfolio. A new deployment rebuilds the technical examples.
+
 ### Explore the component library
 
 Every new deployment from the repository root includes **Studio → Components** at `/designer/?lang=en#components`. It loads on demand. Use your own portfolio data, change screen size, compare dark and light themes, preview right-to-left text and inspect properties, accessibility, usage and MDX. Choose **Design** to customize typography, spacing, borders and shadows. Individual controls can be reset.
@@ -35,7 +50,7 @@ Every new deployment from the repository root includes **Studio → Components**
 - Use **Save as** in the library or **Save a reusable copy** on a composition. **Link** keeps homepage and card instances synchronized in this language. **Insert copy** creates independent blocks. Inside a document, type `/library` to insert independent MDX content.
 - The personal library, hidden content and drafts belong in private backups. Public snapshots contain the visible instances without the library. Review the changes in **Publish** or compare a browser checkpoint in **Version history**.
 
-The [developer Storybook](storybook/README.md) uses this same catalog. After `npm ci`, run `npm run storybook` to start it on port 6006. Its dependencies and static output stay separate from the portfolio deployment.
+For custom stories, local development and browser tests, see the [Storybook contributor guide](storybook/README.md). For existing forks and build overrides, see [deployment settings](docs/deployment.md#vercel).
 
 ### Write inside a project or article
 

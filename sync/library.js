@@ -133,6 +133,31 @@ export function openLibrary(ctx) {
   const brand = node(heading, 'h2', '', t('Component library', 'Biblioteca'));
   brand.id = 'library-title';
   const total = node(heading, 'span', 'lib-count', String(list.length));
+  const book = node(heading, 'a', 'lib-storybook', 'Storybook ↗');
+  book.target = '_blank';
+  book.rel = 'noopener noreferrer';
+  book.hidden = true;
+  book.title = t('Open developer Storybook in a new tab', 'Abrir Storybook técnico em outra aba');
+  book.setAttribute('aria-label', book.title);
+  const base = new URL('/storybook/', ctx.origin);
+  // Plain exports may have no developer catalog. Never send editor data to it.
+  fetch(new URL('catalog.json', base), { credentials: 'omit', referrerPolicy: 'no-referrer' })
+    .then((response) => response.ok && response.json())
+    .then((info) => {
+      if (info?.version === 1) book.hidden = false;
+    })
+    .catch(() => {});
+  function linkStory() {
+    const url = new URL(base);
+    const lang = ['ar', 'pt-BR'].includes(ctx.lang) ? ctx.lang : 'en';
+    if (!current.itemId) {
+      const suffix = variant ? 'variant-' + variant : 'default';
+      url.searchParams.set('path', '/story/profolio-' + current.id + '--' + suffix);
+      url.searchParams.set('args', 'state:' + state);
+    }
+    url.searchParams.set('globals', 'theme:' + theme + ';language:' + lang);
+    book.href = url.href;
+  }
   const design = button(heading, t('Design', 'Design'), () => finish(ctx.design), 'lib-design');
   design.hidden = !!ctx.onlyBlocks;
   design.title = t('Edit theme tokens', 'Editar tokens do tema');
@@ -548,6 +573,7 @@ export function openLibrary(ctx) {
   }
   const observer = new ResizeObserver(resize);
   async function draw() {
+    linkStory();
     clearTimeout(debounce);
     const token = ++generation;
     observer.disconnect();

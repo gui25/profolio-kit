@@ -1,13 +1,14 @@
 import { stories, renderStory } from './generated/registry.js';
 
 const origin = location.origin;
+const catalog = new URL('./', location.href);
 const modules = Promise.all(
   ['native', 'rich', 'guide', 'model'].map(
-    (name) => import(/* @vite-ignore */ origin + '/' + name + '.js'),
+    (name) => import(/* @vite-ignore */ catalog.href + name + '.js'),
   ),
 );
 async function load(lang, route = '') {
-  const response = await fetch('/' + lang + '/' + (route || 'home') + '.txt');
+  const response = await fetch(catalog.href + lang + '/' + (route || 'home') + '.txt');
   if (!response.ok) throw Error('Missing local page fixture.');
   const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
   doc
