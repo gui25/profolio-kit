@@ -16,6 +16,7 @@ import {
   renderNode,
   renderBody,
   joinBlocks,
+  blockUnits,
   safeTarget,
   mountLabs,
 } from './rich.js';
@@ -719,7 +720,43 @@ function editPage(
     const y = down ? rect.bottom + 5 : rect.top - pop.offsetHeight - 5;
     pop.style.top = Math.max(6, Math.min(y, bottom - pop.offsetHeight)) + 'px';
   }
-  // Selection is transient. The document still consists only of normal MDX blocks.
+  // Keep the editor flat: each child remains directly editable, while a
+  // saved group moves, copies and selects as one unit.
+  function unit(block) {
+    return block?.group ? blocks.filter((b) => b.group === block.group) : [block];
+  }
+  function changeGroup() {
+    const items = chosen();
+    if (!items.length) return;
+    if (items[0].group && items.every((b) => b.group === items[0].group)) {
+      for (const item of items) delete item.group;
+    } else {
+      const start = blocks.indexOf(items[0]);
+      if (items.length < 2 || blocks.indexOf(items.at(-1)) - start + 1 !== items.length) return;
+      const identity = {};
+      const candidate = items.map((item) => ({ ...item, group: identity }));
+      const text = joinBlocks(candidate);
+      const check = parse(text);
+      if (
+        check.length !== items.length ||
+        !check[0]?.group ||
+        !check.every((item) => item.group === check[0].group)
+      )
+        return warn(
+          t(
+            'Choose filled, separate blocks to group.',
+            'Selecione blocos preenchidos e separados para agrupar.',
+          ),
+        );
+      if (
+        joinBlocks([...blocks.slice(0, start), ...candidate, ...blocks.slice(start + items.length)])
+          .length > 240000
+      )
+        return warn(t('Document too long.', 'Documento muito longo.'));
+      for (const item of items) item.group = identity;
+    }
+    moved(items[0]);
+  }
   const picked = new Set();
   const batch = el(top, 'div', 'doc-batch');
   const count = el(batch, 'span');
@@ -770,6 +807,8 @@ function editPage(
     'main',
     t('Done', 'Concluir'),
   );
+  const bundle = btn(batch, t('Group blocks', 'Agrupar blocos'), changeGroup, 'doc-group');
+  batch.insertBefore(bundle, batch.querySelector('.danger'));
   const chosen = () => blocks.filter((block) => picked.has(block));
   function mark() {
     batch.hidden = !picked.size;
@@ -779,6 +818,18 @@ function editPage(
     all.disabled = blocks.length === picked.size;
     up.disabled = picked.has(blocks[0]);
     down.disabled = picked.has(blocks.at(-1));
+    const items = chosen();
+    const single = items[0]?.group && items.every((item) => item.group === items[0].group);
+    bundle.textContent = single ? t('Ungroup', 'Desagrupar') : t('Group', 'Agrupar');
+    bundle.disabled =
+      items.length < 2 ||
+      blocks.indexOf(items.at(-1)) - blocks.indexOf(items[0]) + 1 !== items.length;
+    bundle.title = bundle.disabled
+      ? t('Select consecutive blocks', 'Selecione blocos consecutivos')
+      : single
+        ? t('Ungroup blocks', 'Desagrupar blocos')
+        : t('Group blocks', 'Agrupar blocos');
+    bundle.setAttribute('aria-label', bundle.title);
     for (const [index, row] of Array.from(paper.children).entries()) {
       const grip = row.querySelector('.doc-grip');
       if (!grip) continue;
@@ -794,7 +845,9 @@ function editPage(
         'aria-label',
         picked.size
           ? t('Select block ', 'Selecionar bloco ') + (index + 1)
-          : t('Block actions', 'Ações do bloco'),
+          : blocks[index].group
+            ? t('Group actions', 'Ações do grupo')
+            : t('Block actions', 'Ações do bloco'),
       );
     }
   }
@@ -808,9 +861,13 @@ function editPage(
     if (range && active && picked.size) {
       const a = blocks.indexOf(active),
         b = blocks.indexOf(block);
-      blocks.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((item) => picked.add(item));
-    } else if (picked.has(block)) picked.delete(block);
-    else picked.add(block);
+      const rangeItems = blocks.slice(Math.min(a, b), Math.max(a, b) + 1);
+      for (const item of [...unit(active), ...rangeItems, ...unit(block)]) picked.add(item);
+    } else
+      for (const item of unit(block)) {
+        if (picked.has(item)) picked.delete(item);
+        else picked.add(item);
+      }
     active = block;
     mark();
     rowFor(block).querySelector('.doc-grip').focus({ preventScroll: true });
@@ -848,6 +905,7 @@ function editPage(
       text = text.replaceAll('](' + key + ')', '](' + url + ')');
       updated[url] = value;
     }
+    if (after?.group) after = unit(after).at(-1);
     const added = parse(text);
     if (!added.length) return;
     const empty = after?.node.type === 'paragraph' && !after.node.children.length;
@@ -870,13 +928,15 @@ function editPage(
   }
   function shift(delta) {
     if (picked.has(delta < 0 ? blocks[0] : blocks.at(-1))) return;
-    const ordered = chosen();
-    if (delta > 0) ordered.reverse();
-    for (const item of ordered) {
-      const i = blocks.indexOf(item);
-      [blocks[i + delta], blocks[i]] = [item, blocks[i + delta]];
+    const units = blockUnits(blocks);
+    const selected = units.filter((items) => picked.has(items[0]));
+    if (delta > 0) selected.reverse();
+    for (const items of selected) {
+      const i = units.indexOf(items);
+      [units[i + delta], units[i]] = [items, units[i + delta]];
     }
-    moved(ordered[0]);
+    blocks = units.flat();
+    moved(selected[0][0]);
   }
   function moved(item) {
     const selectedItems = chosen();
@@ -905,10 +965,15 @@ function editPage(
     true,
   );
   function duplicate(block) {
-    const copy = structuredClone(block);
-    blocks.splice(blocks.indexOf(block) + 1, 0, copy);
-    redraw(copy);
-    announce(copy);
+    const items = unit(block);
+    const copies = structuredClone(items);
+    const next = [...blocks];
+    next.splice(blocks.indexOf(items.at(-1)) + 1, 0, ...copies);
+    if (joinBlocks(next).length > 240000)
+      return warn(t('Document too long.', 'Documento muito longo.'));
+    blocks = next;
+    redraw(copies[0]);
+    announce(copies[0]);
   }
   function selectOption(index) {
     const available = [...pop.querySelectorAll('button:not(:disabled)')];
@@ -1012,16 +1077,52 @@ function editPage(
         option(t('Turn into…', 'Transformar em…'), 'T', () =>
           menuAt(block, trigger, null, 'convert'),
         );
-      option(t('Select blocks', 'Selecionar blocos'), '✓', () => togglePick(block));
-      option(t('Copy block', 'Copiar bloco'), '⧉', () => copyBlocks([block]));
+      const items = unit(block);
+      option(
+        block.group
+          ? t('Select group', 'Selecionar grupo')
+          : t('Select blocks', 'Selecionar blocos'),
+        '✓',
+        () => togglePick(block),
+      );
+      if (block.group)
+        option(t('Ungroup', 'Desagrupar'), '⛓', () => {
+          items.forEach((item) => delete item.group);
+          redraw(block);
+        });
+      option(
+        block.group ? t('Copy group', 'Copiar grupo') : t('Copy block', 'Copiar bloco'),
+        '⧉',
+        () => copyBlocks(items),
+      );
       if (blockClipboard) option(t('Paste blocks', 'Colar blocos'), '▤', () => pasteBlocks(block));
       option(t('Insert above', 'Inserir acima'), '+', () => menuAt(blocks[index - 1], trigger));
-      option(t('Move up', 'Mover para cima'), '↑', () => move(block, index - 1)).disabled =
-        index === 0;
-      option(t('Move down', 'Mover para baixo'), '↓', () => move(block, index + 1)).disabled =
-        index === blocks.length - 1;
-      option(t('Duplicate', 'Duplicar'), '⧉', () => duplicate(block));
-      option(t('Delete block', 'Excluir bloco'), '×', () => remove(block)).classList.add('danger');
+      option(
+        block.group ? t('Move group up', 'Mover grupo para cima') : t('Move up', 'Mover para cima'),
+        '↑',
+        () => move(block, index - 1),
+      ).disabled = items[0] === blocks[0];
+      option(
+        block.group
+          ? t('Move group down', 'Mover grupo para baixo')
+          : t('Move down', 'Mover para baixo'),
+        '↓',
+        () => move(block, index + 1),
+      ).disabled = items.at(-1) === blocks.at(-1);
+      option(
+        block.group ? t('Duplicate group', 'Duplicar grupo') : t('Duplicate', 'Duplicar'),
+        '⧉',
+        () => duplicate(block),
+      );
+      option(
+        block.group ? t('Delete group', 'Excluir grupo') : t('Delete block', 'Excluir bloco'),
+        '×',
+        () => {
+          if (!block.group) return remove(block);
+          items.forEach((item) => picked.add(item));
+          deletePicked();
+        },
+      ).classList.add('danger');
     } else {
       let search;
       if (!slash) {
@@ -1106,6 +1207,8 @@ function editPage(
               const empty = block.node.type === 'paragraph' && !block.node.children.length;
               const at = blocks.indexOf(block);
               media = updated;
+              if (block?.group && (empty || blocks[at + 1]?.group === block.group))
+                added.forEach((item) => (item.group = block.group));
               blocks.splice(empty ? at : at + 1, empty ? 1 : 0, ...added);
               redraw(added[0]);
             });
@@ -1571,6 +1674,7 @@ function editPage(
     const block = { node: node || make(kind) };
     const empty = after?.node.type === 'paragraph' && !after.node.children.length;
     const at = blocks.indexOf(after);
+    if (after?.group && (empty || blocks[at + 1]?.group === after.group)) block.group = after.group;
     blocks.splice(empty ? at : at + 1, empty ? 1 : 0, block);
     if (kind === 'image') {
       draw();
@@ -1583,21 +1687,20 @@ function editPage(
     if (!blocks.length) blocks.push({ node: paragraph() });
     redraw(blocks[Math.max(0, i - 1)], true);
   }
-  function move(block, to, focusGrip = false) {
+  function move(block, to, focusGrip = false, drag = false) {
     if (to < 0 || to >= blocks.length) return;
-    if (picked.size) {
-      if (!picked.has(block)) picked.add(block);
-      const target = blocks[to];
-      if (picked.has(target)) return;
-      const items = chosen();
-      const after = to > blocks.indexOf(block);
-      blocks = blocks.filter((item) => !picked.has(item));
-      blocks.splice(blocks.indexOf(target) + (after ? 1 : 0), 0, ...items);
-      moved(block);
-      return;
-    }
-    blocks.splice(blocks.indexOf(block), 1);
-    blocks.splice(to, 0, block);
+    const after = to > blocks.indexOf(block);
+    const moving = unit(block);
+    if (!drag && moving.includes(blocks[to]))
+      to = blocks.indexOf(after ? moving.at(-1) : moving[0]) + (after ? 1 : -1);
+    if (!blocks[to] || moving.includes(blocks[to]) || picked.has(blocks[to])) return;
+    const target = after ? unit(blocks[to]).at(-1) : unit(blocks[to])[0];
+    if (picked.size) moving.forEach((item) => picked.add(item));
+    const items = picked.size ? chosen() : moving;
+    const set = new Set(items);
+    blocks = blocks.filter((item) => !set.has(item));
+    blocks.splice(blocks.indexOf(target) + (after ? 1 : 0), 0, ...items);
+    if (picked.size) return moved(block);
     if (focusGrip) {
       draw();
       emit();
@@ -1747,6 +1850,7 @@ function editPage(
           return;
         }
       }
+      if (block.group) next.group = block.group;
       blocks.splice(i + 1, 0, next);
       redraw(next);
     }
@@ -1864,6 +1968,7 @@ function editPage(
       if (!canAttach(updated)) throw Error(t('Use a smaller image.', 'Use uma imagem menor.'));
       if (after) {
         const b = { node: make('image') };
+        if (block.group) b.group = block.group;
         blocks.splice(blocks.indexOf(block) + 1, 0, b);
         block = b;
       }
@@ -1947,7 +2052,7 @@ function editPage(
         grip.removeAttribute('data-moving');
         cancelMove = null;
         if (end?.type === 'pointerup' && target !== from && suppressClick)
-          move(block, target, true);
+          move(block, target, true, true);
       }
       cancelMove = stop;
       grip.setPointerCapture(pointerId);
@@ -2279,7 +2384,20 @@ function editPage(
       return;
     }
     if (!blocks.length) blocks.push({ node: paragraph() });
-    blocks.forEach(drawBlock);
+    for (const members of blockUnits(blocks)) {
+      if (members.length === 1) delete members[0].group;
+      for (const item of members) drawBlock(item);
+      if (members.length > 1) {
+        for (const item of members) {
+          const line = rowFor(item);
+          line.dataset.group =
+            item === members[0] ? 'start' : item === members.at(-1) ? 'end' : 'middle';
+          const grip = line.querySelector('.doc-grip');
+          grip.title = t('Group actions', 'Ações do grupo');
+          grip.setAttribute('aria-label', grip.title);
+        }
+      }
+    }
     updateContents(paper);
     mountLabs(paper);
     availability();
@@ -2366,7 +2484,7 @@ function editPage(
         }
         if (key === 'c') {
           e.preventDefault();
-          copyBlocks(picked.size ? chosen() : [item]);
+          copyBlocks(picked.size ? chosen() : unit(item));
           return;
         }
         if (key === 'v' && blockClipboard) {

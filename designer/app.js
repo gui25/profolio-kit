@@ -300,7 +300,8 @@ function act(parent, text, fn, css = '') {
   return e;
 }
 function status(text, error = false) {
-  $('status').textContent = text;
+  $('status').replaceChildren();
+  el('span', $('status'), text);
   $('status').title = text;
   $('status').toggleAttribute('data-error', error);
 }
@@ -348,7 +349,7 @@ function currentPage(doc = data) {
   return doc.translations?.[edition] ?? doc;
 }
 function profileOnly(doc) {
-  const { translations, posts, favicon, ...page } = currentPage(doc);
+  const { translations, posts, favicon, trash, ...page } = currentPage(doc);
   return page;
 }
 function customPosts() {
@@ -1778,7 +1779,8 @@ async function openCatalog({ insert, initialId, documentBlock = false } = {}) {
 function pickDocumentBlock(insert) {
   return openCatalog({ insert, documentBlock: true });
 }
-// Use a separate local store for discarded content. Never serialize it into a release.
+// Legacy Studio used an origin-local bin. Migrate on demand while preserving
+// local-only entries if a workspace is full or the save fails.
 function trashStore(action, value) {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('profolio-trash-' + (cloud ? 'sync' : 'browser'), 1);
@@ -1802,43 +1804,55 @@ function contents(model, key) {
       ? currentPage(model).jobs
       : currentPage(model).projects;
 }
-async function discardPage(key, item, done = () => {}) {
-  const model = data,
-    page = currentPage(),
-    index = contents(data, key).indexOf(item);
+function trashSnapshot(entry) {
+  const copy = snapshot(entry);
+  // A deleted project keeps its own card snapshot if the original is removed or edited.
+  if (copy.kind === 'portfolio' && copy.item.cardBlock) delete copy.item.cardBlock.libraryId;
+  return copy;
+}
+function saveTrashChange(model) {
+  const next = normalize(model);
+  if (cloud) requireRoom(next);
+  change(() => {
+    data = next;
+    inspected = null;
+    postIndex = 0;
+  });
+}
+function forgetTrash(model, key) {
+  model.trash = model.trash.filter((row) => row.key !== key);
+  if (!model.trash.length) delete model.trash;
+}
+function discardPage(key, item, done = () => {}) {
+  const index = contents(data, key).indexOf(item);
   if (index < 0) return;
+  const model = snapshot(data),
+    page = currentPage(model);
   if (key === 'experience') preserveJobs(page);
-  const entry = {
+  const [removed] = contents(model, key).splice(index, 1);
+  const entry = trashSnapshot({
     key: crypto.randomUUID(),
     kind: key,
     lang: page.lang,
     at: Date.now(),
     index,
-    item: snapshot(item),
-  };
+    item: removed,
+  });
+  (model.trash ??= []).push(entry);
+  if (key === 'blog' && !item.page && page.listings?.blog?.order)
+    page.listings.blog.order = page.listings.blog.order.filter((id) => id !== postKey(item));
   try {
-    await trashStore('add', entry);
-    if (
-      model !== data ||
-      page !== currentPage() ||
-      contents(data, key)[index] !== item ||
-      JSON.stringify(item) !== JSON.stringify(entry.item)
-    ) {
-      await trashStore('delete', entry.key);
-      return;
-    }
-    change(() => {
-      if (key === 'experience') preserveJobs(page);
-      contents(data, key).splice(index, 1);
-      if (key === 'blog' && !item.page && page.listings?.blog?.order)
-        page.listings.blog.order = page.listings.blog.order.filter((id) => id !== postKey(item));
-      inspected = null;
-      postIndex = 0;
-    });
-    done();
-  } catch {
-    alert(t('Trash unavailable. Nothing deleted.', 'Lixeira indisponível. Nada foi removido.'));
+    saveTrashChange(model);
+  } catch (e) {
+    alert(
+      t(
+        'Nothing deleted. Check the draft or clear space in Trash. ',
+        'Nada foi removido. Confira o rascunho ou libere espaço na lixeira. ',
+      ) + e.message,
+    );
+    return;
   }
+  done();
 }
 async function openTrash() {
   open(t('Trash', 'Lixeira'));
@@ -1847,24 +1861,122 @@ async function openTrash() {
   el(
     'p',
     box,
-    t(
-      'Stored on this device, for this language.',
-      'Itens deste idioma guardados neste dispositivo.',
-    ),
+    cloud
+      ? t(
+          'Private to this workspace. Items sync with your draft and use its storage.',
+          'Privada deste espaço. Os itens sincronizam com seu rascunho e usam o espaço dele.',
+        )
+      : t(
+          'Stored on this device and in private backups.',
+          'Itens deste dispositivo e dos backups privados.',
+        ),
   );
-  try {
-    const rows = (await trashStore('getAll'))
-      .filter((r) => r.lang === currentPage().lang)
-      .sort((a, b) => b.at - a.at);
-    if (!rows.length) el('p', box, t('Trash is empty.', 'A lixeira está vazia.'));
-    for (const r of rows) {
-      const row = el('section', box);
-      el('strong', row, r.item.title || r.item.company || sectionNames[r.kind]);
-      el(
-        'p',
-        row,
-        sectionNames[r.kind] + ' · ' + new Date(r.at).toLocaleString(document.documentElement.lang),
+  const rows = [...(data.trash || [])].sort((a, b) => b.at - a.at);
+  if (rows.length) {
+    const formatter = new Intl.NumberFormat(document.documentElement.lang, {
+      style: 'unit',
+      unit: 'kilobyte',
+      maximumFractionDigits: 1,
+    });
+    const bytes = (value) => new Blob([JSON.stringify(value)]).size;
+    const amount = formatter.format(bytes(rows) / 1000);
+    el('strong', box, t('Trash', 'Lixeira') + ' · ' + rows.length + ' / 500 · ' + amount);
+    if (cloud) {
+      const limit = 3950000;
+      const space = el('meter', box);
+      space.style.cssText = 'display:block;width:100%;height:16px;accent-color:var(--accent)';
+      space.min = 0;
+      space.max = limit;
+      space.high = limit * 0.85;
+      space.optimum = 0;
+      space.value = bytes(data);
+      const caption = el(
+        'small',
+        box,
+        t('Space left in the private draft', 'Espaço livre no rascunho privado') +
+          ' · ' +
+          formatter.format(Math.max(0, limit - space.value) / 1000),
       );
+      space.setAttribute('aria-label', t('Private draft size', 'Tamanho do rascunho privado'));
+      space.setAttribute('aria-valuetext', caption.textContent);
+    }
+  }
+  const empty = el('p', box, t('Trash is empty.', 'A lixeira está vazia.'));
+  empty.hidden = !!rows.length;
+  const refresh = () => {
+    if (box.isConnected && dialog.open) openTrash();
+  };
+  const render = (r, legacy = false) => {
+    empty.hidden = true;
+    const row = el('section', box);
+    el('strong', row, r.item.title || r.item.company || sectionNames[r.kind]);
+    el(
+      'p',
+      row,
+      [
+        languages[r.lang],
+        sectionNames[r.kind],
+        new Date(r.at).toLocaleString(document.documentElement.lang),
+        legacy ? t('Only on this device', 'Só neste dispositivo') : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    );
+    if (legacy)
+      act(
+        row,
+        cloud
+          ? t('Sync with draft', 'Sincronizar com o rascunho')
+          : t('Move to draft', 'Mover para o rascunho'),
+        async () => {
+          try {
+            const model = snapshot(data);
+            (model.trash ??= []).push(r);
+            saveTrashChange(model);
+            await queue;
+            if (!dirty && data.trash?.some((entry) => entry.key === r.key))
+              await trashStore('delete', r.key);
+            refresh();
+          } catch (e) {
+            alert(e.message);
+          }
+        },
+        'outline',
+      );
+    if (r.lang !== currentPage().lang) {
+      if (data.lang === r.lang || data.translations?.[r.lang]) {
+        const switchLanguage = act(
+          row,
+          t('Switch to ', 'Mudar para ') + languages[r.lang],
+          async () => {
+            switchLanguage.disabled = true;
+            try {
+              await catalog(r.lang);
+              if (!box.isConnected || !dialog.open) return;
+              edition = data.lang === r.lang ? null : r.lang;
+              inspected = null;
+              postIndex = 0;
+              tab = 0;
+              group = null;
+              draw();
+              paint(true);
+              refresh();
+            } finally {
+              switchLanguage.disabled = false;
+            }
+          },
+          'outline',
+        );
+      } else
+        el(
+          'small',
+          row,
+          t(
+            'Add this language again to restore.',
+            'Adicione este idioma novamente para restaurar.',
+          ),
+        );
+    } else
       act(
         row,
         t('Restore', 'Restaurar'),
@@ -1872,6 +1984,7 @@ async function openTrash() {
           const model = snapshot(data),
             items = contents(model, r.kind);
           if (r.lang !== currentPage().lang) return;
+          if (!legacy && !model.trash?.some((entry) => entry.key === r.key)) return refresh();
           if (r.kind === 'experience') preserveJobs(currentPage(model));
           if (
             items.some(
@@ -1884,16 +1997,14 @@ async function openTrash() {
             return;
           }
           items.splice(r.index, 0, r.item);
+          if (!legacy) forgetTrash(model, r.key);
           try {
-            const next = normalize(model);
-            requireRoom(next);
-            change(() => {
-              data = next;
-              inspected = null;
-            });
-            await queue;
-            if (!dirty) await trashStore('delete', r.key);
-            if (box.isConnected) openTrash();
+            saveTrashChange(model);
+            if (legacy) {
+              await queue;
+              if (!dirty) await trashStore('delete', r.key);
+            }
+            refresh();
           } catch (e) {
             alert(
               t(
@@ -1905,24 +2016,52 @@ async function openTrash() {
         },
         'main',
       );
-      act(
-        row,
-        t('Delete permanently', 'Excluir permanentemente'),
-        async () => {
-          if (!confirm(t('Delete this copy permanently?', 'Excluir esta cópia definitivamente?')))
-            return;
-          try {
-            await trashStore('delete', r.key);
-            if (box.isConnected) openTrash();
-          } catch (e) {
-            error(e);
+    act(
+      row,
+      t('Delete permanently', 'Excluir permanentemente'),
+      async () => {
+        if (
+          !confirm(
+            t(
+              'Delete this copy from Trash? Older backups and versions are unchanged.',
+              'Excluir esta cópia da lixeira? Backups e versões anteriores não mudam.',
+            ),
+          )
+        )
+          return;
+        try {
+          if (legacy) await trashStore('delete', r.key);
+          else if (data.trash?.some((entry) => entry.key === r.key)) {
+            const model = snapshot(data);
+            forgetTrash(model, r.key);
+            saveTrashChange(model);
           }
-        },
-        'outline',
-      );
+          refresh();
+        } catch (e) {
+          error(e);
+        }
+      },
+      'outline',
+    );
+  };
+  rows.forEach((row) => render(row));
+  try {
+    const legacy = await trashStore('getAll');
+    if (!box.isConnected || !dialog.open) return;
+    for (const value of legacy) {
+      if (rows.some((r) => r.key === value.key)) continue;
+      const r = normalize({ ...defaults(), trash: [trashSnapshot(value)] }).trash[0];
+      render(r, true);
     }
-  } catch (e) {
-    el('p', box, t('Cannot open local trash.', 'Não foi possível abrir a lixeira local.'));
+  } catch {
+    el(
+      'p',
+      box,
+      t(
+        'Some older items on this device could not be loaded.',
+        'Alguns itens antigos deste dispositivo não puderam ser carregados.',
+      ),
+    );
   }
 }
 function duplicatePage(key, item) {
@@ -2466,6 +2605,7 @@ function startGuide() {
           data = {
             ...next,
             translations: data.translations,
+            trash: data.trash,
             posts: data.posts,
             favicon: data.favicon,
           };
@@ -7554,6 +7694,8 @@ function mode(wide) {
   document.querySelector('aside').inert = wide;
   full.textContent = wide ? t('← Edit', '← Editar') : t('Expand', 'Ampliar');
   switchView.innerHTML = wide ? t('← Edit', '← Editar') : eye + t('Preview', 'Prévia');
+  switchView.title = switchView.textContent;
+  switchView.setAttribute('aria-label', switchView.title);
   switchView.setAttribute('aria-expanded', String(wide));
   switchView.setAttribute('aria-controls', 'stage');
   switchView.hidden = !narrow.matches;

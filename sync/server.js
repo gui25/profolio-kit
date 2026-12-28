@@ -93,23 +93,24 @@ export async function handle(req, storage, env) {
     let guard = {};
     if (body.data !== undefined) {
       const live = await readLive();
-      if (!live.data || !live.etag || live.etag !== body.data?.etag)
+      // Only the explicit null ETag returned by an empty public store permits creation.
+      if (live.etag !== body.data?.etag || (live.data && !live.etag))
         return reply({ error: 'stale-live' }, 409);
       try {
         page = publishItem(live.data, page, body.data);
       } catch {
         return reply({ error: 'content' }, 400);
       }
-      guard = { ifMatch: live.etag };
+      guard = live.data ? { ifMatch: live.etag } : { allowOverwrite: false };
     }
     const result = await storage.put('portfolio.json', JSON.stringify(page), {
-      ...guard,
       access: 'public',
       storeId: publicID,
       contentType: 'application/json',
       allowOverwrite: true,
       addRandomSuffix: false,
       cacheControlMaxAge: 60,
+      ...guard,
     });
     return reply({ published: true, url: result.url, revision });
   } catch (e) {

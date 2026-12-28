@@ -830,7 +830,7 @@ function profile(data, budget) {
 
 export function normalize(data) {
   assert(data && typeof data === 'object' && !Array.isArray(data), 'Invalid portfolio format.');
-  const { translations, posts, favicon, ...primary } = data;
+  const { translations, posts, favicon, trash, ...primary } = data;
   const budget = { size: 0 };
   const page = profile(primary, budget);
   if (favicon !== undefined) {
@@ -848,68 +848,121 @@ export function normalize(data) {
       page.translations[lang] = profile(translations[lang], budget);
     }
   }
-  if (posts !== undefined) {
-    assert(Array.isArray(posts) && posts.length <= 100, 'Use up to 100 posts.');
+  if (posts !== undefined) page.posts = readPosts(posts, page, budget);
+  if (trash !== undefined) {
+    assert(Array.isArray(trash) && trash.length <= 500, 'Empty older items in Trash first.');
     const seen = new Set();
-    page.posts = Array.from(posts, (post) => {
-      record(post, [
-        'lang',
-        'slug',
-        'title',
-        'body',
-        'date',
-        'draft',
-        'standalone',
-        'mdx',
-        'blockPreviews',
-        'media',
-        'page',
-        'description',
-      ]);
-      const { lang, slug, date, draft } = post;
-      assert(
-        post.standalone === undefined || (post.standalone === true && !post.page),
-        'Invalid standalone page.',
-      );
-      assert(
-        typeof lang === 'string' &&
-          (lang === page.lang || Object.hasOwn(page.translations ?? {}, lang)),
-        'Add the post language first.',
-      );
-      assert(
-        typeof slug === 'string' &&
-          slug.length <= (post.page ? 90 : 80) &&
-          /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug),
-        'Invalid post slug.',
-      );
-      const key = lang + (post.page ? '/page/' : '/post/') + slug;
-      assert(!seen.has(key), 'Duplicate post slug in this language.');
-      seen.add(key);
-      assert(
-        typeof date === 'string' &&
-          /^\d{4}-\d{2}-\d{2}$/.test(date) &&
-          Number.isFinite(Date.parse(date)) &&
-          new Date(date).toISOString().slice(0, 10) === date,
-        'Invalid post date.',
-      );
-      assert(typeof draft === 'boolean', 'Set an explicit post status.');
-      const title = text(post.title, 140, 'post title');
-      const doc = documentFields(post, budget);
-      const { body } = doc;
-      assert(typeof body === 'string' && (!doc.page || doc.page === slug), 'Invalid article.');
-      if (post.standalone) doc.standalone = true;
-      if (post.description !== undefined)
-        doc.description = text(post.description, 600, 'description');
-      assert(draft || (title.trim() && body.trim()), 'Published posts require a title and body.');
-      return { lang, slug, title, body, date, draft, ...doc };
-    });
+    if (trash.length)
+      page.trash = Array.from(trash, (entry) => {
+        record(entry, ['key', 'kind', 'lang', 'index', 'at', 'item']);
+        const { key, kind, lang, index, at, item } = entry;
+        assert(
+          typeof key === 'string' &&
+            /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(key) &&
+            !seen.has(key),
+          'Invalid trash key.',
+        );
+        seen.add(key);
+        assert(
+          typeof lang === 'string' &&
+            Object.hasOwn(languages, lang) &&
+            Number.isSafeInteger(index) &&
+            index >= 0 &&
+            index < 100 &&
+            Number.isSafeInteger(at) &&
+            at >= 0 &&
+            at <= 8640000000000000,
+          'Invalid trash record.',
+        );
+        // Validate discarded snapshots independently so IDs can be reused on live pages.
+        // Share the attachment budget with the entire draft and never follow private library links.
+        let stored;
+        if (kind === 'blog' || kind === 'pages') {
+          stored = readPosts([item], { lang }, budget)[0];
+          assert(!!stored.standalone === (kind === 'pages'), 'Invalid trash collection.');
+        } else if (kind === 'experience') {
+          stored = profile(
+            {
+              ...defaults(),
+              lang,
+              projects: [],
+              about: '',
+              contactTitle: '',
+              contactText: '',
+              jobs: [item],
+            },
+            budget,
+          ).jobs[0];
+        } else {
+          assert(kind === 'portfolio', 'Invalid trash collection.');
+          stored = profile({ ...defaults(), lang, projects: [item] }, budget).projects[0];
+        }
+        return { key, kind, lang, index, at, item: stored };
+      });
   }
   return page;
+}
+function readPosts(posts, page, budget) {
+  assert(Array.isArray(posts) && posts.length <= 100, 'Use up to 100 posts.');
+  const seen = new Set();
+  return Array.from(posts, (post) => {
+    record(post, [
+      'lang',
+      'slug',
+      'title',
+      'body',
+      'date',
+      'draft',
+      'standalone',
+      'mdx',
+      'blockPreviews',
+      'media',
+      'page',
+      'description',
+    ]);
+    const { lang, slug, date, draft } = post;
+    assert(
+      post.standalone === undefined || (post.standalone === true && !post.page),
+      'Invalid standalone page.',
+    );
+    assert(
+      typeof lang === 'string' &&
+        (lang === page.lang || Object.hasOwn(page.translations ?? {}, lang)),
+      'Add the post language first.',
+    );
+    assert(
+      typeof slug === 'string' &&
+        slug.length <= (post.page ? 90 : 80) &&
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug),
+      'Invalid post slug.',
+    );
+    const key = lang + (post.page ? '/page/' : '/post/') + slug;
+    assert(!seen.has(key), 'Duplicate post slug in this language.');
+    seen.add(key);
+    assert(
+      typeof date === 'string' &&
+        /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+        Number.isFinite(Date.parse(date)) &&
+        new Date(date).toISOString().slice(0, 10) === date,
+      'Invalid post date.',
+    );
+    assert(typeof draft === 'boolean', 'Set an explicit post status.');
+    const title = text(post.title, 140, 'post title');
+    const doc = documentFields(post, budget);
+    const { body } = doc;
+    assert(typeof body === 'string' && (!doc.page || doc.page === slug), 'Invalid article.');
+    if (post.standalone) doc.standalone = true;
+    if (post.description !== undefined)
+      doc.description = text(post.description, 600, 'description');
+    assert(draft || (title.trim() && body.trim()), 'Published posts require a title and body.');
+    return { lang, slug, title, body, date, draft, ...doc };
+  });
 }
 
 // The private workspace and public snapshot are different objects. Filter every locale.
 export function publicContent(data) {
   const page = normalize(data);
+  delete page.trash;
   for (const view of [page, ...Object.values(page.translations ?? {})]) {
     delete view.library;
     for (const [owner, key] of componentSlots(view)) delete owner[key].libraryId;
@@ -1088,12 +1141,17 @@ export async function readImage(file, maxSide = 1600) {
 // Only merge the selected public record into the previous release. Indexes in
 // an editable list are not identities and can change on each reorder.
 export function publishItem(live, draft, selection) {
-  const release = publicContent(live),
-    candidate = publicContent(draft);
+  const candidate = publicContent(draft);
   // Validate a batch against the same two snapshots. The server writes the
   // final result once with the original ETag, never a series of partial writes.
   const items = selection?.kind === 'batch' ? selection.items : [selection];
   assert(Array.isArray(items) && items.length && items.length <= 1600, 'Invalid selection');
+  // For a first release, only create languages the editor actually selected.
+  // Never use the draft profile, templates or their sample cards as a baseline.
+  const primary = items.some((item) => item?.lang === candidate.lang)
+    ? candidate.lang
+    : items[0]?.lang;
+  const release = live === null ? emptyEdition(primary) : publicContent(live);
   const seen = new Set();
   for (const item of items) {
     const id = JSON.stringify([item?.lang, item?.kind, item?.key]);
@@ -1104,6 +1162,24 @@ export function publishItem(live, draft, selection) {
   return publicContent(release);
 }
 
+function emptyEdition(lang) {
+  assert(typeof lang === 'string' && Object.hasOwn(languages, lang), 'Unknown language');
+  return {
+    ...defaults(),
+    lang,
+    labels: labels(lang),
+    name: 'Profolio Kit',
+    role: '',
+    bio: '',
+    projects: [],
+    skills: [],
+    jobs: [],
+    about: '',
+    contactTitle: '',
+    contactText: '',
+  };
+}
+
 function mergePublicRecord(release, candidate, selection) {
   const { lang, kind, key } = selection;
   assert(
@@ -1111,9 +1187,10 @@ function mergePublicRecord(release, candidate, selection) {
     'Invalid selection',
   );
   const edition = (doc) => (lang === doc.lang ? doc : doc.translations?.[lang]);
-  const from = edition(candidate),
-    to = edition(release);
-  assert(from && to, 'Publish the language first');
+  const from = edition(candidate);
+  assert(from, 'Missing draft language');
+  if (!edition(release)) (release.translations ??= {})[lang] = emptyEdition(lang);
+  const to = edition(release);
   assert(
     kind === 'standalone' ||
       !to.sections?.some(
