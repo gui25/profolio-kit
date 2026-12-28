@@ -131,6 +131,7 @@ export function projectLink(project, lang) {
   return externalURL(project.url)?.href || '';
 }
 export function articleLink(post) {
+  if (post.standalone) return '/' + post.lang + '/pages/' + encodeURIComponent(post.slug) + '/';
   return (
     '/' +
     post.lang +
@@ -1011,7 +1012,9 @@ export function applyPage(
     );
   }
   const entries = (posts || [])
-    .filter((p) => p.lang === lang && (!p.draft || (preview && listing === 'blog')))
+    .filter(
+      (p) => !p.standalone && p.lang === lang && (!p.draft || (preview && listing === 'blog')),
+    )
     .sort((a, b) => b.date.localeCompare(a.date));
   function dateLabel(node, date) {
     if (!node || node.dateTime === date || !Number.isFinite(Date.parse(date))) return;
@@ -1060,7 +1063,9 @@ export function applyPage(
   const params = new URLSearchParams(location.search);
   const project =
     path.startsWith(root + 'portfolio/') && page.projects.find((p) => projectPath(p) === path);
-  const article = entries.find((p) => path === articleLink(p));
+  const article = path.startsWith(root + 'pages/')
+    ? posts?.find((p) => p.standalone && !p.draft && articleLink(p) === path)
+    : entries.find((p) => path === articleLink(p));
   const detail = project || article;
   const paintBody = (body, item) => {
     if (!body) return;
@@ -1124,9 +1129,12 @@ export function applyPage(
     const pane = q('.listing');
     const back = doc.createElement('a');
     back.className = 'list-back';
-    back.href = root + (portfolio ? 'portfolio/' : 'blog/');
+    back.href = selected.standalone ? root : root + (portfolio ? 'portfolio/' : 'blog/');
     back.textContent =
-      '← ' + (q('#list-title')?.textContent || (portfolio ? page.labels.projects : 'Blog'));
+      '← ' +
+      (selected.standalone
+        ? q('a[href="/' + lang + '/#home"]')?.textContent || page.name
+        : q('#list-title')?.textContent || (portfolio ? page.labels.projects : 'Blog'));
     const title = doc.createElement('h1');
     title.id = 'list-title';
     title.textContent = selected.title;
@@ -1136,7 +1144,7 @@ export function applyPage(
     const top = doc.createElement('div');
     top.className = 'entry-top';
     top.append(back);
-    if (!portfolio && selected.date) {
+    if (!portfolio && !selected.standalone && selected.date) {
       const time = doc.createElement('time');
       time.className = 'byline';
       dateLabel(time, selected.date);

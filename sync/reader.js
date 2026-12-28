@@ -63,7 +63,9 @@ export function resolveReader(data, query) {
   const profiles = new Map([[data.lang, data], ...Object.entries(data.translations || {})]);
   const profile = profiles.get(params.get('lang')) || data;
   const lang = profile.lang;
-  const published = (data.posts || []).filter((p) => p.draft === false && profiles.has(p.lang));
+  const published = (data.posts || []).filter(
+    (p) => !p.standalone && p.draft === false && profiles.has(p.lang),
+  );
   const posts = published
     .filter((p) => p.lang === lang)
     .sort((a, b) => b.date.localeCompare(a.date));

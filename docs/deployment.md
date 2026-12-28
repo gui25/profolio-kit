@@ -10,7 +10,7 @@ If you already have a copy, [import your repository](https://vercel.com/new). If
 
 1. Keep **Root Directory** at the repository root. Select **Other** and Node.js 24. Leave command overrides off. [vercel.json](../vercel.json) installs dependencies and runs `npm run build:vercel`.
 2. For synced editing, follow the [Studio setup](../README.md#deploy-to-vercel) to set a password and connect private and public Blob stores. The [static option](../README.md#deploy-the-static-mdx-edition) needs neither. It stores edits in your browser.
-3. Open `/designer/?lang=en#components`, sign in if prompted, select a built-in component and click **Storybook ↗**. The example opens on the portfolio domain. Visit `/storybook/` for the full catalog. Check a story and its Docs page in a signed-out browser.
+3. Open `/designer/?lang=en#components`, sign in if prompted, select a built-in component and click **Storybook** to inspect it in Studio or **↗** for a separate tab. The example opens on the portfolio domain. Visit `/storybook/` for the full catalog. Check a story and its Docs page in a signed-out browser.
 4. Check the homepage, a language switch and an article. Storybook adds static files only. It requires no additional Function or storage credentials.
 
 **Upgrading an existing copy** — Merge the template changes into your repository, remove any build override that still runs `npm run build`, and redeploy. If the shortcut is missing, verify that `/storybook/catalog.json` returns JSON on the portfolio domain. Separate protected Studio deployments must also use the updated Studio assets. Plain `npm run build`, GitHub Pages and standalone ZIP exports do not bundle the developer catalog.

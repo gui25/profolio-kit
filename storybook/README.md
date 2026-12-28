@@ -4,7 +4,7 @@ This HTML/Vite Storybook uses the same registry, native page renderer and intera
 
 ## Hosted catalog
 
-[Open Storybook](https://profolio-kit.vercel.app/storybook/) or choose **Studio → Components → Storybook ↗** on your deployment. The shortcut shares the built-in story, variant, state, appearance mode and supported language. Property edits and private content stay in Studio.
+[Open Storybook](https://profolio-kit.vercel.app/storybook/) or choose **Studio → Library → Storybook** on your deployment. The shortcut shares the built-in story, variant, state, appearance mode and supported language. Property edits and private content stay in Studio.
 
 Vercel runs `npm run build:vercel` from the root. The site builds first, then `storybook/deploy.mjs` installs the pinned catalog dependencies, validates the story index and publishes static files under `/storybook/`. The catalog is public even when Studio requires a password. Only commit public examples. The catalog does not require a server process.
 

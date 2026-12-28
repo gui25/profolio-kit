@@ -175,6 +175,8 @@ function caret(field, end = false) {
 
 // The editor owns the controls. The original document supplies the entire page,
 // including its responsive layout, typography, theme and optional workshop.
+// Only the current Studio tab may transfer private blocks between documents.
+let blockClipboard;
 export async function compose(options) {
   const { t, loadPage, onClose, origin, lang, kind, theme, setPreviewTheme } = options;
   if (document.getElementById('composer')) return;
@@ -299,9 +301,19 @@ function editPage(
   {
     previewOnly = false,
     experience = false,
+    kind,
+    t,
+    onNavigate,
+    collection = experience ? 'experience' : kind === 'Blog' ? 'blog' : 'portfolio',
+    collectionLabel = collection === 'blog'
+      ? 'Blog'
+      : collection === 'experience'
+        ? t('Experience', 'Experiências')
+        : collection === 'pages'
+          ? t('Pages', 'Páginas')
+          : t('Projects', 'Projetos'),
     entry,
     origin,
-    t,
     canAttach,
     onEdit,
     onClose,
@@ -458,6 +470,23 @@ function editPage(
   title.setAttribute('aria-label', t('Page title', 'Título da página'));
   description.setAttribute('aria-label', t('Summary', 'Resumo'));
   title.dir = description.dir = 'auto';
+  let crumb, destination;
+  if (onNavigate) {
+    const trail = el(page, 'div', 'doc-trail');
+    trail.setAttribute('role', 'navigation');
+    trail.setAttribute('aria-label', t('Page path', 'Caminho da página'));
+    const exit = (route) => {
+      destination = route;
+      modal.close();
+    };
+    btn(trail, t('Home', 'Início'), () => exit(''));
+    el(trail, 'span', '', '/').setAttribute('aria-hidden', 'true');
+    btn(trail, collectionLabel, () => exit(collection));
+    el(trail, 'span', '', '/').setAttribute('aria-hidden', 'true');
+    crumb = el(trail, 'span', '', title.textContent || title.dataset.placeholder);
+    crumb.setAttribute('aria-current', 'page');
+    title.before(trail);
+  }
   if (onProperties && !previewOnly) {
     const properties = btn(
       page,
@@ -575,6 +604,7 @@ function editPage(
     next.disabled = !redo.length;
   }
   function emit(key) {
+    if (crumb && key === title) crumb.textContent = title.textContent || title.dataset.placeholder;
     if (key?.matches?.('h2,h3,h4')) updateContents(paper);
     let body;
     try {
@@ -620,6 +650,7 @@ function editPage(
     previous = from.pop();
     media = previous.media;
     title.textContent = previous.title;
+    if (crumb) crumb.textContent = title.textContent || title.dataset.placeholder;
     description.textContent = previous.description;
     blocks = parse(previous.body, !previous.mdx);
     group = null;
@@ -688,6 +719,191 @@ function editPage(
     const y = down ? rect.bottom + 5 : rect.top - pop.offsetHeight - 5;
     pop.style.top = Math.max(6, Math.min(y, bottom - pop.offsetHeight)) + 'px';
   }
+  // Selection is transient. The document still consists only of normal MDX blocks.
+  const picked = new Set();
+  const batch = el(top, 'div', 'doc-batch');
+  const count = el(batch, 'span');
+  count.setAttribute('role', 'status');
+  const all = btn(
+    batch,
+    t('Select all blocks', 'Selecionar todos os blocos'),
+    () => {
+      for (const block of blocks) picked.add(block);
+      mark();
+    },
+    '',
+    t('All', 'Todos'),
+  );
+  const up = btn(
+    batch,
+    t('Move selection up', 'Mover seleção para cima'),
+    () => shift(-1),
+    '',
+    '↑',
+  );
+  const down = btn(
+    batch,
+    t('Move selection down', 'Mover seleção para baixo'),
+    () => shift(1),
+    '',
+    '↓',
+  );
+  btn(
+    batch,
+    t('Copy blocks', 'Copiar blocos'),
+    () => copyBlocks(chosen()),
+    '',
+    t('Copy', 'Copiar'),
+  );
+  btn(
+    batch,
+    t('Duplicate blocks', 'Duplicar blocos'),
+    () => pasteBlocks(chosen().at(-1), snapshot(chosen())),
+    '',
+    t('Duplicate', 'Duplicar'),
+  );
+  btn(batch, t('Delete blocks', 'Excluir blocos'), deletePicked, 'danger', t('Delete', 'Excluir'));
+  btn(
+    batch,
+    t('End selection', 'Encerrar seleção'),
+    () => clearPicked(true),
+    'main',
+    t('Done', 'Concluir'),
+  );
+  const chosen = () => blocks.filter((block) => picked.has(block));
+  function mark() {
+    batch.hidden = !picked.size;
+    paper.classList.toggle('picking', !!picked.size);
+    const label = picked.size + t(' selected', ' selecionados');
+    count.textContent = label;
+    all.disabled = blocks.length === picked.size;
+    up.disabled = picked.has(blocks[0]);
+    down.disabled = picked.has(blocks.at(-1));
+    for (const [index, row] of Array.from(paper.children).entries()) {
+      const grip = row.querySelector('.doc-grip');
+      if (!grip) continue;
+      const on = picked.has(blocks[index]);
+      row.toggleAttribute('data-picked', on);
+      const content = row.querySelector('.doc-content');
+      for (const child of content.children) {
+        if (!child.classList.contains('preview-actions')) child.inert = !!picked.size;
+      }
+      if (picked.size) grip.setAttribute('aria-pressed', String(on));
+      else grip.removeAttribute('aria-pressed');
+      grip.setAttribute(
+        'aria-label',
+        picked.size
+          ? t('Select block ', 'Selecionar bloco ') + (index + 1)
+          : t('Block actions', 'Ações do bloco'),
+      );
+    }
+  }
+  function clearPicked(focus = false) {
+    if (!picked.size) return;
+    picked.clear();
+    mark();
+    if (focus) rowFor(active)?.querySelector('.doc-grip')?.focus({ preventScroll: true });
+  }
+  function togglePick(block, range = false) {
+    if (range && active && picked.size) {
+      const a = blocks.indexOf(active),
+        b = blocks.indexOf(block);
+      blocks.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((item) => picked.add(item));
+    } else if (picked.has(block)) picked.delete(block);
+    else picked.add(block);
+    active = block;
+    mark();
+    rowFor(block).querySelector('.doc-grip').focus({ preventScroll: true });
+  }
+  function snapshot(items) {
+    const body = joinBlocks(items);
+    return {
+      body,
+      media: Object.fromEntries(
+        Object.entries(media).filter(([key]) => body.includes('](' + key + ')')),
+      ),
+    };
+  }
+  function copyBlocks(items) {
+    const value = snapshot(items);
+    if (!value.body)
+      return warn(t('Add content before copying.', 'Adicione conteúdo antes de copiar.'));
+    blockClipboard = value;
+    active = items.at(-1);
+    clearPicked(true);
+    announceCopy.textContent = t('Copied. Use + → Paste blocks.', 'Copiado. Use + → Colar blocos.');
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => (announceCopy.textContent = ''), 3300);
+  }
+  const announceCopy = el(doc.body, 'div', 'doc-copied');
+  announceCopy.setAttribute('role', 'status');
+  let copyTimer;
+  function pasteBlocks(after, content = blockClipboard) {
+    if (!content?.body || preview) return;
+    let text = content.body;
+    const updated = { ...media };
+    for (const [key, value] of Object.entries(content.media)) {
+      if (updated[key] === value) continue;
+      const url = '/media/studio-' + crypto.randomUUID() + '.webp';
+      text = text.replaceAll('](' + key + ')', '](' + url + ')');
+      updated[url] = value;
+    }
+    const added = parse(text);
+    if (!added.length) return;
+    const empty = after?.node.type === 'paragraph' && !after.node.children.length;
+    const at = blocks.indexOf(after);
+    const next = [...blocks];
+    next.splice(empty ? at : at + 1, empty ? 1 : 0, ...added);
+    if (joinBlocks(next).length > 240000 || !canAttach(updated))
+      return warn(t('Not enough room. Copy fewer blocks.', 'Sem espaço. Copie menos blocos.'));
+    blocks = next;
+    media = updated;
+    announceCopy.textContent = '';
+    redraw(added[0]);
+    announce(added[0]);
+  }
+  function deletePicked() {
+    const at = blocks.indexOf(chosen()[0]);
+    blocks = blocks.filter((item) => !picked.has(item));
+    if (!blocks.length) blocks.push({ node: paragraph() });
+    redraw(blocks[Math.min(at, blocks.length - 1)]);
+  }
+  function shift(delta) {
+    if (picked.has(delta < 0 ? blocks[0] : blocks.at(-1))) return;
+    const ordered = chosen();
+    if (delta > 0) ordered.reverse();
+    for (const item of ordered) {
+      const i = blocks.indexOf(item);
+      [blocks[i + delta], blocks[i]] = [item, blocks[i + delta]];
+    }
+    moved(ordered[0]);
+  }
+  function moved(item) {
+    const selectedItems = chosen();
+    draw();
+    emit();
+    selectedItems.forEach((block) => picked.add(block));
+    active = item;
+    mark();
+    const grip = rowFor(item).querySelector('.doc-grip');
+    grip.focus({ preventScroll: true });
+    grip.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    announce(item);
+  }
+  // Let a tap on any block toggle it, keeping native selection and editors
+  // untouched outside selection mode. Grips still handle pointer capture.
+  paper.addEventListener(
+    'click',
+    (event) => {
+      if (!picked.size || event.target.closest('.doc-grip')) return;
+      const line = event.target.closest('.doc-block');
+      if (!line) return;
+      event.preventDefault();
+      event.stopPropagation();
+      togglePick(blocks[Array.from(paper.children).indexOf(line)], event.shiftKey);
+    },
+    true,
+  );
   function duplicate(block) {
     const copy = structuredClone(block);
     blocks.splice(blocks.indexOf(block) + 1, 0, copy);
@@ -796,6 +1012,9 @@ function editPage(
         option(t('Turn into…', 'Transformar em…'), 'T', () =>
           menuAt(block, trigger, null, 'convert'),
         );
+      option(t('Select blocks', 'Selecionar blocos'), '✓', () => togglePick(block));
+      option(t('Copy block', 'Copiar bloco'), '⧉', () => copyBlocks([block]));
+      if (blockClipboard) option(t('Paste blocks', 'Colar blocos'), '▤', () => pasteBlocks(block));
       option(t('Insert above', 'Inserir acima'), '+', () => menuAt(blocks[index - 1], trigger));
       option(t('Move up', 'Mover para cima'), '↑', () => move(block, index - 1)).disabled =
         index === 0;
@@ -850,6 +1069,12 @@ function editPage(
           )
             button.firstChild.className = 'doc-interactive';
         }
+        const pasteLabel = t('Paste blocks', 'Colar blocos');
+        if (
+          blockClipboard &&
+          words.every((word) => fold(pasteLabel + ' paste clipboard').includes(word))
+        )
+          option(pasteLabel, '▤', () => pasteBlocks(block));
         const libraryLabel = t('Component library', 'Biblioteca de componentes');
         if (
           pickDocumentBlock &&
@@ -1360,6 +1585,17 @@ function editPage(
   }
   function move(block, to, focusGrip = false) {
     if (to < 0 || to >= blocks.length) return;
+    if (picked.size) {
+      if (!picked.has(block)) picked.add(block);
+      const target = blocks[to];
+      if (picked.has(target)) return;
+      const items = chosen();
+      const after = to > blocks.indexOf(block);
+      blocks = blocks.filter((item) => !picked.has(item));
+      blocks.splice(blocks.indexOf(target) + (after ? 1 : 0), 0, ...items);
+      moved(block);
+      return;
+    }
     blocks.splice(blocks.indexOf(block), 1);
     blocks.splice(to, 0, block);
     if (focusGrip) {
@@ -1662,6 +1898,7 @@ function editPage(
     grip.onkeydown = (event) => {
       if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
       event.preventDefault();
+      if (picked.size) return shift(event.key === 'ArrowUp' ? -1 : 1);
       const target = blocks.indexOf(block) + (event.key === 'ArrowUp' ? -1 : 1);
       if (target < 0 || target >= blocks.length) return;
       move(block, target, true);
@@ -1681,7 +1918,8 @@ function editPage(
         rows[target]?.removeAttribute('data-drop');
         target = rows.findIndex((row) => y < row.getBoundingClientRect().bottom);
         if (target < 0) target = rows.length - 1;
-        if (target !== from) rows[target].dataset.drop = target < from ? 'before' : 'after';
+        if (target !== from && !picked.has(blocks[target]))
+          rows[target].dataset.drop = target < from ? 'before' : 'after';
       }
       function scroll() {
         if (!grip.isConnected) {
@@ -1738,14 +1976,17 @@ function editPage(
     const grip = btn(
       gutter,
       t('Block actions', 'Ações do bloco'),
-      () => menuAt(block, grip, null, true),
+      (e) =>
+        picked.size || e.shiftKey || e.metaKey || e.ctrlKey
+          ? togglePick(block, e.shiftKey)
+          : menuAt(block, grip, null, true),
       'doc-grip',
     );
     drawIcon(plus, 'M5 12h14M12 5v14');
     drawIcon(grip, 'M8 5h.1M8 12h.1M8 19h.1M16 5h.1M16 12h.1M16 19h.1');
     bindMove(grip, block);
     line.addEventListener('focusin', () => {
-      active = block;
+      if (!picked.size) active = block;
     });
     const wrap = el(line, 'div', 'doc-content');
 
@@ -2014,6 +2255,9 @@ function editPage(
   }
   function draw() {
     cancelMove?.();
+    picked.clear();
+    paper.classList.remove('picking');
+    batch.hidden = true;
     closeMenu();
     paper.replaceChildren();
     active = null;
@@ -2056,7 +2300,11 @@ function editPage(
   }
   viewport?.addEventListener('resize', fitViewport);
   viewport?.addEventListener('scroll', fitViewport);
+  doc.addEventListener('focusin', (e) => {
+    if (picked.size && !batch.contains(e.target) && !paper.contains(e.target)) clearPicked();
+  });
   doc.onpointerdown = (e) => {
+    if (picked.size && !batch.contains(e.target) && !paper.contains(e.target)) clearPicked();
     if (menuAnchor && !pop.contains(e.target) && !menuAnchor.trigger.contains(e.target))
       keepLiteral();
   };
@@ -2095,6 +2343,40 @@ function editPage(
       if (e.target.closest('.doc-menu')) return;
     }
     if (doc.querySelector('dialog[open]')) return;
+    const shortcut = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+    const key = e.key.toLowerCase();
+    if (!preview && !e.defaultPrevented) {
+      const grip = e.target.closest('.doc-grip');
+      const item = grip && blocks[Array.from(paper.children).indexOf(grip.closest('.doc-block'))];
+      if (picked.size && key === 'escape') {
+        e.preventDefault();
+        clearPicked(true);
+        return;
+      }
+      if (picked.size && (key === 'delete' || key === 'backspace')) {
+        e.preventDefault();
+        deletePicked();
+        return;
+      }
+      if (shortcut && (picked.size || item)) {
+        if (key === 'a') {
+          e.preventDefault();
+          all.click();
+          return;
+        }
+        if (key === 'c') {
+          e.preventDefault();
+          copyBlocks(picked.size ? chosen() : [item]);
+          return;
+        }
+        if (key === 'v' && blockClipboard) {
+          e.preventDefault();
+          pasteBlocks(picked.size ? chosen().at(-1) : item);
+          return;
+        }
+      }
+      if (picked.size && !['z', 'y'].includes(key)) return;
+    }
     if (
       !preview &&
       active &&
@@ -2132,6 +2414,7 @@ function editPage(
   };
   modal.onclose = () => {
     cancelMove?.();
+    clearTimeout(copyTimer);
     observer.disconnect();
     layout.disconnect();
     win.removeEventListener('scroll', locateText);
@@ -2142,6 +2425,7 @@ function editPage(
     viewport?.removeEventListener('scroll', fitViewport);
     modal.remove();
     onClose();
+    if (destination !== undefined) onNavigate(destination);
   };
   function followMenu() {
     if (menuAnchor) place(menuAnchor.trigger);

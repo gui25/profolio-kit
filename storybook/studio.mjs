@@ -81,7 +81,9 @@ try {
   await p.keyboard.press('Escape');
   await f.locator('.studio-component h2').first().waitFor();
   assert.deepEqual(await f.locator('.studio-component h2').allTextContents(), ['Edited example']);
-  await p.locator('#studio-pages').selectOption('blog');
+  await p.locator('#workspace-pages').tap();
+  await p.locator('.map-item button').filter({ hasText: '/en/blog/' }).first().tap();
+  await p.waitForURL((url) => url.hash === '#edit/blog');
   await f.locator('.open-body').first().tap();
   const doc = p.frameLocator('.doc-surface');
   await doc.locator('.doc-insert').tap();

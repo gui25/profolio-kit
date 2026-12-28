@@ -490,7 +490,7 @@ export function indexPage(html, data, lang, section, origin) {
   if (!['', 'blog', 'portfolio', 'experience'].includes(section)) return html;
   const view = data.lang === lang ? data : data.translations?.[lang];
   const entries = published(data)
-    .filter((post) => post.lang === lang)
+    .filter((post) => !post.standalone && post.lang === lang)
     .sort((a, b) => b.date.localeCompare(a.date));
   const listing = !!section;
   let doc;
@@ -606,7 +606,7 @@ export function sitemap(xml, data, origin) {
     cluster(listings);
   }
   addListing(
-    posts.map((post) => post.lang),
+    posts.filter((post) => !post.standalone).map((post) => post.lang),
     'blog',
   );
   addListing(
@@ -630,7 +630,9 @@ export function sitemap(xml, data, origin) {
           : projectRoutes(data, project, view.lang),
       );
     }
-  for (const post of new Map(posts.map((post) => [post.slug, post])).values()) {
+  for (const post of new Map(
+    posts.map((post) => [(post.standalone ? 'pages/' : 'posts/') + post.slug, post]),
+  ).values()) {
     cluster(articleRoutes(data, post));
   }
   if (!additions.length) return xml;

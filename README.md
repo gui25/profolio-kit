@@ -25,17 +25,39 @@
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgui25%2Fprofolio-kit&env=STUDIO_PASSWORD&envDescription=Use%20a%20random%20Studio%20password%20of%20at%20least%2020%20characters.%20Save%20it%20to%20sign%20in%20at%20%2Fdesigner%2F.&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%2C%22envVarPrefix%22%3A%22DRAFT%22%7D%2C%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22public%22%2C%22envVarPrefix%22%3A%22LIVE%22%7D%5D)
 
-**Synced Studio without a terminal.** Choose a unique random password of at least 20 characters, save it in your password manager and confirm the private and public Blob stores. Keep the suggested prefixes. After deployment, open `/designer/` on your production domain, sign in and select **Save and publish on Vercel**. Only share the password with trusted editors. Use a private repository and keep secrets away from untrusted branches. The public reader loads the latest published content. The Studio API requires the password. The editor opens the same localized portfolio visitors see. A protected Function saves private drafts. Publishing updates the active language on the original pages.
+**Synced Studio without a terminal.** Choose a unique random password of at least 20 characters, save it in your password manager and confirm the private and public Blob stores. Keep the suggested prefixes. After deployment, open `/designer/` on your production domain, sign in and select **Publish → Publish entire site**. Only share the password with trusted editors. Use a private repository and keep secrets away from untrusted branches. The public reader loads the latest published content. The Studio API requires the password. The editor opens the same localized portfolio visitors see. A protected Function saves private drafts. Publishing updates the active language on the original pages.
+
+## Studio 2.0
+
+Open `/designer/` and choose **?** for an optional setup checklist. Customize the example, import a backup or start with a blank profile. Starting over saves a local checkpoint and asks for confirmation.
+
+| Workspace | What you can do                                                                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Edit      | Click content on the canvas. Use the block handle to select, reorder, copy or delete multiple blocks. Paste across documents in the same tab.        |
+| Pages     | Search titles and URLs, rename, duplicate, move and translate entries. The trash stores removed items in this browser, separately for each language. |
+| Create    | Add an experience, project, article, custom page, section or component.                                                                              |
+| Library   | Browse favorites, recent examples, related components, theme tokens and the embedded Storybook.                                                      |
+| Settings  | Manage languages, SEO, theme, history, keyboard shortcuts and backups.                                                                               |
+
+Press **Ctrl/⌘ K** to search for an action, component or page. On mobile, use the magnifying glass. Use the browser Back button to leave a document or overlay. Copy and paste styles between language editions from the appearance panel.
+
+### Custom pages
+
+In **Pages → Custom pages**, start blank or choose a case study, services page or résumé. Edit the content, set the slug and enable inclusion in the next release. A synced deployment serves the page at `/en/pages/your-slug/` with localized HTML, metadata and sitemap entries. Link to it from your content. It stays outside the blog feed. Create translations with the same slug to connect language alternates. The translation action copies text for manual editing.
+
+### Review and publish
+
+Make one full publication to establish the live version. For subsequent releases, select individual articles, projects, experiences and custom pages from existing language editions. Unselected changes stay in the draft. Use a full release for removals, new languages, global settings and layout changes. Review the checklist for SEO, media, language coverage and malformed Markdown links. External links are not fetched.
 
 ## Studio and Storybook
 
 Both Vercel options in this README include the visual library and the developer Storybook in one deployment. Leave the root build command on its default. No local setup, additional project or separate Storybook account is required.
 
-| Open                                                                               | Use it to                                                                                                    |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **Studio → Components** at `/designer/?lang=en#components`                         | Preview your content, compare themes and insert or reuse blocks.                                             |
-| **Storybook ↗** in the library header                                             | Open the selected built-in component in a new tab with its variant, state and theme. Your editor stays open. |
-| [Developer Storybook](https://profolio-kit.vercel.app/storybook/) at `/storybook/` | Browse Docs, adjust Controls, change viewport and run accessibility checks.                                  |
+| Open                                                                               | Use it to                                                                        |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **Studio → Library** at `/designer/?lang=en#components`                            | Preview your content, compare themes and insert or reuse blocks.                 |
+| **Storybook** in the library header                                                | Inspect the selected example inside Studio. Use ↗ to open it in a separate tab. |
+| [Developer Storybook](https://profolio-kit.vercel.app/storybook/) at `/storybook/` | Browse Docs, adjust Controls, change viewport and run accessibility checks.      |
 
 Try the [interactive grid](https://profolio-kit.vercel.app/storybook/?path=/story/profolio-grid-lab--default) or its [documentation](https://profolio-kit.vercel.app/storybook/?path=/docs/profolio-grid-lab--docs). The toolbar includes English, Brazilian Portuguese and Arabic with right-to-left layout.
 
@@ -43,7 +65,7 @@ Try the [interactive grid](https://profolio-kit.vercel.app/storybook/?path=/stor
 
 ### Explore the component library
 
-Every new deployment from the repository root includes **Studio → Components** at `/designer/?lang=en#components`. It loads on demand. Use your own portfolio data, change screen size, compare dark and light themes, preview right-to-left text and inspect properties, accessibility, usage and MDX. Choose **Design** to customize typography, spacing, borders and shadows. Individual controls can be reset.
+Every new deployment from the repository root includes **Studio → Library** at `/designer/?lang=en#components`. It loads on demand. Use your own portfolio data, change screen size, compare dark and light themes, preview right-to-left text and inspect properties, accessibility, usage and MDX. Choose **Design** to customize typography, spacing, borders and shadows. Individual controls can be reset.
 
 - Open **Pages** to search by name or URL and edit an article, project or experience. Select the pencil to edit its properties.
 - On the homepage, choose **+ → Component library** to insert at that position. Replace a player or project card with **Replace component → Browse components**. Open a native section from its story to edit it in context.
@@ -97,7 +119,7 @@ The example introduces Profolio Kit itself. Its **Studio ↗** button opens a st
 
 For a separate Vercel-authenticated Preview instead of a Studio password, use [synced Studio setup](sync/SETUP.md). Sign in with the Vercel CLI, then run `npm run studio:setup -- my-portfolio team_REPLACE_ME --apply` in your copy. Omit `--apply` for an offline check. This creates a dedicated Hobby project, two Blob stores, a protected editor and a static public site. No GitHub App is needed.
 
-Edit profiles and projects in up to 30 languages. Each blog article starts as a private draft. Mark it for publication and choose **Save and publish on Vercel**. The [migration and deployment guide](sync/README.md) covers existing copies and how to point an existing static deployment at the published site.
+Edit profiles and projects in up to 30 languages. Each blog article starts as a private draft. Mark it for publication and choose **Publish → Publish entire site**. The [migration and deployment guide](sync/README.md) covers existing copies and how to point an existing static deployment at the published site.
 
 ## Use browser Studio
 

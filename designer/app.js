@@ -5,6 +5,7 @@ import {
   linkComponent,
   removeComponent,
   updateComponent,
+  publishItem,
   publicContent,
   normalize,
   labels,
@@ -355,7 +356,7 @@ function customPosts() {
 }
 function postsHere() {
   const lang = currentPage().lang;
-  const saved = customPosts();
+  const saved = customPosts().filter((item) => !item.standalone);
   const originals = catalogs.get(lang)?.blog || [];
   // Opening a source page must not create a new revision or overwrite a private edit.
   const result = saved.filter((p) => !p.page || !originals.some((item) => item.slug === p.page));
@@ -650,12 +651,15 @@ function openProperties(item, isPost = false, isJob = false, after = () => {}) {
     play();
   }
   const company = isJob && field('company', t('Company', 'Organização'), 120, item.company);
-  const date = isPost && field('date', t('Date', 'Data'), 10, item.date, 'date');
+  const date =
+    isPost && !item.standalone && field('date', t('Date', 'Data'), 10, item.date, 'date');
   let ready;
   if (isPost) {
-    date.required = true;
-    date.min = '0001-01-01';
-    date.max = '9999-12-31';
+    if (date) {
+      date.required = true;
+      date.min = '0001-01-01';
+      date.max = '9999-12-31';
+    }
     const wrap = el(
       'label',
       form,
@@ -830,8 +834,8 @@ function openProperties(item, isPost = false, isJob = false, after = () => {}) {
       'small',
       form,
       t(
-        'Edit the article title and summary on the page to update SEO.',
-        'Edite o título e o resumo no artigo para atualizar o SEO.',
+        'Edit the title and summary on the page to update SEO.',
+        'Edite o título e o resumo na página para atualizar o SEO.',
       ),
     );
   else {
@@ -895,7 +899,7 @@ function openProperties(item, isPost = false, isJob = false, after = () => {}) {
         list.push(model === data ? item : snapshot(item));
       }
       const target = list[index < 0 ? list.length - 1 : index];
-      if (isPost && patch.slug && view.listings?.blog?.order) {
+      if (isPost && !item.standalone && patch.slug && view.listings?.blog?.order) {
         const blog = view.listings.blog;
         blog.order = blog.order.map((id) =>
           id === 'post/' + target.slug ? 'post/' + patch.slug : id,
@@ -964,11 +968,24 @@ function editDocument(item, isPost = false, previewOnly = false, isJob = false) 
   let initialDraft = item.draft;
   const initialBody = item.body;
   let id = item.id || crypto.randomUUID();
+  const collection = isJob
+    ? 'experience'
+    : isPost
+      ? item.standalone
+        ? 'pages'
+        : 'blog'
+      : 'portfolio';
   const openedInDrawer = editorDrawer.open;
   let wasStored = !isPost || data.posts?.includes(item);
   const originalItem = snapshot(item);
   compose({
     pickDocumentBlock,
+    collection,
+    collectionLabel: sectionNames[collection],
+    onNavigate(key) {
+      if (key === 'pages') pageExplorer();
+      else visitCollection(key);
+    },
     entry: { ...entry, body: entryBody, mdx: inherited || entry.mdx },
     previewOnly,
     experience: isJob,
@@ -982,6 +999,8 @@ function editDocument(item, isPost = false, previewOnly = false, isJob = false) 
           else originalItem[name] = value;
         }
         if (patch.id) id = patch.id;
+        if (composer)
+          composer.dataset.route = 'edit/' + collection + '/' + documentKey(item, collection);
         if (isPost) {
           if ('draft' in patch) initialDraft = patch.draft;
           if (!entryTitle.trim() || !initialBody?.trim()) originalItem.draft = true;
@@ -1057,7 +1076,13 @@ function editDocument(item, isPost = false, previewOnly = false, isJob = false) 
     lang,
     t,
     origin: siteOrigin,
-    kind: isJob ? t('Experience', 'Experiência') : isPost ? 'Blog' : tools[2],
+    kind: isJob
+      ? t('Experience', 'Experiência')
+      : item.standalone
+        ? t('Page', 'Página')
+        : isPost
+          ? 'Blog'
+          : tools[2],
     canAttach(media) {
       const existing = JSON.stringify(item.media || {}).length;
       const used = new Blob([JSON.stringify(data)]).size;
@@ -1143,6 +1168,8 @@ function editDocument(item, isPost = false, previewOnly = false, isJob = false) 
       paint(false, touchMode() && !editorDrawer.open);
     },
   });
+  const composer = $('composer');
+  if (composer) composer.dataset.route = 'edit/' + collection + '/' + documentKey(item, collection);
 }
 function startTransfer() {
   sending = true;
@@ -1370,6 +1397,7 @@ function paint(reset = false, showIndex = false) {
     const icon = document.getElementById('studio-favicon');
     if (icon) icon.href = data.favicon || siteOrigin + '/mark.svg';
     if ($('studio-pages')) $('studio-pages').value = route;
+    if (syncRoute) queueMicrotask(syncRoute);
     const stillCurrent = () =>
       currentPage() === view && (previewList || (tab === 3 ? 'blog' : '')) === route;
     if (!templates.has(key) || !view.jobs) {
@@ -1750,9 +1778,494 @@ async function openCatalog({ insert, initialId, documentBlock = false } = {}) {
 function pickDocumentBlock(insert) {
   return openCatalog({ insert, documentBlock: true });
 }
+// Use a separate local store for discarded content. Never serialize it into a release.
+function trashStore(action, value) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('profolio-trash-' + (cloud ? 'sync' : 'browser'), 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('items', { keyPath: 'key' });
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction('items', action === 'getAll' ? 'readonly' : 'readwrite');
+      const store = tx.objectStore('items');
+      const result = action === 'getAll' ? store.getAll() : store[action](value);
+      tx.oncomplete = () => resolve(result.result);
+      tx.onabort = () => reject(tx.error);
+      db.close();
+    };
+  });
+}
+function contents(model, key) {
+  return key === 'blog' || key === 'pages'
+    ? (model.posts ??= [])
+    : key === 'experience'
+      ? currentPage(model).jobs
+      : currentPage(model).projects;
+}
+async function discardPage(key, item, done = () => {}) {
+  const model = data,
+    page = currentPage(),
+    index = contents(data, key).indexOf(item);
+  if (index < 0) return;
+  if (key === 'experience') preserveJobs(page);
+  const entry = {
+    key: crypto.randomUUID(),
+    kind: key,
+    lang: page.lang,
+    at: Date.now(),
+    index,
+    item: snapshot(item),
+  };
+  try {
+    await trashStore('add', entry);
+    if (
+      model !== data ||
+      page !== currentPage() ||
+      contents(data, key)[index] !== item ||
+      JSON.stringify(item) !== JSON.stringify(entry.item)
+    ) {
+      await trashStore('delete', entry.key);
+      return;
+    }
+    change(() => {
+      if (key === 'experience') preserveJobs(page);
+      contents(data, key).splice(index, 1);
+      if (key === 'blog' && !item.page && page.listings?.blog?.order)
+        page.listings.blog.order = page.listings.blog.order.filter((id) => id !== postKey(item));
+      inspected = null;
+      postIndex = 0;
+    });
+    done();
+  } catch {
+    alert(t('Trash unavailable. Nothing deleted.', 'Lixeira indisponível. Nada foi removido.'));
+  }
+}
+async function openTrash() {
+  open(t('Trash', 'Lixeira'));
+  act(sheet, t('← Pages', '← Páginas'), pageExplorer, 'outline');
+  const box = el('div', sheet);
+  el(
+    'p',
+    box,
+    t(
+      'Stored on this device, for this language.',
+      'Itens deste idioma guardados neste dispositivo.',
+    ),
+  );
+  try {
+    const rows = (await trashStore('getAll'))
+      .filter((r) => r.lang === currentPage().lang)
+      .sort((a, b) => b.at - a.at);
+    if (!rows.length) el('p', box, t('Trash is empty.', 'A lixeira está vazia.'));
+    for (const r of rows) {
+      const row = el('section', box);
+      el('strong', row, r.item.title || r.item.company || sectionNames[r.kind]);
+      el(
+        'p',
+        row,
+        sectionNames[r.kind] + ' · ' + new Date(r.at).toLocaleString(document.documentElement.lang),
+      );
+      act(
+        row,
+        t('Restore', 'Restaurar'),
+        async () => {
+          const model = snapshot(data),
+            items = contents(model, r.kind);
+          if (r.lang !== currentPage().lang) return;
+          if (r.kind === 'experience') preserveJobs(currentPage(model));
+          if (
+            items.some(
+              (item) =>
+                JSON.stringify(item) === JSON.stringify(r.item) ||
+                (r.kind === 'portfolio' && r.item.page && item.page === r.item.page),
+            )
+          ) {
+            alert(t('Already in Pages.', 'Este item já está em Páginas.'));
+            return;
+          }
+          items.splice(r.index, 0, r.item);
+          try {
+            const next = normalize(model);
+            requireRoom(next);
+            change(() => {
+              data = next;
+              inspected = null;
+            });
+            await queue;
+            if (!dirty) await trashStore('delete', r.key);
+            if (box.isConnected) openTrash();
+          } catch (e) {
+            alert(
+              t(
+                'Check addresses and collection limits. ',
+                'Confira endereços e limites da coleção. ',
+              ) + e.message,
+            );
+          }
+        },
+        'main',
+      );
+      act(
+        row,
+        t('Delete permanently', 'Excluir permanentemente'),
+        async () => {
+          if (!confirm(t('Delete this copy permanently?', 'Excluir esta cópia definitivamente?')))
+            return;
+          try {
+            await trashStore('delete', r.key);
+            if (box.isConnected) openTrash();
+          } catch (e) {
+            error(e);
+          }
+        },
+        'outline',
+      );
+    }
+  } catch (e) {
+    el('p', box, t('Cannot open local trash.', 'Não foi possível abrir a lixeira local.'));
+  }
+}
+function duplicatePage(key, item) {
+  const next = snapshot(data),
+    items = contents(next, key),
+    copy = snapshot(item);
+  const job = key === 'experience',
+    post = key === 'blog' || key === 'pages';
+  copy.title = (t('Copy of ', 'Cópia de ') + item.title).slice(0, job ? 120 : 140);
+  if (post) {
+    copy.draft = true;
+    delete copy.page;
+    const slug = item.slug.slice(0, 65).replace(/-+$/, '') || 'post';
+    let n = 1;
+    do {
+      copy.slug = slug + '-' + n++;
+    } while (items.some((p) => p.lang === item.lang && p.slug === copy.slug));
+  } else {
+    copy.id = crypto.randomUUID();
+    delete copy.slug;
+    if (job) {
+      preserveJobs(currentPage(next));
+      copy.source = null;
+    } else {
+      const source = native.pageSlug(item, siteOrigin, currentPage().lang);
+      const original = catalogs.get(currentPage().lang)?.portfolio.find((p) => p.slug === source);
+      if (original && copy.body === undefined) {
+        copy.body = original.body;
+        copy.mdx = true;
+      }
+      if (source) copy.url = '';
+      delete copy.page;
+    }
+  }
+  items.unshift(copy);
+  try {
+    normalize(next);
+    requireRoom(next);
+  } catch (e) {
+    alert(e.message);
+    return;
+  }
+  dialog.close();
+  change(() => {
+    data = next;
+    inspected = null;
+  });
+  editDocument(copy, post, false, job);
+}
+function translatePage(key, item) {
+  const page = currentPage();
+  open(t('Create translation', 'Criar tradução'));
+  el(
+    'p',
+    sheet,
+    t(
+      'Copy this page to another language, then edit its text. Existing pages are preserved.',
+      'Copie a página para outro idioma e edite os textos. As páginas existentes serão preservadas.',
+    ),
+  );
+  const languagesList = [data, ...Object.values(data.translations || {})].filter((p) => p !== page);
+  if (!languagesList.length) {
+    act(sheet, t('Add a language first', 'Adicionar um idioma primeiro'), () => {
+      files.click();
+      $('sheet-edition')?.parentElement.querySelector('button')?.click();
+    });
+  }
+  for (const target of languagesList) {
+    const job = key === 'experience',
+      post = key === 'pages' || key === 'blog';
+    const trigger = act(sheet, languages[target.lang], async () => {
+      try {
+        const entries = await catalog(target.lang);
+        if (!dialog.open || currentPage() !== page || !sheet.contains(trigger)) return;
+        const next = snapshot(data),
+          view = next.lang === target.lang ? next : next.translations[target.lang];
+        const copy = snapshot(item);
+        if (post) {
+          copy.lang = target.lang;
+          copy.draft = true;
+          if (copy.page && !entries?.blog.some((p) => p.slug === copy.page)) delete copy.page;
+          (next.posts ??= []).unshift(copy);
+        } else if (job) {
+          preserveJobs(view);
+          copy.source = null;
+          view.jobs.unshift(copy);
+          ensureJobAddresses(view.jobs);
+        } else {
+          if (copy.page && view.projects.some((p) => p.page === copy.page))
+            throw Error(t('Project already exists.', 'O projeto já existe.'));
+          if (copy.cardBlock) delete copy.cardBlock.libraryId;
+          if (copy.page)
+            copy.url = new URL('/' + view.lang + '/portfolio/' + copy.page + '/', siteOrigin).href;
+          view.projects.unshift(copy);
+        }
+        normalize(next);
+        requireRoom(next);
+        dialog.close();
+        change(() => {
+          data = next;
+          edition = target.lang === data.lang ? null : target.lang;
+          inspected = null;
+          postIndex = 0;
+        });
+        editDocument(copy, post, false, job);
+      } catch (e) {
+        alert(t('Cannot create translation. ', 'Não foi possível criar a tradução. ') + e.message);
+      }
+    });
+  }
+  act(sheet, t('← Pages', '← Páginas'), pageExplorer, 'outline');
+}
+function pageActions(key, item, items) {
+  const post = key === 'blog' || key === 'pages',
+    job = key === 'experience',
+    pos = items.indexOf(item);
+  open(item.title || item.company || sectionNames[key]);
+  act(sheet, t('← Pages', '← Páginas'), pageExplorer, 'outline');
+  act(
+    sheet,
+    t('Edit content', 'Editar conteúdo'),
+    () => {
+      dialog.close();
+      editDocument(item, post, false, job);
+    },
+    'main',
+  );
+  const form = el('form', sheet);
+  form.className = 'map-rename';
+  const name = el('input', form);
+  name.setAttribute('aria-label', t('Page title', 'Título da página'));
+  name.value = item.title;
+  name.required = true;
+  name.maxLength = job ? 120 : 140;
+  const apply = el('button', form, t('Rename', 'Renomear'));
+  apply.type = 'submit';
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    if (!name.value.trim()) return;
+    if (name.value !== item.title) {
+      if (post && !data.posts?.includes(item) && (data.posts?.length || 0) >= 100) return;
+      try {
+        if (post && !data.posts?.includes(item)) requireRoom([data, item]);
+      } catch (e) {
+        alert(e.message);
+        return;
+      }
+      change(() => {
+        if (post) adopt(item);
+        item.title = name.value.trim();
+      });
+    }
+    pageExplorer();
+  };
+  act(sheet, t('Address and properties', 'Endereço e propriedades'), () => {
+    dialog.close();
+    openProperties(item, post, job);
+  });
+  act(sheet, t('Duplicate', 'Duplicar'), () => duplicatePage(key, item));
+  act(sheet, t('Create translation', 'Criar tradução'), () => translatePage(key, item));
+  if (key !== 'pages')
+    for (const offset of [-1, 1]) {
+      const target = pos + offset;
+      act(
+        sheet,
+        offset < 0 ? t('Move earlier', 'Mover para antes') : t('Move later', 'Mover para depois'),
+        () => {
+          change(() => {
+            if (job) preserveJobs(currentPage());
+            items.splice(target, 0, items.splice(pos, 1)[0]);
+            if (post) {
+              const p = currentPage();
+              p.listings ??= {};
+              p.listings.blog ??= {};
+              p.listings.blog.order = items.map(postKey);
+            }
+          });
+          pageExplorer();
+        },
+      ).disabled = !items[target];
+    }
+  if (!post || data.posts?.includes(item))
+    act(
+      sheet,
+      post && item.page
+        ? t(
+            'Restore example and move edits to trash',
+            'Restaurar exemplo e mover alterações à lixeira',
+          )
+        : t('Move to trash', 'Mover para a lixeira'),
+      () => discardPage(key, item, pageExplorer),
+      'outline',
+    );
+}
+
+// Keep browser history local to Studio. Never put titles, body text or draft data in URLs.
+function documentKey(item, kind) {
+  if (kind === 'pages') return item.slug;
+  if (kind === 'blog') return postKey(item);
+  const id =
+    item.id ||
+    item.page ||
+    item.slug ||
+    (kind === 'portfolio' && native.pageSlug(item, siteOrigin, currentPage().lang));
+  if (id) return id;
+  return 'row-' + contents(data, kind).indexOf(item);
+}
+function installNavigation() {
+  const initial = location.hash.slice(1);
+  const layers = [];
+  const urlFor = (hash) => {
+    const url = new URL(location.href);
+    url.searchParams.set('lang', currentPage().lang);
+    url.hash = hash;
+    return url;
+  };
+  const root = () => (previewList ? 'edit/' + previewList : '');
+  let syncing = false;
+  const write = (push, hash) => {
+    history[push ? 'pushState' : 'replaceState'](
+      { studio: true, depth: layers.length, root: root() },
+      '',
+      urlFor(hash),
+    );
+  };
+  const activePath = () => layers.at(-1)?.path || root();
+  const sync = () => {
+    if (syncing) return;
+    const opened = Array.from(document.querySelectorAll('body > dialog[open]'));
+    const oldDepth = layers.length;
+    for (let i = layers.length - 1; i >= 0; i--)
+      if (!opened.includes(layers[i].node)) layers.splice(i, 1);
+    for (const node of opened) {
+      const existing = layers.find((x) => x.node === node);
+      if (existing) {
+        if (node.dataset.route) existing.path = node.dataset.route;
+        continue;
+      }
+      const path =
+        node.dataset.route ||
+        (node.id === 'studio-library' && !layers.length ? 'components' : activePath());
+      layers.push({ node, path });
+    }
+    if (
+      oldDepth > layers.length &&
+      history.state?.depth === oldDepth &&
+      history.state.root === root() &&
+      new URL(location.href).searchParams.get('lang') === currentPage().lang
+    ) {
+      history.go(layers.length - oldDepth);
+      return;
+    }
+    if (
+      oldDepth !== layers.length ||
+      history.state?.root !== root() ||
+      location.hash.slice(1) !== activePath() ||
+      new URL(location.href).searchParams.get('lang') !== currentPage().lang
+    )
+      write(
+        layers.length > oldDepth || (!oldDepth && root() !== history.state?.root),
+        activePath(),
+      );
+  };
+  const observer = new MutationObserver((mutations) => {
+    if (
+      mutations.some(
+        (m) =>
+          m.type === 'attributes' ||
+          Array.from(m.addedNodes).some((n) => n.localName === 'dialog') ||
+          Array.from(m.removedNodes).some((n) => n.localName === 'dialog'),
+      )
+    )
+      sync();
+  });
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['open', 'data-route'],
+  });
+  const restore = async (hash) => {
+    const [action, key, ...parts] = hash.split('/');
+    if (action === 'components') {
+      await openCatalog();
+      return;
+    }
+    if (action === 'pages') {
+      pageExplorer();
+      return;
+    }
+    if (action === 'settings') {
+      files.click();
+      return;
+    }
+    if (action !== 'edit' || !['experience', 'portfolio', 'blog', 'pages'].includes(key)) return;
+    if (!parts.length) {
+      if (key !== 'pages') visitCollection(key);
+      return;
+    }
+    const items =
+      key === 'blog'
+        ? postsHere()
+        : key === 'pages'
+          ? customPosts().filter((p) => p.standalone)
+          : contents(data, key);
+    const entry = items.find((item) => documentKey(item, key) === parts.join('/'));
+    if (entry) editDocument(entry, key === 'blog' || key === 'pages', false, key === 'experience');
+    else pageExplorer();
+  };
+  write(false, '');
+  if (initial) restore(initial).catch(error);
+  window.addEventListener('popstate', async (event) => {
+    const hash = location.hash.slice(1);
+    syncing = true;
+    const depth = event.state?.depth || 0;
+    while (layers.length > depth) layers.pop().node.close();
+    const lang = new URL(location.href).searchParams.get('lang');
+    if (lang !== currentPage().lang && (lang === data.lang || data.translations?.[lang])) {
+      edition = lang === data.lang ? null : lang;
+      await catalog(lang).catch(error);
+      draw();
+      paint(true);
+    }
+    const target = event.state?.root || '';
+    if (root() !== target) visitCollection(target.split('/')[1] || '');
+    if (!layers.length && hash && hash !== root()) await restore(hash).catch(error);
+    syncing = false;
+    if (depth && document.querySelector('body > dialog[open]')) {
+      // Restored forward entries already have their own history slot.
+      for (const node of document.querySelectorAll('body > dialog[open]'))
+        if (!layers.some((x) => x.node === node)) layers.push({ node, path: hash });
+    }
+    sync();
+  });
+  return sync;
+}
+let syncRoute;
+
 function pageExplorer() {
   const page = currentPage();
   open(t('Pages', 'Páginas'));
+  dialog.dataset.route = 'pages';
+
   const query = el('input', sheet);
   query.type = 'search';
   query.placeholder = t('Search title or URL', 'Buscar título ou URL');
@@ -1765,7 +2278,7 @@ function pageExplorer() {
     fn();
   }
   const base = '/' + page.lang + '/';
-  const row = (parent, name, url, open, props) => {
+  const row = (parent, name, url, open, props, more) => {
     const wrap = el('div', parent);
     wrap.className = 'map-item';
     const button = act(wrap, '', () => go(open));
@@ -1776,12 +2289,20 @@ function pageExplorer() {
       opt.innerHTML = lineIcon(penPath);
       opt.setAttribute('aria-label', t('Properties', 'Propriedades') + ' · ' + name);
     }
+    if (more) {
+      const btn = act(wrap, '•••', more);
+      btn.setAttribute('aria-label', t('More actions', 'Mais ações') + ' · ' + name);
+    }
   };
   row(tree, t('Home', 'Início'), base, () => visitCollection(''));
   for (const [key, items, add] of [
     ['experience', page.jobs, () => addExperience(page, true)],
     ['portfolio', page.projects, createProject],
-    ['blog', postsHere(), createArticle],
+    [
+      'blog',
+      native.orderBlogCards(postsHere(), page.listings?.blog?.order, native.articleLink),
+      createArticle,
+    ],
   ]) {
     const job = key === 'experience',
       post = key === 'blog';
@@ -1805,6 +2326,7 @@ function pageExplorer() {
           (url || t('Address pending', 'Endereço pendente')),
         () => editDocument(item, post, false, job),
         () => openProperties(item, post, job),
+        () => pageActions(key, item, items),
       );
     }
     const plus = act(
@@ -1819,12 +2341,37 @@ function pageExplorer() {
         ? (data.posts?.length || 0) >= 100
         : items.length >= 12;
   }
+  const pages = el('section', tree);
+  el('strong', pages, sectionNames.pages);
+  const personal = customPosts().filter((p) => p.standalone);
+  for (const item of personal)
+    row(
+      pages,
+      item.title,
+      (item.draft ? t('Draft · ', 'Rascunho · ') : '') + native.articleLink(item),
+      () => editDocument(item, true),
+      () => openProperties(item, true),
+      () => pageActions('pages', item, personal),
+    );
+  act(pages, t('+ New page', '+ Nova página'), () => go(createCustomPage), 'map-add').disabled =
+    (data.posts?.length || 0) >= 100;
+  const templates = el('div', pages);
+  templates.className = 'map-templates';
+  for (const [id, name] of [
+    ['case', t('Case study', 'Estudo de caso')],
+    ['services', t('Services', 'Serviços')],
+    ['resume', t('Résumé', 'Currículo')],
+  ]) {
+    act(templates, name, () => go(() => createCustomPage(id, name)), 'outline').disabled =
+      (data.posts?.length || 0) >= 100;
+  }
+  act(sheet, t('Trash', 'Lixeira'), openTrash, 'map-trash');
   query.oninput = () => {
     const q = query.value.trim().toLowerCase();
     for (const r of tree.querySelectorAll('.map-item'))
       r.hidden = !r.textContent.toLowerCase().includes(q);
     for (const g of tree.querySelectorAll('section'))
-      g.hidden = !g.querySelector('.map-item:not([hidden])');
+      g.hidden = !!q && !g.querySelector('.map-item:not([hidden])');
   };
 }
 function editorTools() {
@@ -1843,51 +2390,319 @@ function editorTools() {
     editSiteIcon();
   });
 }
-function publishingTools() {
-  open(t('Publishing', 'Publicação'));
+function startGuide() {
+  const page = currentPage();
+  open(t('Getting started', 'Primeiros passos'));
+  const guide = el('div', sheet);
+  guide.className = 'studio-guide';
+  const go = (run) => {
+    dialog.close();
+    if (document.body.classList.contains('wide')) mode(false);
+    run();
+  };
+  const intro = () =>
+    go(() => {
+      visitCollection('');
+      openInspector(0, 'profile');
+    });
+  const actions = el('div', guide);
   act(
-    sheet,
-    localStudio ? t('Export', 'Exportar') : t('Review and publish', 'Revisar e publicar'),
-    () => {
-      dialog.close();
-      publish.click();
-    },
+    actions,
+    page.name === 'Profolio Kit'
+      ? t('Customize example', 'Personalizar exemplo')
+      : t('Edit current profile', 'Editar perfil atual'),
+    intro,
     'main',
   );
-  act(sheet, 'SEO · ' + languages[currentPage().lang], journal.seo);
-  act(sheet, t('Version history', 'Histórico de versões'), journal.history);
-  editions(sheet);
-  if (data.translations && Object.keys(data.translations).length)
-    act(sheet, t('Translations', 'Traduções'), journal.translations);
+  act(actions, t('Import backup', 'Importar backup'), () => $('restore').click(), 'outline');
+  const blank = act(actions, t('Start from scratch', 'Começar do zero'), async () => {
+    if (currentPage() !== page || conflict) return;
+    if (
+      !confirm(
+        languages[page.lang] +
+          ' · ' +
+          t(
+            'Replace this profile, projects, experience, design and sections with a blank page? Articles will be hidden. Other languages, saved components and the site icon are preserved. A local version will be saved. You can undo this.',
+            'Substituir o perfil, projetos, experiências, design e seções por uma página em branco? Os artigos serão ocultados. Outros idiomas, componentes salvos e ícone do site serão mantidos. Uma versão local será salva. É possível desfazer.',
+          ),
+      )
+    )
+      return;
+    blank.disabled = true;
+    try {
+      const model = data;
+      const next = normalize({
+        ...defaults(),
+        lang: page.lang,
+        labels: labels(page.lang),
+        name: '',
+        role: '',
+        bio: '',
+        about: '',
+        skills: [],
+        projects: [],
+        jobs: [],
+        contactTitle: '',
+        contactText: '',
+        library: page.library,
+        sections: homeSections.map((id) => ({ id, hidden: ['demo', 'blog'].includes(id) })),
+        introBlocks: ['role', 'name', 'bio', 'actions', 'location', 'feature'].map((id) => ({
+          id,
+          hidden: ['actions', 'location', 'feature'].includes(id),
+        })),
+      });
+      await journal.checkpoint(data, t('Before starting from scratch', 'Antes de começar do zero'));
+      if (
+        model !== data ||
+        currentPage() !== page ||
+        !guide.isConnected ||
+        !dialog.open ||
+        conflict
+      )
+        return;
+      change(() => {
+        if (edition && data.translations?.[edition]) data.translations[edition] = next;
+        else
+          data = {
+            ...next,
+            translations: data.translations,
+            posts: data.posts,
+            favicon: data.favicon,
+          };
+        inspected = null;
+        postIndex = 0;
+        tab = 0;
+        previewList = '';
+      });
+      intro();
+    } catch (err) {
+      blank.disabled = false;
+      el(
+        'p',
+        guide,
+        t('Could not save a local version. ', 'Não foi possível salvar uma versão local. ') +
+          err.message,
+      ).setAttribute('role', 'alert');
+    }
+  });
+  blank.disabled = conflict;
+  const key = 'profolio.checklist.' + page.lang;
+  const checks = [
+    [
+      'intro',
+      t('Edit your introduction', 'Editar apresentação'),
+      () => openInspector(0, 'profile'),
+    ],
+    [
+      'cover',
+      t('Add a featured image', 'Adicionar imagem de destaque'),
+      () => openInspector(0, 'cover'),
+    ],
+    ['favicon', t('Set the site icon', 'Definir o ícone do site'), editSiteIcon],
+    [
+      'theme',
+      t('Choose colors and fonts', 'Escolher cores e fontes'),
+      () => openInspector(0, 'color'),
+    ],
+    ['work', t('Edit experience', 'Editar experiências'), () => openInspector(0, 'work')],
+    ['projects', t('Review projects', 'Revisar projetos'), () => openInspector(2)],
+    ['contact', t('Set up contact', 'Configurar contato'), () => openInspector(0, 'contact')],
+    ['translation', t('Review languages', 'Revisar idiomas'), () => files.click()],
+    ['seo', t('Check SEO', 'Conferir SEO'), journal.seo],
+    [
+      'publish',
+      localStudio ? t('Export', 'Exportar') : t('Review and publish', 'Revisar e publicar'),
+      () => publish.click(),
+    ],
+  ];
+  let done = new Set();
+  try {
+    done = new Set(JSON.parse(localStorage.getItem(key)));
+  } catch {}
+  const progress = el('strong', guide);
+  progress.setAttribute('role', 'status');
+  function updateProgress() {
+    progress.textContent =
+      languages[page.lang] +
+      ' · ' +
+      checks.filter(([id]) => done.has(id)).length +
+      ' / ' +
+      checks.length;
+  }
+  updateProgress();
+  const note = el(
+    'small',
+    guide,
+    t(
+      'Optional checklist. Mark completed tasks on this device.',
+      'Lista opcional. Marque as etapas concluídas neste dispositivo.',
+    ),
+  );
+  for (const [id, label, run] of checks) {
+    const row = el('div', guide);
+    row.className = 'guide-step';
+    const toggle = el('label', row);
+    const check = el('input', toggle);
+    check.type = 'checkbox';
+    check.checked = done.has(id);
+    check.setAttribute('aria-label', label);
+    check.onchange = () => {
+      if (check.checked) done.add(id);
+      else done.delete(id);
+      try {
+        localStorage.setItem(key, JSON.stringify([...done]));
+      } catch {
+        note.textContent = t('Storage unavailable', 'Armazenamento indisponível');
+      }
+      updateProgress();
+    };
+    act(row, label, () => go(run));
+  }
+}
+
+function createActions() {
+  const page = currentPage();
+  const items = orderFor(page);
+  const full = items.length >= homeSections.length + 12;
+  return [
+    [
+      t('New page', 'Nova página'),
+      () => createCustomPage(),
+      (data.posts?.length || 0) >= 100,
+      'custom personalizada',
+    ],
+    [t('New article', 'Novo artigo'), createArticle, (data.posts?.length || 0) >= 100, 'blog post'],
+    [t('New project', 'Novo projeto'), createProject, page.projects.length >= 12, 'portfolio'],
+    [
+      t('New experience', 'Nova experiência'),
+      () => addExperience(page, true),
+      page.jobs.length >= 36,
+      'job trabalho',
+    ],
+    [
+      t('Section on home', 'Seção na página inicial'),
+      () => {
+        if (previewList) visitCollection('');
+        const contact = items.findIndex((item) => item.id === 'contact');
+        insertSection(page, (contact === -1 ? items.length : contact) - 1);
+      },
+      full,
+      'text texto',
+    ],
+    [
+      t('Component on home', 'Componente na página inicial'),
+      () => openCatalog(),
+      full,
+      'block bloco',
+    ],
+  ];
+}
+function addToWorkspace() {
+  open(t('Create', 'Criar'));
+  const actions = el('div', sheet);
+  actions.className = 'studio-actions';
+  for (const [label, run, full] of createActions()) {
+    const b = act(actions, label, () => {
+      dialog.close();
+      run();
+    });
+    b.disabled = full;
+    if (full) el('small', b, t('Limit reached', 'Limite atingido'));
+  }
+}
+const shortcutKey = 'profolio.studio.shortcuts';
+function workspaceShortcuts() {
+  const defaults = { editor: '1', pages: '2', add: '3', library: '4', settings: '5' };
+  try {
+    const saved = JSON.parse(localStorage.getItem(shortcutKey));
+    if (
+      saved &&
+      Object.keys(defaults).every(
+        (id) => typeof saved[id] === 'string' && /^[0-9]?$/.test(saved[id]),
+      )
+    ) {
+      return Object.fromEntries(Object.keys(defaults).map((id) => [id, saved[id]]));
+    }
+  } catch {}
+  return defaults;
+}
+function labelShortcuts() {
+  for (const [id, key] of Object.entries(workspaceShortcuts())) {
+    const b = $('workspace-' + id);
+    const shortcut = key ? 'Alt+Shift+' + key : '';
+    if (key) b.setAttribute('aria-keyshortcuts', shortcut);
+    else b.removeAttribute('aria-keyshortcuts');
+    b.title = [b.getAttribute('aria-label'), shortcut].filter(Boolean).join(' · ');
+  }
+}
+function editShortcuts() {
+  open(t('Keyboard shortcuts', 'Atalhos de teclado'));
+  el('p', sheet, t('Find in Studio', 'Buscar no Studio') + ' · Ctrl / ⌘ K');
+  const rows = el('div', sheet);
+  rows.className = 'studio-shortcuts';
+  const shortcuts = workspaceShortcuts();
+  for (const [id, key] of Object.entries(shortcuts)) {
+    const label = el('label', rows, $('workspace-' + id).getAttribute('aria-label'));
+    const picker = el('select', label);
+    picker.add(new Option(t('Off', 'Desativado'), ''));
+    for (let n = 1; n <= 10; n++)
+      picker.add(new Option('Alt + Shift + ' + (n % 10), String(n % 10)));
+    picker.value = key;
+    picker.onchange = () => {
+      if (
+        picker.value &&
+        Object.keys(shortcuts).some((other) => other !== id && shortcuts[other] === picker.value)
+      ) {
+        picker.value = shortcuts[id];
+        feedback.textContent = t(
+          'Shortcut in use. Turn it off first.',
+          'Atalho em uso. Desative-o primeiro.',
+        );
+        return;
+      }
+      shortcuts[id] = picker.value;
+      try {
+        localStorage.setItem(shortcutKey, JSON.stringify(shortcuts));
+        labelShortcuts();
+        feedback.textContent = t('Saved on this device', 'Salvo neste dispositivo');
+      } catch {
+        feedback.textContent = t('Storage unavailable', 'Armazenamento indisponível');
+      }
+    };
+  }
+  const feedback = el('p', sheet);
+  feedback.setAttribute('role', 'status');
+  act(sheet, t('Back to settings', 'Voltar aos ajustes'), () => files.click(), 'outline');
 }
 function workspaceNav() {
   const nav = el('nav', document.querySelector('aside'));
   nav.id = 'workspace-nav';
   nav.setAttribute('aria-label', t('Studio tools', 'Ferramentas do Studio'));
   for (const [id, label, icon, action] of [
-    ['editor', t('Editor', 'Editor'), penPath, editorTools],
+    ['editor', t('Edit', 'Editar'), penPath, editorTools],
     ['pages', t('Pages', 'Páginas'), 'M6 3h8l5 5v13H6z M14 3v6h5M9 13h7M9 17h5', pageExplorer],
+    ['add', t('Create', 'Criar'), 'M12 4v16M4 12h16', addToWorkspace],
     [
       'library',
-      t('Components', 'Componentes'),
+      t('Library', 'Biblioteca'),
       'M12 2l5 5-5 5-5-5zM6 12l5 5-5 5-5-5zM18 12l5 5-5 5-5-5z',
       () => openCatalog(),
     ],
-    ['design', 'Design', 'M4 7h16M4 17h16M9 4v6M15 14v6', () => openInspector(0, 'color')],
     [
-      'publish',
-      localStudio ? t('Export', 'Exportar') : t('Publish', 'Publicar'),
-      'M12 16V3M6 9l6-6 6 6M4 14v7h16v-7',
-      publishingTools,
+      'settings',
+      t('Settings', 'Ajustes'),
+      'M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z',
+      () => files.click(),
     ],
   ]) {
     const button = act(nav, '', action);
     button.id = 'workspace-' + id;
     button.innerHTML = lineIcon(icon);
     el('span', button, label);
-    button.title = label;
     button.setAttribute('aria-label', label);
+    button.setAttribute('aria-haspopup', 'dialog');
   }
+  labelShortcuts();
   return nav;
 }
 
@@ -2368,26 +3183,12 @@ function decorateCollection(doc, page, section, listing) {
     if (!listing)
       option(t('Edit full list', 'Editar lista completa'), () => visitCollection(section));
     const original = post && item.page;
+    option(t('Duplicate', 'Duplicar'), () => duplicatePage(section, item));
     const remove = option(
-      original ? t('Restore example', 'Restaurar exemplo') : t('Remove', 'Remover'),
-      () => {
-        if (
-          !confirm(
-            original
-              ? t('Restore the original article?', 'Restaurar o artigo original?')
-              : t('Remove this item?', 'Remover este item?'),
-          )
-        )
-          return;
-        change(() => {
-          if (job) preserveJobs(page);
-          const list = post ? data.posts : source;
-          const pos = list?.indexOf(item) ?? -1;
-          if (pos >= 0) list.splice(pos, 1);
-          if (post && !original && page.listings?.blog?.order)
-            page.listings.blog.order = page.listings.blog.order.filter((k) => k !== postKey(item));
-        });
-      },
+      original
+        ? t('Restore example', 'Restaurar exemplo')
+        : t('Move to trash', 'Mover para a lixeira'),
+      () => discardPage(section, item),
     );
     remove.disabled = !!original && !data.posts?.includes(item);
     menu.showPopover();
@@ -3364,6 +4165,7 @@ function bindAudio(doc) {
 }
 // Section tools share a single state model with the published reader.
 const sectionNames = {
+  pages: t('Custom pages', 'Páginas personalizadas'),
   intro: t('Introduction', 'Apresentação'),
   demo: t('Web Audio demo', 'Demonstração Web Audio'),
   tech: t('Skills', 'Habilidades'),
@@ -4457,7 +5259,7 @@ function identity() {
         t('Remove', 'Remover'),
         () => {
           if (!confirm(t('Remove this experience?', 'Remover esta experiência?'))) return;
-          reviseJobs((jobs) => jobs.splice(i, 1), -1);
+          discardPage('experience', job);
         },
         'remove-page',
       );
@@ -4666,12 +5468,55 @@ function appearancePanel(page) {
       group = null;
     };
   }
-  section(t('Theme file', 'Arquivo de tema'));
+  section(t('Reuse theme', 'Reutilizar tema'));
   el(
     'small',
     host,
     t('Both modes, without your content.', 'Inclui os dois modos, sem os seus dados.'),
   ).className = 'design-note';
+  const themeClipboard = 'profolio.theme.clipboard';
+  const actions = ui('files');
+  act(
+    actions,
+    t('Copy styles', 'Copiar estilos'),
+    () => {
+      try {
+        sessionStorage.setItem(themeClipboard, JSON.stringify(themeFile(view())));
+        paste.disabled = false;
+        message.textContent = t(
+          'Copied. Switch languages in Settings and paste here.',
+          'Copiado. Troque o idioma em Ajustes e cole aqui.',
+        );
+      } catch {
+        message.textContent = t(
+          'Storage unavailable. Download the theme instead.',
+          'Armazenamento indisponível. Baixe o tema.',
+        );
+      }
+    },
+    'outline',
+  );
+  const paste = act(
+    actions,
+    t('Paste styles', 'Colar estilos'),
+    () => {
+      try {
+        const copied = readThemeFile(JSON.parse(sessionStorage.getItem(themeClipboard)));
+        changeSpec((theme) => Object.assign(theme, copied));
+        message.textContent = t(
+          'Styles applied. Undo to restore.',
+          'Estilos aplicados. Use Desfazer para voltar.',
+        );
+      } catch {
+        message.textContent = t('Copy a valid theme first.', 'Copie um tema válido primeiro.');
+      }
+    },
+    'outline',
+  );
+  paste.disabled = true;
+  try {
+    paste.disabled = !sessionStorage.getItem(themeClipboard);
+  } catch {}
   const files = ui('files');
   act(
     files,
@@ -5376,10 +6221,7 @@ function projectLibrary() {
     t('Remove', 'Remover'),
     () => {
       if (confirm(t('Remove this project?', 'Remover este projeto?')))
-        change(() => {
-          items.splice(inspected, 1);
-          inspected = null;
-        });
+        discardPage('portfolio', items[inspected]);
     },
     'remove-page',
   );
@@ -5653,7 +6495,7 @@ function editions(parent = panel) {
     paint(true);
     if (native) {
       if (dialog.open) dialog.close();
-      if (!editorDrawer.open) $('files').focus();
+      if (!editorDrawer.open) $('workspace-settings')?.focus();
     } else $('edition').focus();
   };
   const add = act(
@@ -5719,6 +6561,73 @@ function editions(parent = panel) {
   );
   add.disabled = picker.length >= Object.keys(languages).length;
 }
+function createCustomPage(kind = '', name = '') {
+  if ((data.posts?.length || 0) >= 100) return;
+  const page = currentPage();
+  let n = 1;
+  while (customPosts().some((p) => p.slug === 'page-' + n)) n++;
+  const item = {
+    standalone: true,
+    lang: page.lang,
+    slug: 'page-' + n,
+    date: new Date().toISOString().slice(0, 10),
+    title: '',
+    body: '',
+    mdx: true,
+    draft: true,
+  };
+  const outline = {
+    case: [
+      [
+        t('The challenge', 'O desafio'),
+        t('Describe the problem and who it affected.', 'Descreva o problema e quem ele afetava.'),
+      ],
+      [
+        t('My contribution', 'Minha contribuição'),
+        t('Explain a key decision.', 'Explique uma decisão importante.'),
+      ],
+      [
+        t('Results', 'Resultados'),
+        t(
+          'Show what changed and how you measured it.',
+          'Mostre o que mudou e como mediu o resultado.',
+        ),
+      ],
+    ],
+    services: [
+      [t('What I offer', 'O que ofereço'), page.bio],
+      [t('How I work', 'Como trabalho'), page.about],
+      [t('Contact', 'Contato'), page.email],
+    ],
+    resume: [
+      [page.name, page.role],
+      [sectionNames.about, page.bio],
+      [
+        sectionNames.experience,
+        page.jobs.map((j) => '- ' + [j.company, j.title].filter(Boolean).join(' · ')).join('\n'),
+      ],
+      [sectionNames.tech, page.skills.join(' · ')],
+      [sectionNames.contact, page.email],
+    ],
+  };
+  if (outline[kind]) {
+    item.title = name;
+    item.body = outline[kind]
+      .map(([heading, text]) => '## ' + heading + '\n\n' + (text || ''))
+      .join('\n\n');
+  }
+  try {
+    normalize({ ...data, posts: [item, ...(data.posts || [])] });
+    requireRoom([data, item]);
+  } catch (e) {
+    alert(e.message);
+    return;
+  }
+  change(() => {
+    (data.posts ??= []).unshift(item);
+  });
+  editDocument(item, true);
+}
 function createArticle() {
   if ((data.posts?.length || 0) >= 100) return;
   const entries = postsHere();
@@ -5728,7 +6637,7 @@ function createArticle() {
       .toISOString()
       .slice(0, 10);
     let n = entries.length + 1;
-    while (entries.some((p) => p.slug === 'post-' + n)) n++;
+    while ([...entries, ...customPosts()].some((p) => p.slug === 'post-' + n)) n++;
     data.posts ??= [];
     data.posts.unshift({
       lang: currentPage().lang,
@@ -5973,11 +6882,12 @@ function blog() {
         )
       )
         return;
-      change(() => {
-        inspected = null;
-        data.posts.splice(data.posts.indexOf(post), 1);
-        postIndex = 0;
-      });
+      if (native) discardPage('blog', post);
+      else
+        change(() => {
+          data.posts.splice(data.posts.indexOf(post), 1);
+          postIndex = 0;
+        });
     },
     'outline remove-page',
   );
@@ -6103,6 +7013,13 @@ drawerTitle.id = 'drawer-title';
 editorDrawer.setAttribute('aria-labelledby', 'drawer-title');
 const historyTools = el('div', drawerBar);
 historyTools.className = 'history-actions';
+// Desktop canvas mode opens the inspector as a dialog, making the header inert.
+if (native)
+  new MutationObserver(() => {
+    if (narrow.matches) return;
+    if (editorDrawer.open) historyTools.append($('undo'), $('redo'));
+    else $('files').before($('undo'), $('redo'));
+  }).observe(editorDrawer, { attributes: true, attributeFilter: ['open'] });
 const done = act(drawerBar, t('Done', 'Concluir'), () => editorDrawer.close(), 'main');
 done.autofocus = true;
 const aside = document.querySelector('aside');
@@ -6136,11 +7053,138 @@ function findContent() {
   open(t('Find in Studio', 'Buscar no Studio'));
   const query = el('input', sheet);
   query.type = 'search';
-  query.placeholder = t('Section, project or article', 'Seção, projeto ou artigo');
+  query.placeholder = t(
+    'Search actions, pages or components',
+    'Buscar ações, páginas ou componentes',
+  );
   query.setAttribute('aria-label', query.placeholder);
   const results = el('div', sheet);
   results.className = 'studio-results';
   const options = [];
+  const page = currentPage();
+  const command = t('Action', 'Ação');
+  const library = t('Library', 'Biblioteca');
+  for (const [label, run, disabled, aliases] of createActions()) {
+    if (!disabled)
+      options.push([
+        2,
+        label,
+        run,
+        false,
+        t('Create', 'Criar'),
+        aliases + ' adicionar criar inserir add insert',
+      ]);
+  }
+  options.push(
+    [3, t('Explore pages', 'Explorar páginas'), pageExplorer, false, command],
+    [
+      1,
+      t('Component library', 'Biblioteca de componentes'),
+      () => openCatalog(),
+      false,
+      command,
+      'storybook design system',
+    ],
+    [0, t('Site icon · Favicon', 'Ícone do site · Favicon'), editSiteIcon, false, command],
+    [
+      0,
+      t('Customize theme', 'Personalizar tema'),
+      () => openInspector(0, 'color'),
+      false,
+      command,
+      'design tokens cores fonts paleta',
+    ],
+    [
+      0,
+      t('Settings', 'Ajustes'),
+      () => files.click(),
+      false,
+      command,
+      'backup configuração configurações',
+    ],
+    [0, t('Keyboard shortcuts', 'Atalhos de teclado'), editShortcuts, false, command],
+    [0, t('Getting started', 'Primeiros passos'), () => startGuide(), false, command],
+    [
+      0,
+      t('Restore backup', 'Restaurar backup'),
+      () => $('restore').click(),
+      false,
+      command,
+      'json import importar',
+    ],
+    [
+      0,
+      localStudio ? t('Export', 'Exportar') : t('Review and publish', 'Revisar e publicar'),
+      () => publish.click(),
+      false,
+      command,
+    ],
+  );
+  if (!conflict)
+    options.push(
+      [3, 'SEO · ' + languages[page.lang], journal.seo, false, command],
+      [3, t('Trash', 'Lixeira'), openTrash, false, command],
+      [
+        3,
+        t('Version history', 'Histórico de versões'),
+        journal.history,
+        false,
+        command,
+        'comparar restaurar compare restore',
+      ],
+      [
+        3,
+        t('Editing language', 'Idioma em edição'),
+        () => {
+          files.click();
+          $('sheet-edition')?.focus();
+        },
+        false,
+        command,
+        'translate traduzir traduções',
+      ],
+    );
+  for (const item of customPosts().filter((item) => item.standalone))
+    options.push([
+      3,
+      item.title || item.slug,
+      () => editDocument(item, true),
+      item.draft,
+      t('Pages', 'Páginas'),
+      item.slug,
+    ]);
+  for (const job of page.jobs)
+    options.push([
+      0,
+      [job.company, job.title].filter(Boolean).join(' · ') || t('Untitled', 'Sem título'),
+      () => editDocument(job, false, false, true),
+      job.draft,
+      t('Experience', 'Experiência'),
+    ]);
+  for (const item of page.library || [])
+    options.push([
+      1,
+      item.name,
+      () => openCatalog({ initialId: 'custom-' + item.id }),
+      false,
+      library,
+    ]);
+  import('./stories.js')
+    .then(({ stories }) => {
+      if (!query.isConnected || !dialog.open) return;
+      for (const story of stories) {
+        options.push([
+          1,
+          t(...story.name),
+          () => openCatalog({ initialId: story.id }),
+          false,
+          library,
+          story.name.join(' ') + ' storybook insert inserir adicionar',
+        ]);
+      }
+      if (query === document.activeElement && query.value.trim()) render();
+    })
+    .catch(() => {});
   const section = (i, part = '') => {
     if (touchMode()) return showFields(i, part);
     $('tabs').children[i].click();
@@ -6189,9 +7233,11 @@ function findContent() {
       ]);
   function render() {
     results.replaceChildren();
-    const key = searchText(query.value.trim());
-    for (const [i, label, choose, draft] of options) {
-      if (!searchText(label + ' ' + tools[i]).includes(key)) continue;
+    const words = searchText(query.value.trim()).split(/\s+/);
+    for (const [i, label, choose, draft, group = tools[i], aliases = ''] of options) {
+      if (!query.value.trim() && group === library) continue;
+      const haystack = searchText([label, group, aliases].join(' '));
+      if (!words.every((word) => haystack.includes(word))) continue;
       const b = act(results, '', () => {
         dialog.close();
         if (document.body.classList.contains('wide')) mode(false);
@@ -6199,7 +7245,7 @@ function findContent() {
       });
       b.innerHTML = lineIcon(navIcons[i]);
       el('span', b, label);
-      if (label !== tools[i]) el('small', b, draft ? t('Draft', 'Rascunho') : tools[i]);
+      if (label !== group) el('small', b, draft ? t('Draft', 'Rascunho') : group);
     }
     if (!results.children.length) el('p', results, t('No matches', 'Nenhum resultado'));
     results.scrollTop = 0;
@@ -6207,6 +7253,11 @@ function findContent() {
   query.oninput = render;
   sheet.onkeydown = (e) => {
     if (!query.isConnected || e.isComposing) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      dialog.close();
+      return;
+    }
     if (e.key === 'Enter' && e.target === query) {
       e.preventDefault();
       results.querySelector('button')?.click();
@@ -6229,6 +7280,23 @@ function studioKey(e) {
     e.target.ownerDocument?.querySelector('dialog[open]')
   )
     return;
+  if (
+    e.altKey &&
+    e.shiftKey &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.repeat &&
+    /^Digit[0-9]$/.test(e.code)
+  ) {
+    const shortcuts = workspaceShortcuts();
+    const id = Object.keys(shortcuts).find((key) => shortcuts[key] === e.code.slice(-1));
+    if (id) {
+      e.preventDefault();
+      if (document.body.classList.contains('wide')) mode(false);
+      $('workspace-' + id).click();
+    }
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     findContent();
@@ -6301,7 +7369,7 @@ function placeEditor() {
   document.body.classList.toggle('visual-mobile', !!phone);
   if (phone) {
     editorDrawer.append(panel);
-    if (narrow.matches) historyTools.append($('undo'), $('redo'));
+    if (narrow.matches || editorDrawer.open) historyTools.append($('undo'), $('redo'));
     else $('files').before($('undo'), $('redo'));
   } else {
     if (editorDrawer.open) editorDrawer.close();
@@ -6386,7 +7454,7 @@ function showFields(index, section = '', item = 0) {
   profileSection = section === 'job' ? 'work' : section;
   draw();
   if (previous === 3 || tab === 3) paint(true, true);
-  drawerTitle.textContent = tools[index];
+  drawerTitle.textContent = section === 'color' ? 'Design' : tools[index];
   if (!editorDrawer.open) editorDrawer.showModal();
   panel.scrollTop = 0;
   if (section === 'job') {
@@ -6500,6 +7568,7 @@ document.addEventListener('keydown', (e) => {
 $('dialog').querySelector('.close').setAttribute('aria-label', t('Close', 'Fechar'));
 $('tabs').setAttribute('aria-label', t('Editor sections', 'Seções do editor'));
 function open(title) {
+  delete dialog.dataset.route;
   sheet.onkeydown = null;
   sheet.replaceChildren();
   el('h2', sheet, title).id = 'sheet-title';
@@ -6516,22 +7585,40 @@ function validated(fn) {
   }
 }
 const files = $('files');
-files.textContent = native ? '•••' : t('Files', 'Arquivos');
-if (native) files.setAttribute('aria-label', t('More options', 'Mais opções'));
+files.textContent = native ? t('Settings', 'Ajustes') : t('Files', 'Arquivos');
+files.hidden = !!native;
+if (native) {
+  const guide = act(files.parentElement, '?', startGuide);
+  guide.id = 'studio-guide';
+  guide.title = t('Getting started', 'Primeiros passos');
+  guide.setAttribute('aria-label', guide.title);
+  guide.setAttribute('aria-haspopup', 'dialog');
+  files.after(guide);
+}
 files.onclick = () => {
   open(
     conflict
       ? t('Compare drafts', 'Comparar rascunhos')
       : native
-        ? t('Options', 'Opções')
+        ? t('Settings', 'Ajustes')
         : t('Local draft', 'Rascunho local'),
   );
+  const heading = (title) => {
+    el('h3', sheet, title).className = 'setting-heading';
+  };
   if (native) {
+    dialog.dataset.route = 'settings';
     if (!conflict) {
+      heading(t('Website', 'Site'));
+      act(sheet, t('Design · Colors and typography', 'Design · Cores e tipografia'), () => {
+        dialog.close();
+        openInspector(0, 'color');
+      });
       act(sheet, t('Site icon · Favicon', 'Ícone do site · Favicon'), () => {
         dialog.close();
         editSiteIcon();
       });
+      heading(t('Languages and SEO', 'Idiomas e SEO'));
       editions(sheet);
       if (Object.keys(data.translations || {}).length)
         act(
@@ -6540,8 +7627,13 @@ files.onclick = () => {
           journal.translations,
           'outline',
         );
-      act(sheet, t('Version history', 'Histórico de versões'), journal.history, 'outline');
       act(sheet, 'SEO · ' + languages[currentPage().lang], journal.seo, 'outline');
+      heading('Studio');
+      act(sheet, t('Getting started', 'Primeiros passos'), () => {
+        dialog.close();
+        startGuide();
+      });
+      act(sheet, t('Keyboard shortcuts', 'Atalhos de teclado'), editShortcuts);
     }
     const light = previewTheme === 'light';
     act(
@@ -6558,6 +7650,10 @@ files.onclick = () => {
     visit.href = publicURL();
     visit.target = '_blank';
     visit.rel = 'noopener noreferrer';
+    if (!conflict) {
+      heading(t('History and backups', 'Histórico e backups'));
+      act(sheet, t('Version history', 'Histórico de versões'), journal.history, 'outline');
+    }
     if (cloud && !conflict)
       act(
         sheet,
@@ -6754,10 +7850,7 @@ publish.onclick = () =>
             t('Projects across languages', 'Projetos nos idiomas'),
             pages.reduce((n, v) => n + v.projects.length, 0),
           ],
-          [
-            t('Included article edits', 'Artigos novos ou editados'),
-            posts.filter((p) => !p.draft).length,
-          ],
+          [t('Articles and pages', 'Artigos e páginas'), posts.filter((p) => !p.draft).length],
           [t('Private drafts', 'Rascunhos privados'), posts.filter((p) => p.draft).length],
         ]) {
           el('dt', stats, label);
@@ -6768,20 +7861,23 @@ publish.onclick = () =>
         'p',
         sheet,
         t(
-          'All languages, email addresses, visible images, projects and posts marked for publication will be public. Draft posts stay private.',
-          'Todos os idiomas, e-mails, imagens visíveis, projetos e artigos marcados para publicação ficarão públicos. Artigos em rascunho continuam privados.',
+          'A full release includes email addresses, visible images and all languages. Draft articles and pages stay private.',
+          'A publicação completa inclui e-mails, imagens visíveis e todos os idiomas. Artigos e páginas em rascunho ficam privados.',
         ),
       );
-      const scope = journal?.review(documentData);
+      const scope = journal?.review(documentData, { preview: publishItem, parse: rich?.parse });
       const reviewed = rev;
       const send = act(
         sheet,
         t('Save and publish on Vercel', 'Salvar e publicar na Vercel'),
         async () => {
-          const selection = scope?.();
+          if (scope && !scope.valid()) return;
+          const selection = scope?.selection();
           if (
             selection &&
-            !confirm(t('Publish only the selected item?', 'Publicar apenas o item selecionado?'))
+            !confirm(
+              t('Publish only the selected pages?', 'Publicar apenas as páginas selecionadas?'),
+            )
           )
             return;
           send.disabled = true;
@@ -6818,7 +7914,8 @@ publish.onclick = () =>
         },
         'main',
       );
-      send.disabled = conflict || !cloudReady;
+      if (!conflict && cloudReady) scope?.bind(send);
+      else send.disabled = true;
     }
     if (native) return;
     el(
@@ -6902,11 +7999,7 @@ publish.onclick = () =>
 buttons();
 draw();
 paint();
-if (native && location.hash === '#components') openCatalog();
-if (native)
-  window.addEventListener('hashchange', () => {
-    if (location.hash === '#components' && !document.querySelector('dialog[open]')) openCatalog();
-  });
+if (native) syncRoute = installNavigation();
 
 if (isPublished)
   watchPublished(

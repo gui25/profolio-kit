@@ -91,10 +91,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-inline-start: auto;
+  min-width: 44px;
   flex: none;
   min-height: 44px;
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--ink);
   text-decoration: none;
@@ -107,15 +107,6 @@
 }
 #studio-library .lib-storybook[hidden] + .lib-design {
   margin-inline-start: auto;
-}
-@media (max-width: 465px) {
-  #studio-library .lib-top:has(.lib-storybook:not([hidden])) h2 {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
 }
 #studio-library .lib-design {
   border: var(--lib-edge);
@@ -131,7 +122,7 @@
 #studio-library .lib-rail {
   grid-row: 2/4;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto minmax(0, 1fr);
   min-height: 0;
   padding: 16px 10px 0;
   border-inline-end: var(--lib-edge);
@@ -541,4 +532,63 @@
   height: 38px;
   padding: 3px;
   cursor: pointer;
+}
+
+#studio-library .lib-rail select {
+  width: 100%;
+  margin-block: 6px;
+  border: var(--lib-edge);
+}
+#studio-library .lib-favorite {
+  font-size: 21px;
+  flex: none;
+}
+#studio-library .lib-star {
+  margin-inline-start: auto;
+  color: var(--accent);
+}
+#studio-library .lib-related {
+  display: grid;
+  gap: 4px;
+  padding-block: 14px;
+  border-top: var(--lib-edge);
+}
+#studio-library .lib-related button {
+  text-align: start;
+  border: var(--lib-edge);
+}
+#studio-library .lib-embedded:not([hidden]) {
+  min-height: 44px;
+  margin-inline-start: auto;
+  border: var(--lib-edge);
+  flex: none;
+  padding-inline: 10px;
+}
+#studio-library[data-storybook] > :is(.lib-footer, .lib-work, .lib-rail),
+#studio-library[data-storybook] .lib-top :is(.lib-browse, .lib-design, .lib-count) {
+  display: none;
+}
+#studio-library .lib-technical {
+  grid-column: 1/-1;
+  grid-row: 2/4;
+  height: 100%;
+  width: 100%;
+  max-height: none;
+  display: block;
+  border: 0;
+}
+@media (max-width: 540px) {
+  #studio-library .lib-top:has(.lib-storybook:not([hidden])) h2 {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #studio-library .lib-top button {
+    padding-inline: 6px;
+  }
+  #studio-library .lib-top .lib-embedded:not([hidden]) {
+    padding-inline: 6px;
+  }
 }

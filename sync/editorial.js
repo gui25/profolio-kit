@@ -71,14 +71,155 @@ export function changes(a, b, t) {
       .map(([label]) => label);
     if (
       !same(
-        (a.posts || []).filter((p) => p.lang === id),
-        (b.posts || []).filter((p) => p.lang === id),
+        (a.posts || []).filter((p) => !p.standalone && p.lang === id),
+        (b.posts || []).filter((p) => !p.standalone && p.lang === id),
       )
     )
       labels.push('Blog');
+    if (
+      !same(
+        (a.posts || []).filter((p) => p.standalone && p.lang === id),
+        (b.posts || []).filter((p) => p.standalone && p.lang === id),
+      )
+    )
+      labels.push(t('Pages', 'Páginas'));
     if (labels.length) result.push(id + ' · ' + labels.join(', '));
   }
   return result;
+}
+
+// Only compare already sanitized snapshots. Never build a release from a DOM index.
+export function releaseRows(before, after) {
+  const rows = [];
+  for (const view of [after, ...Object.values(after.translations || {})]) {
+    const lang = view.lang;
+    const prior = before?.lang === lang ? before : before?.translations?.[lang];
+    function group(kind, section, previous, next, identify) {
+      const allowed =
+        prior &&
+        !prior.sections?.some((s) => s.id === section && s.hidden) &&
+        (kind !== 'experience' || prior.jobs);
+      const old = previous || [],
+        fresh = next || [];
+      const keyOf = (item) => identify(item) || '';
+      const describe = (item) =>
+        kind === 'experience' ? [item.company, item.title].filter(Boolean).join(' — ') : item.title;
+      for (const item of fresh) {
+        const key = keyOf(item);
+        const matches = old.filter((other) => keyOf(other) === key);
+        if (matches.length === 1 && same(matches[0], item)) continue;
+        rows.push({
+          title: describe(item),
+          lang,
+          kind,
+          key,
+          change: matches.length ? 'updated' : 'added',
+          selectable: !!(
+            allowed &&
+            key &&
+            describe(item).trim() &&
+            matches.length <= 1 &&
+            fresh.filter((other) => keyOf(other) === key).length === 1
+          ),
+        });
+      }
+      for (const item of old)
+        if (!fresh.some((other) => keyOf(other) === keyOf(item)))
+          rows.push({
+            title: describe(item),
+            lang,
+            kind,
+            key: keyOf(item),
+            change: 'removed',
+            selectable: false,
+          });
+    }
+    group(
+      'project',
+      'portfolio',
+      prior?.projects,
+      view.projects,
+      (item) => item.id || item.page || item.url,
+    );
+    group('experience', 'experience', prior?.jobs, view.jobs, (item) => item.id);
+    group(
+      'post',
+      'blog',
+      before?.posts?.filter((p) => !p.standalone && p.lang === lang),
+      after.posts?.filter((p) => !p.standalone && p.lang === lang),
+      (item) => (item.page ? 'page/' : 'post/') + item.slug,
+    );
+    group(
+      'standalone',
+      'pages',
+      before?.posts?.filter((p) => p.standalone && p.lang === lang),
+      after.posts?.filter((p) => p.standalone && p.lang === lang),
+      (item) => 'pages/' + item.slug,
+    );
+  }
+  return rows;
+}
+
+export function releaseChecks(page, t, parse) {
+  const issues = [];
+  const editions = [page, ...Object.values(page.translations || {})];
+  for (const view of editions) {
+    const warn = (title, message) =>
+      issues.push([view.lang, title, message].filter(Boolean).join(' · '));
+    if (!(view.seo?.title || view.name).trim() || !(view.seo?.description || view.bio).trim())
+      warn('SEO', t('Add a title and description', 'Adicione título e descrição'));
+    if (view !== page && page.bio.trim() && view.bio.trim() === page.bio.trim())
+      warn(
+        t('Translation', 'Tradução'),
+        t('Bio matches the original language', 'Bio igual à do idioma principal'),
+      );
+    function inspect(item, title) {
+      if (!parse || !item?.body || !/[!\[]/.test(item.body)) return;
+      const findings = new Set();
+      const visit = (node) => {
+        if (node.type === 'image' && !node.alt?.trim())
+          findings.add(t('Check image alt text', 'Revise o texto alternativo da imagem'));
+        if (node.type === 'link' || node.type === 'image') {
+          const url = node.url?.trim() || '';
+          if (
+            !url ||
+            url === '#' ||
+            (/^(?:[a-z]+:|\/\/)/i.test(url) && !/^(?:https?:\/\/|mailto:|tel:)/i.test(url))
+          )
+            findings.add(t('Check the destination', 'Revise o destino do link'));
+          else if (/^https?:/i.test(url)) {
+            try {
+              new URL(url);
+            } catch {
+              findings.add(t('Invalid URL', 'URL inválida'));
+            }
+          }
+        }
+        node.children?.forEach(visit);
+      };
+      for (const { node } of parse(item.body, !item.mdx)) visit(node);
+      for (const issue of findings) warn(title, issue);
+    }
+    for (const item of [
+      ...view.projects,
+      ...(view.jobs || []),
+      ...(page.posts || []).filter((p) => p.lang === view.lang),
+    ]) {
+      const title = item.title || item.company || t('Untitled', 'Sem título');
+      if (
+        !(item.title || item.company || '').trim() ||
+        (view.projects.includes(item) && !item.url && !item.id && !item.page)
+      )
+        warn(title, t('Check title and destination', 'Verifique título e destino'));
+      if (!(item.seo?.description?.trim() || item.description?.trim() || item.body?.trim()))
+        warn(title, t('Add a summary', 'Adicione um resumo'));
+      inspect(item, title);
+      inspect(item.cardBlock, title);
+    }
+    for (const section of view.sections || [])
+      inspect(section.content, section.title || section.id);
+  }
+  return issues;
 }
 
 export function editorial({
@@ -451,130 +592,206 @@ export function editorial({
     picker.onchange = display;
     display();
   }
-  function review(documentData) {
+  function review(documentData, { preview, parse }) {
     const page = publicContent(documentData);
-    const box = details(
-      sheet,
-      t('Review changes and publish one item', 'Revisar alterações e publicar um item'),
-    );
-    const summary = el('p', box, t('Checking live version…', 'Conferindo versão publicada…'));
-    let select;
-    const options = [];
-    const report = details(sheet, t('Pre-publish checklist', 'Checklist de publicação'));
-    const issues = [];
-    for (const view of [page, ...Object.values(page.translations || {})]) {
-      if (!(view.seo?.title || view.name).trim() || !(view.seo?.description || view.bio).trim())
-        issues.push(
-          view.lang + ' · ' + t('Missing title or description', 'Falta título ou descrição'),
+    const panel = el('div', sheet);
+    const summary = el('p', panel, t('Checking live version…', 'Conferindo versão publicada…'));
+    summary.setAttribute('role', 'status');
+    const mount = el('div', panel);
+    const report = details(panel, t('Pre-publish checklist', 'Checklist de publicação'));
+    let checked = page;
+    function checklist(candidate) {
+      if (report.childElementCount > 1 && checked === candidate) return;
+      checked = candidate;
+      while (report.childElementCount > 1) report.lastChild.remove();
+      const issues = releaseChecks(candidate, t, parse);
+      report.firstChild.textContent =
+        t('Pre-publish checklist', 'Checklist de publicação') +
+        ' · ' +
+        issues.length +
+        t(' warnings', ' avisos');
+      if (issues.length) {
+        const list = el('ul', report);
+        list.className = 'release-list';
+        for (const issue of issues) el('li', list, issue);
+      } else
+        el(
+          'p',
+          report,
+          t(
+            'No issues found in the automated checks.',
+            'Nenhum problema nas verificações automáticas.',
+          ),
         );
-      for (const entry of view.projects) {
-        if (
-          (entry.id || entry.page) &&
-          !(entry.seo?.description?.trim() || entry.description.trim() || entry.body?.trim())
-        )
-          issues.push(
-            view.lang +
-              ' · ' +
-              entry.title +
-              ' · ' +
-              t('Add a project description', 'Adicione uma descrição ao projeto'),
-          );
-        if (!entry.title.trim() || (!entry.url && !entry.id && !entry.page))
-          issues.push(
-            view.lang +
-              ' · ' +
-              (entry.title || t('Untitled project', 'Projeto sem título')) +
-              ' · ' +
-              t('Check title and destination', 'Verifique título e destino'),
-          );
-      }
-    }
-    el(
-      'p',
-      report,
-      issues.join(' / ') ||
+      el(
+        'p',
+        report,
         t(
-          'Titles, descriptions and project destinations filled in.',
-          'Títulos, descrições e destinos dos projetos preenchidos.',
+          'Checks include link format in Markdown, not external availability.',
+          'A verificação analisa o formato dos links Markdown, sem consultar sites externos.',
         ),
-    );
-    el(
-      'p',
-      report,
-      t(
-        'External links are validated by format only.',
-        'Links externos são verificados pelo formato.',
-      ),
-    );
+      );
+      act(report, t('Review SEO', 'Revisar SEO'), seo);
+      if (Object.keys(page.translations || {}).length)
+        act(report, t('Compare translations', 'Comparar traduções'), translations);
+    }
+    report.ontoggle = () => {
+      if (report.open) checklist(checked);
+    };
+    let ready = false,
+      partial = false,
+      selection,
+      send;
+    const selected = new Set();
+    const note = el('p', panel);
+    note.setAttribute('role', 'status');
+    function update() {
+      if (!send) return;
+      send.disabled = !ready || (partial && !selection);
+      send.textContent = partial
+        ? t('Publish selected', 'Publicar seleção') + ' (' + selected.size + ')'
+        : t('Publish entire site', 'Publicar site completo');
+    }
     studioRequest('live', null)
       .then((live) => {
-        if (!box.isConnected) return;
+        if (!panel.isConnected) return;
+        ready = true;
         if (!live.data || !live.etag) {
           summary.textContent = t(
-            'Publish the complete site first.',
-            'Primeiro publique o site completo.',
+            'Publish the full site once to enable selective updates.',
+            'Publique o site completo uma vez para habilitar atualizações seletivas.',
           );
+          update();
           return;
         }
-        if (compareVersion)
-          act(box, t('Compare visually', 'Comparar visualmente'), () =>
-            compareVersion(live.data, page),
-          );
+        const rows = releaseRows(live.data, page);
         const diff = changes(live.data, page, t);
-        summary.textContent =
-          diff.join(' / ') || t('Matches the live version.', 'Igual à versão publicada.');
-        const selector = el('label', box, t('Publication scope', 'O que publicar'));
-        select = el('select', selector);
-        select.add(new Option(t('Entire site', 'Site completo'), ''));
-        for (const view of [page, ...Object.values(page.translations || {})]) {
-          const old =
-            view.lang === live.data.lang ? live.data : live.data.translations?.[view.lang];
-          if (!old) continue;
-          function add(kind, key, item) {
-            if (!key || !item.title.trim()) return;
-            options.push({ etag: live.etag, kind, key, lang: view.lang });
-            select.add(
-              new Option(
-                view.lang +
-                  ' · ' +
-                  (kind === 'experience'
-                    ? t('Experience', 'Experiência')
-                    : kind === 'post'
-                      ? 'Blog'
-                      : t('Project', 'Projeto')) +
-                  ' · ' +
-                  item.title,
-                String(options.length),
-              ),
-            );
-          }
-          for (const entry of view.projects)
-            add('project', entry.id || entry.page || entry.url, entry);
-          if (old.jobs && !old.sections?.some((s) => s.id === 'experience' && s.hidden))
-            for (const job of view.jobs || [])
-              add('experience', job.id, {
-                title: [job.company, job.title].filter(Boolean).join(' — '),
-              });
-          for (const post of page.posts || [])
-            if (post.lang === view.lang)
-              add('post', (post.page ? 'page/' : 'post/') + post.slug, post);
+        const labels = {
+          project: t('Project', 'Projeto'),
+          experience: t('Experience', 'Experiência'),
+          post: 'Blog',
+          standalone: t('Page', 'Página'),
+        };
+        const modes = {
+          added: t('New', 'Novo'),
+          updated: t('Updated', 'Alterado'),
+          removed: t('Removed', 'Removido'),
+        };
+        summary.textContent = diff.length
+          ? t('Changes by language', 'Alterações por idioma')
+          : t('Matches the live version.', 'Igual à versão publicada.');
+        if (diff.length) {
+          const list = el('ul', mount);
+          list.className = 'release-list';
+          for (const line of diff) el('li', list, line);
         }
-        const note = el('p', box);
-        select.onchange = () =>
-          (note.textContent = select.value
+        const eligible = rows.filter((row) => row.selectable);
+        const selector = el('select', el('label', mount, t('Publication scope', 'O que publicar')));
+        selector.add(new Option(t('Entire site', 'Site completo'), 'all'));
+        if (eligible.length)
+          selector.add(new Option(t('Choose pages', 'Escolher páginas'), 'pages'));
+        else selector.disabled = true;
+        const box = details(
+          mount,
+          t('Changed pages', 'Páginas alteradas') + ' (' + rows.length + ')',
+        );
+        box.hidden = !rows.length;
+        const results = el('div', box);
+        results.className = 'release-list';
+        let candidate = page;
+        function refresh() {
+          selection = undefined;
+          candidate = page;
+          note.textContent = partial
             ? t(
-                'Only this item will be updated. Other changes stay private.',
-                'Só este item será atualizado. As demais alterações ficam privadas.',
+                'Only checked pages change. Other edits and removals stay private.',
+                'Só as páginas marcadas serão atualizadas. Outras edições e remoções ficam privadas.',
               )
-            : '');
+            : t(
+                'Includes site settings, all languages and removals.',
+                'Inclui configurações, todos os idiomas e remoções.',
+              );
+          if (partial && selected.size) {
+            const items = Array.from(selected, ({ kind, key, lang }) => ({ kind, key, lang }));
+            const request = { kind: 'batch', items, etag: live.etag };
+            try {
+              candidate = preview(live.data, page, request);
+              selection = request;
+            } catch {
+              note.textContent = t(
+                'This selection conflicts with published addresses or limits. Review the pages.',
+                'A seleção conflita com endereços ou limites publicados. Revise as páginas.',
+              );
+            }
+          }
+          if (report.open) checklist(candidate);
+          else {
+            checked = candidate;
+            while (report.childElementCount > 1) report.lastChild.remove();
+            report.firstChild.textContent = t('Pre-publish checklist', 'Checklist de publicação');
+          }
+          if (compare) compare.disabled = partial && !selection;
+          update();
+        }
+        function display() {
+          partial = selector.value === 'pages';
+          results.replaceChildren();
+          box.open = partial;
+          for (const row of rows) {
+            const label = [modes[row.change], row.lang, labels[row.kind], row.title].join(' · ');
+            if (!partial || !row.selectable) {
+              el(
+                'p',
+                results,
+                label + (partial ? t(' · Full release only', ' · Apenas publicação completa') : ''),
+              );
+              continue;
+            }
+            const line = el('label', results);
+            const check = el('input', line);
+            check.type = 'checkbox';
+            check.checked = selected.has(row);
+            check.onchange = () => {
+              if (check.checked) selected.add(row);
+              else selected.delete(row);
+              refresh();
+            };
+            el('span', line, label);
+          }
+          refresh();
+        }
+        const compare =
+          compareVersion &&
+          act(mount, t('Compare visually', 'Comparar visualmente'), () =>
+            compareVersion(live.data, candidate),
+          );
+        selector.onchange = display;
+        display();
       })
       .catch(() => {
+        if (!panel.isConnected) return;
+        ready = true;
         summary.textContent = t(
-          'Cannot compare now. Only full publication is available.',
-          'Comparação indisponível. Apenas publicação completa disponível.',
+          'Could not compare with the live site. Only full publication is available.',
+          'Não foi possível comparar com o site publicado. Só a publicação completa está disponível.',
         );
+        mount.replaceChildren();
+        partial = false;
+        selection = undefined;
+        update();
       });
-    return () => (select?.value ? options[Number(select.value) - 1] : undefined);
+    return {
+      bind(button) {
+        send = button;
+        update();
+      },
+      selection() {
+        return selection;
+      },
+      valid() {
+        return ready && (!partial || !!selection);
+      },
+    };
   }
   return { history, auto, seo, translations, review, checkpoint };
 }

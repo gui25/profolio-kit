@@ -56,10 +56,16 @@ if (admin) {
       content = content
         .replace('<html ', '<html data-portfolio="' + portal + '" ')
         .replace('href="/mark.svg"', 'href="' + portal + '/mark.svg"')
-        .replace("connect-src 'self'", "connect-src 'self' " + portal)
+        .replace(
+          "connect-src 'self'",
+          "frame-src 'self' " + portal + "; connect-src 'self' " + portal,
+        )
         .replace("img-src 'self'", "font-src 'self' " + portal + "; img-src 'self' " + portal)
         .replace("style-src 'self'", "style-src 'self' " + portal);
-    if (path === 'style.css') content = content.replace(/@font-face\s*\{[^}]*\}/, '');
+    if (path === 'style.css')
+      content = portal
+        ? content.replace('../fonts/inter.woff2', portal + '/fonts/inter.woff2')
+        : content.replace(/@font-face\s*\{[^}]*\}/, '');
     await write('designer/' + path, content);
   }
   await write(

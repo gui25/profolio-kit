@@ -17,19 +17,22 @@ export function routeFor(path) {
   const image = path.match(/\/(cover\.(?:jpg|png|webp))$/)?.[1];
   if (image) path = path.slice(0, -image.length);
   const found = path.match(
-    /^\/([a-z]{2}(?:-[A-Z]{2})?)\/(?:(blog|portfolio|experience)\/(?:((?:posts|projects)\/)?([a-z0-9-]{1,90})\/)?)?$/,
+    /^\/([a-z]{2}(?:-[A-Z]{2})?)\/(?:(blog|portfolio|experience|pages)\/(?:((?:posts|projects)\/)?([a-z0-9-]{1,90})\/)?)?$/,
   );
   if (!found) return;
   const [, lang, section = '', posts, slug] = found;
   if (
     !Object.hasOwn(languages, lang) ||
     (slug && !slugPattern.test(slug)) ||
+    (section === 'pages' && (!slug || slug.length > 80)) ||
     (posts === 'posts/' && section !== 'blog') ||
     (posts === 'projects/' && section !== 'portfolio') ||
     (image && (!slug || section !== 'portfolio')) ||
     (section === 'experience' && slug?.length > 80)
   )
     return;
+  if (section === 'pages')
+    return { lang, section, slug, standalone: true, template: '/' + lang + '/blog/' };
   return {
     lang,
     section,
@@ -254,11 +257,14 @@ function renderFields(html, view, item) {
 
 // Reuse the public locale so the browser does not make another Blob request
 // or hydrate against a different release. Large galleries load separately.
-function resultFor(html, data, view) {
+function resultFor(html, data, view, selectedPage) {
   const { translations, posts, ...profile } = view;
   const current = {
     ...profile,
-    posts: (data.posts || []).filter((post) => post.lang === view.lang && !post.draft),
+    posts: (data.posts || []).filter(
+      (post) =>
+        post.lang === view.lang && !post.draft && (!post.standalone || post === selectedPage),
+    ),
   };
   const state = JSON.stringify(current).replaceAll('<', '\\u003c');
   if (Buffer.byteLength(state) <= 256000 && Buffer.byteLength(html) < 4000000)
@@ -329,6 +335,12 @@ export async function readPage(url, { origin, template, snapshot, examples = {} 
   if (!route) return error(404);
   const { lang, section, slug, standalone, xml, image } = route;
   let html = await template(route.template);
+  if (!html && section === 'pages') {
+    for (const alternative of ['portfolio', 'experience']) {
+      html = await template('/' + lang + '/' + alternative + '/');
+      if (html) break;
+    }
+  }
   if (!html) return error(404, lang);
   // The editor starts from the static example to avoid replaying deleted overrides.
   if (!standalone && !image && !xml && url.searchParams.get('studio-template') === '1')
@@ -398,16 +410,24 @@ export async function readPage(url, { origin, template, snapshot, examples = {} 
     }
   }
   const article =
-    section === 'blog' &&
+    (section === 'blog' || section === 'pages') &&
     slug &&
     data?.posts?.find(
       (p) =>
-        p.lang === lang && !p.draft && (standalone ? !p.page && p.slug === slug : p.page === slug),
+        p.lang === lang &&
+        !p.draft &&
+        !!p.standalone === (section === 'pages') &&
+        (standalone ? !p.page && p.slug === slug : p.page === slug),
     );
   if (standalone) {
     if (data === undefined) return error(503, lang);
     if (!view || !article) return error(404, lang);
-    return resultFor(articlePage(html, data, article, origin, articleBody(article)), data, view);
+    return resultFor(
+      articlePage(html, data, article, origin, articleBody(article)),
+      data,
+      view,
+      article,
+    );
   }
   const listingData =
     seed && (!section || section === 'experience')
