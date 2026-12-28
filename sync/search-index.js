@@ -8,7 +8,15 @@ import {
 } from 'parse5';
 import { articleRoutes, experienceRoutes, projectCover, projectRoutes } from './article-page.js';
 import { sourceProjectRoutes } from './metadata.js';
-import { projectLink, experienceLinkLabel, orderBlogCards, uiLabelKey } from './native.js';
+import {
+  stackTags,
+  relatedProjects,
+  projectMeta,
+  projectLink,
+  experienceLinkLabel,
+  orderBlogCards,
+  uiLabelKey,
+} from './native.js';
 
 const attr = (node, key) => node?.attrs?.find((a) => a.name === key)?.value;
 const hasClass = (node, name) => attr(node, 'class')?.split(/\s+/).includes(name);
@@ -133,7 +141,22 @@ function projectCards(doc, cards, view, listing, origin) {
     // Reference the same public cover as the social metadata instead of
     // embedding potentially megabytes of repeated data URLs in each list.
     const cover = projectCover(project);
-    paint(art, project, cover && (project.page || project.id) ? link + cover : '');
+    paint(art, project, cover && (project.page || project.id) ? link + cover : project.cover);
+    if (project.stack !== undefined) {
+      const previous = find(card, (n) => hasClass(n, 'story-tags'));
+      if (previous) tree.detachNode(previous);
+      const tags = stackTags(project);
+      setAttr(card, 'data-tags', JSON.stringify(tags));
+      if (tags.length)
+        tree.appendChild(
+          card,
+          element(
+            'span',
+            { class: 'story-tags' },
+            tags.map((tag) => element('bdi', {}, [tag])),
+          ),
+        );
+    }
     return card;
   });
   if (!listing) {
@@ -332,7 +355,41 @@ function workHistory(view) {
   );
 }
 
-function experienceRows(list, history, lang, listing) {
+function element(tag, attributes, children) {
+  const node = tree.createElement(
+    tag,
+    'http://www.w3.org/1999/xhtml',
+    Object.entries(attributes).map(([name, value]) => ({ name, value })),
+  );
+  for (const child of children) {
+    if (typeof child === 'string') tree.insertText(node, child);
+    else tree.appendChild(node, child);
+  }
+  return node;
+}
+
+export function detailRelationships(html, view, item, lang, experience = false) {
+  const doc = parse(html);
+  const article = find(doc, (n) => hasClass(n, 'reading'));
+  if (!article) return html;
+  const previous = find(
+    article,
+    (n) => attr(n, experience ? 'data-case-links' : 'data-project-meta') !== undefined,
+  );
+  if (previous) tree.detachNode(previous);
+  const node = experience
+    ? relatedProjects(element, view.projects, item, lang)
+    : projectMeta(element, view.jobs, item, lang);
+  if (node) {
+    const area = experience
+      ? article
+      : find(article, (n) => attr(n, 'id') === 'entry-title')?.parentNode;
+    tree.appendChild(area || article, node);
+  }
+  return serialize(doc);
+}
+
+function experienceRows(list, history, lang, listing, projects) {
   const originals = list.childNodes.filter((n) => hasClass(n, 'position'));
   const skeleton = listing
     ? '<h2><bdi></bdi></h2></div><div class="description"><h3 dir="auto"></h3>'
@@ -388,6 +445,12 @@ function experienceRows(list, history, lang, listing) {
     actionText(link, label, lang);
     if (details?.parentNode === description) tree.insertBefore(description, link, details);
     else tree.appendChild(description, link);
+    if (projects) {
+      const oldProjects = find(row, (n) => attr(n, 'data-case-links') !== undefined);
+      if (oldProjects) tree.detachNode(oldProjects);
+      const links = relatedProjects(element, projects, job, lang);
+      if (links) tree.appendChild(description, links);
+    }
     return row;
   });
 }
@@ -511,7 +574,7 @@ export function indexPage(html, data, lang, section, origin) {
       if (!hasClass(list, 'timeline')) continue;
       changed = true;
       const history = workHistory(view);
-      const rows = experienceRows(list, history, lang, listing);
+      const rows = experienceRows(list, history, lang, listing, view.projects);
       renderList(
         doc,
         area,

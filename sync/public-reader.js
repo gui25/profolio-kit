@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { introPosition, pageSlug, projectLink, nameSuffix, modeCSS } from './native.js';
 import { articlePage, experiencePage, projectPage, projectCover } from './article-page.js';
 import { articleBody } from './article-body.js';
-import { indexPage, sitemap, renderLabels } from './search-index.js';
+import { detailRelationships, indexPage, sitemap, renderLabels } from './search-index.js';
 import { languages, ensureJobAddresses, normalizeAppearance } from '../designer/state.js';
 import { defaultTreeAdapter as tree, parse, serialize, parseFragment } from 'parse5';
 
@@ -405,6 +405,7 @@ export async function readPage(url, { origin, template, snapshot, examples = {} 
       : data;
     const body = articleBody({ ...job, lang });
     html = experiencePage(html, registry, job, lang, origin, body);
+    html = detailRelationships(html, seed || view, job, lang, true);
     return seed ? { status: 200, body: html } : resultFor(html, data, view);
   }
   if (section === 'portfolio') {
@@ -428,7 +429,8 @@ export async function readPage(url, { origin, template, snapshot, examples = {} 
     if (standalone) {
       if (!project) return error(404, lang);
       const body = articleBody({ ...project, lang });
-      return resultFor(projectPage(html, data, project, lang, origin, body), data, view);
+      html = projectPage(html, data, project, lang, origin, body);
+      return resultFor(detailRelationships(html, view, project, lang), data, view);
     }
   }
   const article =
@@ -469,6 +471,7 @@ export async function readPage(url, { origin, template, snapshot, examples = {} 
     const item =
       article || (slug && section === 'portfolio' && view.projects.find((p) => p.page === slug));
     if (item) html = renderFields(html, view, { ...item, lang });
+    if (item && section === 'portfolio') html = detailRelationships(html, view, item, lang);
   }
   if (!section || (['blog', 'portfolio', 'experience'].includes(section) && !slug))
     html = indexPage(html, listingData, lang, section, origin);

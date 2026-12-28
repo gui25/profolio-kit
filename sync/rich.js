@@ -173,7 +173,7 @@ export function safeTarget(value, image = false) {
     return !url.username && !url.password;
   }
   return image
-    ? /^\/(?:portfolio|covers|media)\/[a-z0-9-]+\.(?:webp|jpg|png|avif|svg)$/.test(value)
+    ? /^\/(?:portfolio|covers|media|cases|neon)\/[a-z0-9-]+\.(?:webp|jpg|png|avif|svg)$/.test(value)
     : /^(?:mailto:|#|\/(?!\/)).+/i.test(value);
 }
 // Structured MDX blocks are plain data, never executable component props.
