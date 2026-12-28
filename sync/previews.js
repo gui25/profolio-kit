@@ -255,7 +255,7 @@ export async function mountPreview(host, config, origin = '', changed) {
       link.href = root + path;
       head.append(link);
     }
-    const theme = doc.querySelector('head style');
+    const theme = doc.querySelector('head style:not([data-boot])');
     if (theme) head.append(theme.cloneNode(true));
     const style = shell.createElement('style');
     style.textContent =

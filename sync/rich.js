@@ -367,6 +367,46 @@ function mountComparisons(scope) {
   }
 }
 
+// Only bounded literal settings may cross from a Studio block into a lab.
+const labValues = {
+  MotionLab: ['duration', 100, 1800, 50],
+  ButtonLab: ['radius', 0, 40, 1],
+  GridLab: ['columns', 2, 6, 1],
+};
+export function studioLab(node) {
+  if (
+    node.type !== 'mdxJsxFlowElement' ||
+    node.children.length ||
+    !Object.hasOwn(labValues, node.name)
+  )
+    return null;
+  const [field, min, max, step] = labValues[node.name];
+  const settings = {};
+  for (const attr of node.attributes) {
+    if (attr.type !== 'mdxJsxAttribute' || typeof attr.value !== 'string') return null;
+    const { name, value } = attr;
+    if (name === field && settings.value === undefined && /^(0|[1-9][0-9]{0,3})$/.test(value)) {
+      const n = Number(value);
+      if (n < min || n > max || (n - min) % step) return null;
+      settings.value = n;
+    } else if (
+      node.name === 'MotionLab' &&
+      name === 'easing' &&
+      !settings.easing &&
+      ['linear', 'ease-in', 'ease-out', 'ease-in-out'].includes(value)
+    )
+      settings.easing = value;
+    else if (
+      node.name === 'MotionLab' &&
+      name === 'accent' &&
+      !settings.accent &&
+      /^#[a-f0-9]{6}$/i.test(value)
+    )
+      settings.accent = value;
+    else return null;
+  }
+  return labs[node.name](settings);
+}
 const names = {
   paragraph: 'p',
   strong: 'strong',
@@ -406,15 +446,14 @@ export function renderNode(parent, node, env = {}) {
     else host.dataset.pendingPreview = JSON.stringify(config);
     return host;
   }
-  if (node.type === 'mdxJsxFlowElement' && !node.attributes?.length) {
-    if (Object.hasOwn(labs, node.name)) {
-      // Only constant, application-owned lab markup reaches this template.
-      const template = doc.createElement('template');
-      template.innerHTML = renderToString(labs[node.name]());
-      return parent.appendChild(template.content.firstElementChild);
-    }
-    if (node.name === 'Callout') tag = 'div';
+  const lab = studioLab(node);
+  if (lab) {
+    const template = doc.createElement('template');
+    template.innerHTML = renderToString(lab);
+    return parent.appendChild(template.content.firstElementChild);
   }
+  if (node.type === 'mdxJsxFlowElement' && !node.attributes?.length && node.name === 'Callout')
+    tag = 'div';
   if (!tag) {
     const literal = add('code');
     literal.textContent = env.raw ?? node.value ?? '';

@@ -52,6 +52,7 @@ if (admin) {
     if (path === 'index.html' && portal)
       content = content
         .replace('<html ', '<html data-portfolio="' + portal + '" ')
+        .replace('href="/mark.svg"', 'href="' + portal + '/mark.svg"')
         .replace("connect-src 'self'", "connect-src 'self' " + portal)
         .replace("img-src 'self'", "font-src 'self' " + portal + "; img-src 'self' " + portal)
         .replace("style-src 'self'", "style-src 'self' " + portal);
@@ -60,7 +61,7 @@ if (admin) {
   }
   await write(
     'index.html',
-    '<!doctype html><meta charset=utf-8><meta http-equiv="refresh" content="0; url=/designer/"><a href="/designer/">Studio</a>',
+    '<!doctype html><meta charset=utf-8><meta name="color-scheme" content="dark"><style>body{background:#161618;color:white}</style><meta http-equiv="refresh" content="0; url=/designer/"><a href="/designer/">Studio</a>',
   );
 } else {
   const allowed = ['state.js', 'render.js', 'index.html', 'page.js'];

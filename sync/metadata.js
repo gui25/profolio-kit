@@ -31,7 +31,13 @@ export function editionMetadata(data, path, canonical, label, search = '') {
       : Object.hasOwn(data.translations ?? {}, lang)
         ? data.translations[lang]
         : null;
-  if (!page || (!page.jobs && section !== 'portfolio') || !canonical || !path.endsWith('/')) return;
+  if (
+    !page ||
+    (!page.jobs && section !== 'portfolio' && !page.listings?.[section]) ||
+    !canonical ||
+    !path.endsWith('/')
+  )
+    return;
   const url = new URL(canonical);
   // Cross-language fallback articles retain the metadata of their canonical source.
   if (url.pathname !== path) return;
@@ -64,11 +70,12 @@ export function editionMetadata(data, path, canonical, label, search = '') {
     } else {
       if (slug || !label) return;
       kind = 'CollectionPage';
-      name = label;
+      const listing = page.listings?.[section];
+      name = listing?.title?.trim() || label;
       title = joined(name, page.name);
-      description = [name, ...items.slice(0, 3).map((item) => item.title)]
-        .filter(Boolean)
-        .join(' · ');
+      description =
+        listing?.description?.trim() ||
+        [name, ...(items || []).slice(0, 3).map((item) => item.title)].filter(Boolean).join(' · ');
     }
   }
   if (!title || !description) return;

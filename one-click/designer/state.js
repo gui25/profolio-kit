@@ -211,11 +211,23 @@ export const audioLimits = {
 export const audioPositions = ['home', 'experience', 'portfolio', 'blog', 'about', 'contact'];
 // A page may move or hide the section. An article owns its position through MDX.
 export function validateAudio(value, home = false) {
-  record(value, [...Object.keys(audioLimits), ...(home ? ['after', 'hidden'] : [])]);
+  record(value, [
+    ...Object.keys(audioLimits),
+    'accent',
+    ...(home ? ['after', 'hidden', 'cover'] : []),
+  ]);
   const result = {};
   for (const [key, limit] of Object.entries(audioLimits)) {
     if (value[key] !== undefined) result[key] = text(value[key], limit, key);
   }
+  if (value.accent !== undefined) {
+    assert(
+      typeof value.accent === 'string' && /^#[0-9a-f]{6}$/i.test(value.accent),
+      'Invalid player accent.',
+    );
+    result.accent = value.accent;
+  }
+  if (home && value.cover !== undefined) result.cover = checkImage(value.cover);
   if (home && value.after !== undefined) {
     assert(audioPositions.includes(value.after), 'Invalid player position.');
     result.after = value.after;
@@ -290,16 +302,86 @@ export function sectionOrder(page) {
   }
   return items;
 }
-function readSections(items) {
+function readUIText(value) {
+  const fields = [
+    'experienceMore',
+    'portfolioMore',
+    'blogMore',
+    'print',
+    'featured',
+    'detailsOpen',
+    'detailsClose',
+    'back',
+    'homeNav',
+    'experienceNav',
+    'portfolioNav',
+    'blogNav',
+    'aboutNav',
+    'contactNav',
+  ];
+  record(value, fields);
+  return Object.fromEntries(
+    fields
+      .filter((k) => value[k] !== undefined)
+      .map((k) => [k, text(value[k], 80, 'button label')]),
+  );
+}
+function readListings(value) {
+  record(value, ['experience', 'portfolio', 'blog']);
+  const result = {};
+  for (const section of ['experience', 'portfolio', 'blog']) {
+    const fields = value[section];
+    if (fields === undefined) continue;
+    record(
+      fields,
+      section === 'blog' ? ['title', 'description', 'order'] : ['title', 'description'],
+    );
+    const listing = (result[section] = {});
+    if (fields.title !== undefined) listing.title = text(fields.title, 140, 'listing title');
+    if (fields.description !== undefined)
+      listing.description = text(fields.description, 500, 'listing description');
+    if (fields.order !== undefined) {
+      const order = fields.order;
+      assert(
+        Array.isArray(order) &&
+          order.length <= 200 &&
+          new Set(order).size === order.length &&
+          order.every(
+            (key) =>
+              typeof key === 'string' &&
+              key.length <= 95 &&
+              /^(?:page|post)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key),
+          ),
+        'Invalid article order.',
+      );
+      listing.order = [...order];
+    }
+  }
+  return result;
+}
+function readComponent(value, budget) {
+  record(value, ['title', 'description', 'body', 'media', 'mdx']);
+  assert(value.mdx === true, 'Invalid component.');
+  const result = documentFields(value, budget);
+  if (value.title !== undefined) result.title = text(value.title, 140, 'component title');
+  if (value.description !== undefined)
+    result.description = text(value.description, 600, 'component description');
+  return result;
+}
+function readSections(items, budget) {
   assert(Array.isArray(items) && items.length <= homeSections.length + 12, 'Invalid sections.');
   const seen = new Set();
   const result = items.map((item) => {
-    record(item, ['id', 'title', 'body', 'hidden']);
+    record(item, ['id', 'title', 'body', 'hidden', 'content']);
     const { id, hidden } = item;
     assert(typeof id === 'string' && !seen.has(id), 'Invalid section ID.');
     seen.add(id);
     assert(hidden === undefined || typeof hidden === 'boolean', 'Invalid section visibility.');
     const section = { id, ...(hidden === undefined ? {} : { hidden }) };
+    if (item.content !== undefined) {
+      assert(id === 'demo' || id.startsWith('text-'), 'Invalid component slot.');
+      section.content = readComponent(item.content, budget);
+    }
     if (homeSections.includes(id)) {
       assert(item.body === undefined, 'Invalid section fields.');
       if (item.title !== undefined) {
@@ -431,6 +513,8 @@ function profile(data, budget) {
     'webAudio',
     'sections',
     'introBlocks',
+    'listings',
+    'uiText',
     'labels',
     'jobs',
     'about',
@@ -545,8 +629,10 @@ function profile(data, budget) {
   }
   return {
     ...sections,
+    ...(data.uiText !== undefined ? { uiText: readUIText(data.uiText) } : {}),
+    ...(data.listings !== undefined ? { listings: readListings(data.listings) } : {}),
     ...(data.introBlocks !== undefined ? { introBlocks: readIntroBlocks(data.introBlocks) } : {}),
-    ...(data.sections !== undefined ? { sections: readSections(data.sections) } : {}),
+    ...(data.sections !== undefined ? { sections: readSections(data.sections, budget) } : {}),
     ...(data.webAudio !== undefined ? { webAudio: validateAudio(data.webAudio, true) } : {}),
     ...(data.seo
       ? {
@@ -578,12 +664,19 @@ function profile(data, budget) {
         'body',
         'mdx',
         'blockPreviews',
+        'cardMotion',
+        'cardBlock',
         'media',
         'page',
         'id',
         'slug',
         'seo',
       ]);
+      if (project.cardMotion !== undefined)
+        assert(
+          ['auto', 'none', 'lift', 'zoom', 'tilt'].includes(project.cardMotion),
+          'Invalid card motion.',
+        );
       if (project.slug !== undefined) {
         assert(
           project.id &&
@@ -601,6 +694,10 @@ function profile(data, budget) {
       }
       if (project.seo !== undefined) record(project.seo, ['title', 'description']);
       return {
+        ...(project.cardMotion !== undefined ? { cardMotion: project.cardMotion } : {}),
+        ...(project.cardBlock !== undefined
+          ? { cardBlock: readComponent(project.cardBlock, budget) }
+          : {}),
         ...(project.slug !== undefined ? { slug: project.slug } : {}),
         ...(project.seo !== undefined
           ? {
@@ -630,9 +727,13 @@ function profile(data, budget) {
 
 export function normalize(data) {
   assert(data && typeof data === 'object' && !Array.isArray(data), 'Invalid portfolio format.');
-  const { translations, posts, ...primary } = data;
+  const { translations, posts, favicon, ...primary } = data;
   const budget = { size: 0 };
   const page = profile(primary, budget);
+  if (favicon !== undefined) {
+    assert(typeof favicon === 'string' && favicon.length < 160000, 'Invalid site icon.');
+    page.favicon = checkImage(favicon);
+  }
   if (translations !== undefined) {
     record(translations, Object.keys(languages));
     page.translations = {};
@@ -707,7 +808,21 @@ export function publicContent(data) {
       view.sections = view.sections.filter(
         ({ id }) => !hidden.has(id) || homeSections.includes(id),
       );
-      for (const section of view.sections) if (section.hidden) delete section.title;
+      for (const section of view.sections)
+        if (section.hidden) {
+          delete section.title;
+          delete section.content;
+          if (view.listings) delete view.listings[section.id];
+          if (view.uiText) {
+            for (const key of [
+              section.id + 'More',
+              section.id + 'Nav',
+              ...(section.id === 'intro' ? ['print', 'featured'] : []),
+              ...(section.id === 'experience' ? ['detailsOpen', 'detailsClose'] : []),
+            ])
+              delete view.uiText[key];
+          }
+        }
       if (hidden.has('tech')) {
         view.skills = [];
         view.labels.skills = '';
@@ -728,6 +843,18 @@ export function publicContent(data) {
       if (hidden.has('blog') && page.posts)
         page.posts = page.posts.filter((post) => post.lang !== view.lang);
     }
+    if (view.listings?.blog?.order) {
+      const allowed = new Set(
+        (page.posts || [])
+          .filter((post) => post.lang === view.lang && !post.draft && !post.page)
+          .map((post) => 'post/' + post.slug),
+      );
+      view.listings.blog.order = view.listings.blog.order.filter(
+        (key) => key.startsWith('page/') || allowed.has(key),
+      );
+    }
+    if (view.sections?.some((s) => s.id === 'demo' && s.content)) delete view.webAudio;
+    for (const project of view.projects) if (project.cardBlock) project.image = '';
     const noIntro = view.sections?.some((s) => s.id === 'intro' && s.hidden);
     if (view.introBlocks)
       view.introBlocks = view.introBlocks.filter(

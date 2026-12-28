@@ -25,6 +25,19 @@ export default async function handler(req, res) {
     const url = new URL(req.url, manifest.origin);
     if (url.pathname === '/_read' && url.searchParams.has('__route'))
       url.pathname = '/' + url.searchParams.get('__route');
+    if (
+      manifest.editor &&
+      ['/designer', '/designer/', '/designer/index.html'].includes(url.pathname)
+    ) {
+      const target = new URL('https://' + manifest.editor + '/designer/');
+      const lang = url.searchParams.get('lang');
+      target.searchParams.set(
+        'lang',
+        Object.hasOwn(manifest.pages, '/' + lang + '/') ? lang : 'pt-BR',
+      );
+      res.writeHead(307, { ...headers, 'X-Robots-Tag': 'noindex', Location: target.href }).end();
+      return;
+    }
     const result = await readPage(url, {
       origin: manifest.origin,
       examples: manifest.examples,

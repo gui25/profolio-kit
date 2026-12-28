@@ -29,7 +29,7 @@ export function mountLabs(root: ParentNode = document) {
               duration: range.valueAsNumber,
               direction: 'alternate',
               iterations: 2,
-              easing: 'ease-in-out',
+              easing: demo.dataset.easing || 'ease-in-out',
             },
           );
       }

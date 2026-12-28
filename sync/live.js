@@ -11,10 +11,20 @@ try {
   if (state || res.ok) {
     const data = normalize(state ? JSON.parse(state.textContent) : await res.json());
     const view = lang === data.lang ? data : data.translations?.[lang];
+    if (data.favicon) {
+      const icon = document.createElement('link');
+      icon.rel = 'icon';
+      icon.href = data.favicon;
+      document.querySelectorAll('link[rel=icon]').forEach((node) => node.remove());
+      document.head.append(icon);
+    }
     if (view?.jobs) {
       const detail =
         document.querySelector('.prose') || /[?&](post|project)=/.test(location.search);
-      const rich = detail ? await import('./rich.js') : null;
+      const rich =
+        detail || view.sections?.some((s) => s.content) || view.projects?.some((p) => p.cardBlock)
+          ? await import('./rich.js')
+          : null;
       const publishedTitle = document.title;
       const description = document.querySelector('meta[name="description"]');
       const publishedDescription = description?.content;

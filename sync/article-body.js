@@ -1,10 +1,17 @@
 import { h, Fragment } from 'preact';
 import { renderToString } from 'preact-render-to-string';
-import { labs } from '../src/publishing/labs.ts';
-import { blockKinds, parse, previewTypes, readPortfolio, readPreview, safeTarget } from './rich.js';
+import {
+  blockKinds,
+  studioLab,
+  parse,
+  previewTypes,
+  readPortfolio,
+  readPreview,
+  safeTarget,
+} from './rich.js';
 
 // Render the Studio syntax tree as data. Published MDX never enters an evaluator,
-// and the only components we call are built-in labs with no user-supplied props.
+// and built-in labs only receive validated literal settings.
 export function articleBody(entry) {
   const source = entry.body || '';
   const blocks = parse(source, !entry.mdx);
@@ -159,8 +166,9 @@ export function articleBody(entry) {
         if (!node.attributes.length) {
           if (node.name === 'Callout')
             return h('div', { class: 'callout', role: 'note' }, children());
-          if (Object.hasOwn(labs, node.name)) return labs[node.name]();
         }
+        const lab = studioLab(node);
+        if (lab) return lab;
         break;
       }
     }

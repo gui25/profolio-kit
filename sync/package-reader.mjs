@@ -2,7 +2,7 @@ import { build } from 'esbuild';
 import { gzipSync } from 'node:zlib';
 import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { languages, ensureJobAddresses } from '../designer/state.js';
-export async function packageReader(url, output = '.vercel/output') {
+export async function packageReader(url, output = '.vercel/output', editor) {
   const fn = output + '/functions/_read.func';
   await mkdir(fn, { recursive: true });
   await cp('dist', output + '/static', { recursive: true });
@@ -51,7 +51,7 @@ export async function packageReader(url, output = '.vercel/output') {
     await writeFile(fn + '/' + file, gzipSync(data));
   }
   if (!origin) throw Error('Missing canonical origin');
-  await writeFile(fn + '/pages.json', JSON.stringify({ origin, url, pages, examples }));
+  await writeFile(fn + '/pages.json', JSON.stringify({ origin, url, pages, examples, editor }));
   await build({
     define: { PROFOLIO_CODE_LABELS: JSON.stringify(labels) },
     entryPoints: ['sync/read-node.js'],
@@ -88,6 +88,9 @@ export async function packageReader(url, output = '.vercel/output') {
     ')?))?';
   const cover = locale + '/' + project + '/cover[.](?:jpg|png|webp)';
   const routes = [
+    ...(editor
+      ? [{ src: '^/designer(?:/index[.]html|/?)$', dest: '/_read?__route=designer/' }]
+      : []),
     { src: '^/(?!api/).*$', headers: { 'Access-Control-Allow-Origin': '*' }, continue: true },
     { src: '^/(' + page + ')$', status: 308, headers: { Location: '/$1/' } },
     { src: '^/(' + page + '/|' + cover + '|sitemap[.]xml)$', dest: '/_read?__route=$1' },
