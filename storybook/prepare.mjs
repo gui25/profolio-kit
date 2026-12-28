@@ -32,9 +32,13 @@ for (const lang of ['en', 'pt-BR', 'ar']) {
   await mkdir(site + '/' + lang);
   await cp('dist/' + lang + '/previews.json', site + '/' + lang + '/previews.json');
   for (const route of ['', 'experience', 'portfolio', 'blog']) {
-    const html = await readFile(
-      'dist/' + lang + '/' + (route ? route + '/' : '') + 'index.html',
-      'utf8',
+    // A portfolio may omit an entire collection.
+    const dir = 'dist/' + lang + '/';
+    const html = await readFile(dir + (route ? route + '/' : '') + 'index.html', 'utf8').catch(
+      (error) => {
+        if (!route || error.code !== 'ENOENT') throw error;
+        return readFile(dir + 'index.html', 'utf8');
+      },
     );
     // Not an executable website. Load a scriptless document from a text fixture.
     await writeFile(

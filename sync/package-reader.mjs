@@ -88,6 +88,8 @@ export async function packageReader(url, output = '.vercel/output', editor) {
     ')?))?';
   const cover = locale + '/' + project + '/cover[.](?:jpg|png|webp)';
   const routes = [
+    { src: '^/storybook$', status: 308, headers: { Location: '/storybook/' } },
+    { src: '^/storybook/.*$', headers: { 'X-Robots-Tag': 'noindex, nofollow' }, continue: true },
     ...(editor
       ? [{ src: '^/designer(?:/index[.]html|/?)$', dest: '/_read?__route=designer/' }]
       : []),

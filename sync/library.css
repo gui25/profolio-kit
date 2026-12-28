@@ -87,8 +87,37 @@
   padding: 4px 7px;
   background: var(--soft);
 }
-#studio-library .lib-design {
+#studio-library .lib-storybook:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-inline-start: auto;
+  flex: none;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 9px;
+  padding: 0 10px;
+  background: var(--soft);
+}
+#studio-library .lib-storybook:is(:hover, :focus-visible) {
+  outline: 2px solid var(--accent);
+}
+#studio-library .lib-storybook[hidden] + .lib-design {
+  margin-inline-start: auto;
+}
+@media (max-width: 465px) {
+  #studio-library .lib-top:has(.lib-storybook:not([hidden])) h2 {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+#studio-library .lib-design {
   border: var(--lib-edge);
 }
 #studio-library .lib-browse {
