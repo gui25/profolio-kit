@@ -5548,8 +5548,8 @@ function appearancePanel(page) {
     'small',
     host,
     t(
-      'The selected mode opens the site in all languages after a full publish. Use Preview to try another mode.',
-      'O modo escolhido abre o site em todos os idiomas após publicar o site completo. Para testar outro modo, use Prévia.',
+      'The selected mode opens the site in all languages after publishing the theme. Use Preview to try another mode.',
+      'O modo escolhido abre o site em todos os idiomas após publicar o tema. Para testar outro modo, use Prévia.',
     ),
   );
   notice.className = 'design-note';
@@ -8115,7 +8115,7 @@ publish.onclick = () =>
         stats.className = 'publish-summary';
         for (const [label, count] of [
           [
-            t('Site theme · full release', 'Tema do site · publicação completa'),
+            t('Selected theme', 'Tema escolhido'),
             defaultMode() === 'light' ? t('Light', 'Claro') : t('Dark', 'Escuro'),
           ],
           [t('Languages', 'Idiomas'), pages.length],
@@ -8157,7 +8157,12 @@ publish.onclick = () =>
           if (
             selection &&
             !confirm(
-              t('Publish only the selected pages?', 'Publicar apenas as páginas selecionadas?'),
+              selection.kind === 'theme'
+                ? t(
+                    'Publish only the theme and keep all current content?',
+                    'Publicar só o tema e manter o conteúdo atual do site?',
+                  )
+                : t('Publish only the selected pages?', 'Publicar apenas as páginas selecionadas?'),
             )
           )
             return;
@@ -8207,9 +8212,12 @@ publish.onclick = () =>
             journal
               ?.checkpoint(documentData, t('Draft at publication', 'Rascunho ao publicar'))
               .catch(() => {});
-            const done = selection
-              ? t('Selection published', 'Seleção publicada')
-              : t('Site published', 'Site publicado');
+            const done =
+              selection?.kind === 'theme'
+                ? t('Theme published', 'Tema publicado')
+                : selection
+                  ? t('Selection published', 'Seleção publicada')
+                  : t('Site published', 'Site publicado');
             if (!active()) {
               syncMessage(done);
               return;
