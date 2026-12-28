@@ -26,7 +26,10 @@ test('Protected Studio separates draft revisions and public content', async (t) 
       assert.equal(o.useCache, false);
       if (!draft) return null;
       if (o.ifNoneMatch === 'v1') return { statusCode: 304 };
-      return { stream: draft, blob: { etag: 'v1' } };
+      return {
+        stream: draft,
+        blob: { etag: o.headers?.['accept-encoding'] === 'identity' ? '"v1"' : 'W/"v1"' },
+      };
     },
     async put(path, content, o) {
       if (o.access === 'private') {
@@ -190,7 +193,14 @@ test('individual release cannot leak profile changes, other pages or drafts, and
       assert.equal(o.storeId, pub ? 'live' : 'draft');
       return {
         stream: JSON.stringify(pub ? live : draft),
-        blob: { etag: pub ? 'released' : 'saved' },
+        blob: {
+          etag:
+            o.headers?.['accept-encoding'] === 'identity'
+              ? pub
+                ? 'released'
+                : 'saved'
+              : 'W/"compressed"',
+        },
       };
     },
     async put(path, raw, options) {

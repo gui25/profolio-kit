@@ -20,7 +20,10 @@ export async function handle(req, storage, env) {
   )
     return reply({ error: 'origin' }, 403);
   if (!['GET', 'POST'].includes(req.method)) return reply({ error: 'method' }, 405);
-  const read = { access: 'private', ...DRAFT, useCache: false };
+  // Compressed Blob GETs have a weak ETag. Fetch the identity representation
+  // so the ETag is the strong revision required by conditional writes.
+  const headers = { 'accept-encoding': 'identity' };
+  const read = { headers, access: 'private', ...DRAFT, useCache: false };
   const write = {
     access: 'private',
     ...DRAFT,
@@ -29,19 +32,13 @@ export async function handle(req, storage, env) {
   };
   const path = 'workspace/v1.json';
   let writingLive = false;
-  async function writeBlob(key, content, options) {
-    if (options.ifMatch && storage.head && options.ifMatch.startsWith('"')) {
-      const metadata = await storage.head(key, options.access === 'private' ? DRAFT : LIVE);
-      if (!metadata.etag || tag(metadata.etag) !== tag(options.ifMatch))
-        throw Error('precondition failed');
-      options.ifMatch = metadata.etag;
-    }
-    return storage.put(key, content, options);
-  }
   try {
     if (req.method === 'GET') {
-      const tag = req.headers.get('x-revision');
-      const result = await storage.get(path, { ...read, ...(tag ? { ifNoneMatch: tag } : {}) });
+      const cachedTag = req.headers.get('x-revision');
+      const result = await storage.get(path, {
+        ...read,
+        ...(cachedTag ? { ifNoneMatch: cachedTag } : {}),
+      });
       if (result?.statusCode === 304) return reply({ unchanged: true });
       if (!result) return reply({ revision: null, data: null });
       return reply({
@@ -70,6 +67,7 @@ export async function handle(req, storage, env) {
       return reply({ error: 'revision' }, 400);
     async function readLive() {
       const result = await storage.get('portfolio.json', {
+        headers,
         access: 'public',
         ...LIVE,
         useCache: false,
@@ -89,7 +87,7 @@ export async function handle(req, storage, env) {
       const options = revision
         ? { allowOverwrite: true, ifMatch: revision }
         : { allowOverwrite: false };
-      const result = await writeBlob(path, JSON.stringify(data), { ...write, ...options });
+      const result = await storage.put(path, JSON.stringify(data), { ...write, ...options });
       return reply({ revision: result.etag });
     }
     if (body.action !== 'publish' || !revision) return reply({ error: 'action' }, 400);
@@ -111,7 +109,7 @@ export async function handle(req, storage, env) {
       guard = live.data ? { ifMatch: live.etag } : { allowOverwrite: false };
     }
     writingLive = true;
-    const result = await writeBlob('portfolio.json', JSON.stringify(page), {
+    const result = await storage.put('portfolio.json', JSON.stringify(page), {
       access: 'public',
       ...LIVE,
       contentType: 'application/json',
