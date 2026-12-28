@@ -113,3 +113,24 @@ test('Hero punctuation is selectable text independent of the profile name', asyn
   }
   assert.throws(() => publicContent({ ...page, nameSuffix: '<script>' }));
 });
+
+test('Published colors and initial mode are present before scripts run across locales', async () => {
+  const { defaultAppearance } = await import('../sync/native.js');
+  const appearance = defaultAppearance();
+  appearance.initial = 'light';
+  appearance.light.bg = '#fafafa';
+  const source =
+    '<html data-theme="dark" lang="en"><head><title>Old</title><link rel="canonical" href="' +
+    origin +
+    '/en/"><meta name="theme-color" content="#000000"></head><body></body></html>';
+  for (const path of ['/en/', '/en/blog/', '/pt-BR/', '/en/portfolio/', '/en/experience/']) {
+    const result = await readPage(new URL(path, origin), {
+      origin,
+      template: () => source,
+      snapshot: () => publicContent({ ...page, appearance }),
+    });
+    assert.match(result.body, /<html[^>]*data-theme="light"/);
+    assert.match(result.body, /<meta name="theme-color" content="#fafafa">/);
+    assert.match(result.body, /<style id="portfolio-appearance">[^<]*#fafafa/);
+  }
+});

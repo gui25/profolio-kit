@@ -245,7 +245,9 @@ export async function compose(options) {
     const toggle = doc.querySelector('.theme-button');
     toggle?.addEventListener('click', () => {
       modal.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
-      setPreviewTheme(doc, modal.dataset.theme);
+      if (!root.classList.contains('reading-doc') && options.chooseSiteTheme)
+        options.chooseSiteTheme(doc, modal.dataset.theme);
+      else setPreviewTheme(doc, modal.dataset.theme);
     });
     for (const button of doc.querySelectorAll('[data-dialog]'))
       button.addEventListener('click', () =>

@@ -39,6 +39,8 @@ Open `/designer/` and choose **Settings → Getting started** for an optional se
 | Library   | Browse favorites, recent examples, related components, theme tokens and the embedded Storybook.                                               |
 | Settings  | Manage languages, SEO, theme, history, keyboard shortcuts and backups.                                                                        |
 
+In **Edit**, the sun or moon sets the opening mode across languages. Use **Publish entire site** to release it. Switching modes in **Preview** is temporary. A new default replaces a previous browser preference once. Visitors can then choose their own mode. Set the optional build variable `PROFOLIO_DEFAULT_THEME` to `light` or `dark` for pages without a published theme.
+
 Press **Ctrl/⌘ K** to search for an action, component or page. On mobile, use the magnifying glass. Use the browser Back button to leave a document or overlay. Copy and paste styles between language editions from the appearance panel.
 
 ### Save groups and recover pages

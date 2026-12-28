@@ -71,7 +71,7 @@ export function openLibrary(ctx) {
     }
     const apply = button(group, t('Apply to this language', 'Aplicar neste idioma'), () => {
       if (!trial) return;
-      ctx.applyTokens(trial);
+      ctx.applyTokens({ ...trial, initial: comparison ? ctx.theme : theme });
       trial = null;
       showList();
       inspect();

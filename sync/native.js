@@ -622,7 +622,7 @@ export function appearanceStyle(spec, mode) {
     '%'
   );
 }
-function modeCSS(spec, mode) {
+export function modeCSS(spec, mode) {
   return ':root[data-theme="' + mode + '"]{' + appearanceStyle(spec, mode) + '}';
 }
 
@@ -654,13 +654,9 @@ export function applyAppearance(doc, page) {
 }
 
 function initialMode(doc, appearance) {
-  let mode = appearance.initial;
-  try {
-    const stored = localStorage.getItem(
-      'profolio:' + (doc.documentElement.dataset.root || '/') + 'theme',
-    );
-    if (stored === 'dark' || stored === 'light') mode = stored;
-  } catch {}
+  // Boot already resolved the visitor's choice against this edition.
+  if (doc.documentElement.dataset.siteTheme === appearance.initial) return;
+  const mode = appearance.initial;
   doc.documentElement.dataset.theme = mode;
   const button = doc.querySelector('.theme-button');
   if (button)

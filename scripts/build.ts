@@ -38,6 +38,9 @@ if (process.env.PROFOLIO_PUBLIC_STORE_ID) {
 }
 const common = { bundle: true, minify: true, legalComments: 'none', target: 'es2022' } as const;
 const { site } = await loadSite();
+// Deployment fallback for an edition created before Studio stored a default.
+const initial = process.env.PROFOLIO_DEFAULT_THEME;
+if (initial === 'light' || initial === 'dark') site.theme.initial = initial;
 const locales = Object.keys(site.texts).map((id) => resolveLocale(site, id));
 const english = locales.find((locale) => locale.id === 'en');
 if (!english) throw new Error('An English fallback is required.');

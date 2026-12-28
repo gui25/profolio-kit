@@ -1,10 +1,10 @@
 import { staticHead } from './public-head.mjs';
 import { createHash } from 'node:crypto';
-import { introPosition, pageSlug, projectLink, nameSuffix } from './native.js';
+import { introPosition, pageSlug, projectLink, nameSuffix, modeCSS } from './native.js';
 import { articlePage, experiencePage, projectPage, projectCover } from './article-page.js';
 import { articleBody } from './article-body.js';
 import { indexPage, sitemap, renderLabels } from './search-index.js';
-import { languages, ensureJobAddresses } from '../designer/state.js';
+import { languages, ensureJobAddresses, normalizeAppearance } from '../designer/state.js';
 import { defaultTreeAdapter as tree, parse, serialize, parseFragment } from 'parse5';
 
 const escapeText = (text) =>
@@ -357,6 +357,23 @@ export async function readPage(url, { origin, template, snapshot, examples = {} 
   const data = published ? legacyProjects(published, origin) : published;
   if (xml) return { status: 200, xml: true, body: data ? sitemap(html, data, origin) : html };
   const view = data?.lang === lang ? data : data?.translations?.[lang];
+  // Resolve the theme before the inline boot script, including on detail pages.
+  const appearance = view?.appearance ?? data?.appearance;
+  if (!image && appearance) {
+    const theme = normalizeAppearance(appearance);
+    const css = modeCSS(theme.dark, 'dark') + modeCSS(theme.light, 'light');
+    html = html
+      .replace(/<html\b[^>]*>/i, (tag) =>
+        tag
+          .replace(/ data-theme="(?:dark|light)"/, '')
+          .replace('<html', '<html data-styled="" data-theme="' + theme.initial + '"'),
+      )
+      .replace(
+        /<meta name="theme-color" content="[^"]*">/,
+        '<meta name="theme-color" content="' + theme[theme.initial].bg + '">',
+      )
+      .replace('</head>', () => '<style id="portfolio-appearance">' + css + '</style></head>');
+  }
   if (
     !image &&
     data?.favicon &&
