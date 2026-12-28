@@ -8166,15 +8166,111 @@ publish.onclick = () =>
             )
           )
             return;
-          const language = currentPage().lang;
-          const live = new URL('/' + language + '/', siteOrigin).href;
-          const active = () => dialog.open && send.isConnected;
-          const label = send.textContent;
-          send.disabled = true;
-          scope?.lock(true);
-          const busy = t('Publishing…', 'Publicando…');
-          send.textContent = busy;
-          announce(t('Saving and checking this draft…', 'Salvando e conferindo este rascunho…'));
+          if (publish.disabled) return;
+          const live = publicURL();
+          const theme = selection?.kind === 'theme';
+          const done = theme
+            ? t('Theme published', 'Tema publicado')
+            : selection
+              ? t('Selection published', 'Seleção publicada')
+              : t('Site published', 'Site publicado');
+          publish.disabled = true;
+          open(t('Publishing…', 'Publicando…'));
+          const heading = $('sheet-title');
+          const panel = el('div', sheet);
+          panel.className = 'release-flow';
+          const active = () => dialog.open && panel.isConnected;
+          const list = el('ol', panel);
+          const steps = [
+            t('Save draft', 'Salvar rascunho'),
+            theme
+              ? t('Publish theme', 'Publicar tema')
+              : t('Publish changes', 'Publicar alterações'),
+            t('Verify live site', 'Conferir no site'),
+          ].map((label) => el('li', list, label));
+          const note = el('p', panel);
+          note.setAttribute('role', 'status');
+          note.setAttribute('aria-live', 'polite');
+          const actions = el('div', panel);
+          function phase(index, message, state = 'current') {
+            steps.forEach((step, i) => {
+              step.dataset.state = i < index ? 'done' : i === index ? state : 'waiting';
+              if (i === index) step.setAttribute('aria-current', 'step');
+              else step.removeAttribute('aria-current');
+            });
+            note.textContent = message;
+          }
+          function finish(verify) {
+            const visit = el('a', actions, t('Open live site ↗', 'Abrir site publicado ↗'));
+            visit.href = live;
+            visit.className = 'link';
+            visit.target = '_blank';
+            visit.rel = 'noopener noreferrer';
+            if (verify) act(actions, t('Check again', 'Conferir novamente'), verify, 'main');
+            act(actions, t('Back to editing', 'Voltar à edição'), () => dialog.close(), 'outline');
+          }
+          let stage = 0;
+          const pending = t(
+            'Publication accepted. Waiting for the site to update.',
+            'Publicação aceita. Aguardando a atualização do site.',
+          );
+          async function verify() {
+            actions.replaceChildren();
+            heading.textContent = t('Updating site…', 'Atualizando site…');
+            phase(
+              2,
+              pending +
+                ' ' +
+                t(
+                  'This can take a minute. You can close this window.',
+                  'Pode levar um minuto. Você já pode fechar esta janela.',
+                ),
+            );
+            for (const delay of [0, 2000, 5000, 10000, 18000, 30000]) {
+              if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+              if (!active()) return;
+              try {
+                const response = await fetch(live, {
+                  method: 'HEAD',
+                  credentials: 'omit',
+                  cache: 'no-store',
+                  signal: AbortSignal.timeout(6000),
+                });
+                if (!active()) return;
+                if (
+                  response.ok &&
+                  edition &&
+                  response.headers.get('X-Profolio-Edition') === edition
+                ) {
+                  heading.textContent = done;
+                  phase(
+                    3,
+                    t(
+                      'The public site is serving this version.',
+                      'O site já está exibindo esta versão.',
+                    ),
+                  );
+                  finish();
+                  return;
+                }
+              } catch {
+                /* A delayed reader cannot invalidate an accepted write. */
+              }
+            }
+            if (!active()) return;
+            heading.textContent = t('Awaiting confirmation', 'Aguardando confirmação');
+            phase(
+              2,
+              t(
+                'Publication accepted. We could not verify the live version yet. Check again without republishing.',
+                'Publicação aceita. Ainda não conseguimos confirmar a versão no site. Confira novamente sem republicar.',
+              ),
+              'pending',
+            );
+            finish(verify);
+          }
+          let edition;
+          phase(0, t('Checking the saved version…', 'Conferindo a versão salva…'));
           try {
             clearTimeout(cloudTimer);
             await queue;
@@ -8192,82 +8288,72 @@ publish.onclick = () =>
               !cloudReady ||
               seeded ||
               rev !== reviewed
-            ) {
-              if (conflict || !cloudReady) {
-                dialog.close();
-                return;
-              }
-              announce(
-                t(
-                  'Not published. Check the draft and try again.',
-                  'Não publicado. Confira o rascunho e tente de novo.',
-                ),
-              );
-              return;
-            }
-            announce(busy);
-            publish.disabled = true;
+            )
+              throw Error('busy');
+            stage = 1;
+            phase(
+              1,
+              theme
+                ? t(
+                    'Applying only the theme. Your other drafts stay private.',
+                    'Aplicando apenas o tema. Os demais rascunhos continuam privados.',
+                  )
+                : t('Sending the reviewed version…', 'Enviando a versão revisada…'),
+            );
             const result = await studioRequest('publish', remoteTag, selection);
             if (!result.published) throw Error('failed');
+            edition = result.edition;
             journal
               ?.checkpoint(documentData, t('Draft at publication', 'Rascunho ao publicar'))
               .catch(() => {});
-            const done =
-              selection?.kind === 'theme'
-                ? t('Theme published', 'Tema publicado')
-                : selection
-                  ? t('Selection published', 'Seleção publicada')
-                  : t('Site published', 'Site publicado');
             if (!active()) {
-              syncMessage(done);
+              syncMessage(pending);
               return;
             }
-            open(done);
-            el(
-              'p',
-              sheet,
-              t(
-                'Changes can take up to one minute to appear.',
-                'As alterações podem levar até um minuto para aparecer.',
-              ),
-            );
-            const visit = el('a', sheet, t('Open live site ↗', 'Abrir site publicado ↗'));
-            visit.href = live;
-            visit.className = 'link';
-            visit.target = '_blank';
-            visit.rel = 'noopener noreferrer';
-            act(
-              sheet,
-              t('Back to editing', 'Voltar à edição'),
-              () => dialog.close(),
-              'outline',
-            ).focus();
+            await verify();
           } catch (e) {
-            if (e.message === '409' || e.message === 'busy') {
-              if (active()) dialog.close();
-              if (e.message === '409') cloudError(e);
-              syncMessage(
-                t(
-                  'Not published. Check sync and review the changes again.',
-                  'Não publicado. Confira a sincronização e revise novamente.',
-                ),
-                true,
-              );
-            } else {
-              const message = t(
-                'Could not confirm publication. Check the site before retrying.',
-                'Não foi possível confirmar a publicação. Confira o site antes de tentar de novo.',
-              );
-              if (active()) announce(message);
-              else syncMessage(message, true);
+            const stale = e.code === 'stale-live';
+            const changed = e.message === '409' || e.message === 'busy';
+            const message = stale
+              ? t(
+                  'The live version changed. Review it before publishing again.',
+                  'A versão do site mudou. Revise a publicação antes de enviar de novo.',
+                )
+              : changed
+                ? t(
+                    'The draft could not be verified. Return to the editor to check the saved version.',
+                    'Não foi possível validar o rascunho. Volte à edição para conferir a versão salva.',
+                  )
+                : t(
+                    'No confirmation received. Check the live site before trying again.',
+                    'Sem confirmação do servidor. Confira o site antes de tentar novamente.',
+                  );
+            if (!active()) {
+              syncMessage(message, true);
+              return;
             }
+            heading.textContent = changed
+              ? t('Review required', 'Revisão necessária')
+              : t('Awaiting confirmation', 'Aguardando confirmação');
+            phase(stage, message, 'paused');
+            if (stale)
+              act(
+                actions,
+                t('Review publication', 'Revisar publicação'),
+                () => publish.click(),
+                'main',
+              );
+            finish();
+            if (changed && !stale)
+              dialog.addEventListener(
+                'close',
+                () => {
+                  void pullDraft();
+                },
+                { once: true },
+              );
           } finally {
             publish.disabled = false;
-            if (active()) {
-              send.textContent = label;
-              send.disabled = false;
-              scope?.lock(false);
-            }
           }
         },
         'main',

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { readPage } from './public-reader.js';
@@ -42,7 +43,16 @@ export default async function handler(req, res) {
       origin: manifest.origin,
       examples: manifest.examples,
       template,
-      snapshot: () => publicSnapshot(manifest.url, fetch, null),
+      snapshot: async () => {
+        const data = await publicSnapshot(manifest.url, fetch, null);
+        if (data) {
+          headers['X-Profolio-Edition'] = createHash('sha256')
+            .update(JSON.stringify(data))
+            .digest('hex');
+          headers['Access-Control-Expose-Headers'] = 'X-Profolio-Edition';
+        }
+        return data;
+      },
     });
     if (result.imageType) headers['Content-Type'] = result.imageType;
     if (result.xml) headers['Content-Type'] = 'application/xml; charset=utf-8';

@@ -63,7 +63,11 @@ export async function studioRequest(action, revision, data) {
     if (new Blob([options.body]).size > 4000000) throw Error('413');
   } else if (revision) headers['x-revision'] = revision;
   const response = await fetch('/api/studio', options);
-  if (!response.ok) throw Error(String(response.status));
+  if (!response.ok) {
+    const error = Error(String(response.status));
+    error.code = (await response.json().catch(() => null))?.error;
+    throw error;
+  }
   return response.json();
 }
 

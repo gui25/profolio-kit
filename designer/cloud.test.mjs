@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -75,7 +76,12 @@ test('Protected Studio separates draft revisions and public content', async (t) 
   assert.equal((await (await request(undefined, { 'x-revision': 'v1' })).json()).unchanged, true);
   assert.equal((await request({ action: 'publish', revision: 'old' })).status, 409);
   assert.equal(live, undefined);
-  assert.equal((await request({ action: 'publish', revision: 'v1' })).status, 200);
+  const release = await request({ action: 'publish', revision: '"v1"' });
+  assert.equal(release.status, 200);
+  assert.equal(
+    (await release.json()).edition,
+    createHash('sha256').update(JSON.stringify(live)).digest('hex'),
+  );
   assert.equal(live.image, '');
   assert.equal(live.projects[0].image, '');
   execFileSync(process.execPath, ['build.js'], {
