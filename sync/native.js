@@ -334,6 +334,16 @@ const profileFields = {
   contactTitle: '#contact #contact-heading',
   contactText: '#contact .wrap > p',
 };
+// Older profiles relied on an empty square after the name. Keep the mark
+// editable without adding decoration to metadata, author labels or the footer.
+export function nameSuffix(page) {
+  if (!page.name) return '';
+  return page.nameSuffix ?? (/[.!?…。！？؟]$/.test(page.name) ? '' : '.');
+}
+export function splitHeading(value) {
+  const nameSuffix = value.match(/[.!?…。！？؟]$/)?.[0] ?? '';
+  return { name: value.slice(0, value.length - nameSuffix.length).slice(0, 100), nameSuffix };
+}
 export function applyField(doc, page, key, preview = false) {
   if (key === 'email') {
     applyEmail(doc, page.email);
@@ -342,9 +352,19 @@ export function applyField(doc, page, key, preview = false) {
   }
   const node = doc.querySelector(profileFields[key]);
   if (node) {
-    const cursor = key === 'name' && node.querySelector('.cursor');
-    write(node, page[key]);
-    if (cursor && !node.contains(cursor)) node.append(cursor);
+    if (key === 'name') {
+      // Replacing children during input would reset Android's caret and selection.
+      if (doc.activeElement !== node || !node.isContentEditable) {
+        node.textContent = page.name;
+        const suffix = nameSuffix(page);
+        if (suffix) {
+          const mark = doc.createElement('span');
+          mark.style.color = 'var(--accent)';
+          mark.textContent = suffix;
+          node.append(mark);
+        }
+      }
+    } else write(node, page[key]);
     if (preview) node.dataset.edit = key;
   }
   if (key === 'name') {

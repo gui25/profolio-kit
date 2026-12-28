@@ -23,7 +23,7 @@ const versions = (entry) =>
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export function changes(a, b, t) {
   const groups = [
-    [t('Profile', 'Perfil'), ['name', 'role', 'bio', 'about', 'image']],
+    [t('Profile', 'Perfil'), ['name', 'nameSuffix', 'role', 'bio', 'about', 'image']],
     [t('Contact', 'Contato'), ['email', 'contactTitle', 'contactText']],
     [t('Experience', 'Experiência'), ['jobs']],
     [t('Skills', 'Habilidades'), ['skills', 'skillIcons']],
@@ -575,6 +575,8 @@ export function editorial({
               }
             if (sync.checked) {
               target.name = base.name;
+              if (base.nameSuffix !== undefined) target.nameSuffix = base.nameSuffix;
+              else delete target.nameSuffix;
               target.email = base.email;
               target.skills = [...base.skills];
               if (base.skillIcons) target.skillIcons = [...base.skillIcons];

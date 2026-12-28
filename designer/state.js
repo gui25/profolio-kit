@@ -593,6 +593,7 @@ export function ensureJobAddresses(jobs = []) {
 function profile(data, budget) {
   record(data, [
     'name',
+    'nameSuffix',
     'role',
     'bio',
     'email',
@@ -621,6 +622,11 @@ function profile(data, budget) {
     'contactText',
     'seo',
   ]);
+  if (data.nameSuffix !== undefined)
+    assert(
+      typeof data.nameSuffix === 'string' && /^[.!?…。！？؟]?$/.test(data.nameSuffix),
+      'Invalid name punctuation.',
+    );
   if (data.seo !== undefined) record(data.seo, ['title', 'description']);
   const { lang, theme, accent, labels: headings, projects, skills } = data;
   assert(typeof lang === 'string' && Object.hasOwn(languages, lang), 'Unknown language.');
@@ -746,6 +752,7 @@ function profile(data, budget) {
         }
       : {}),
     name: text(data.name, 100, 'name'),
+    ...(data.nameSuffix !== undefined ? { nameSuffix: data.nameSuffix } : {}),
     role: text(data.role, 160, 'role'),
     bio: text(data.bio, 1200, 'bio'),
     email,
@@ -1031,6 +1038,7 @@ export function publicContent(data) {
       if (!noIntro && !block?.hidden) continue;
       if (block) delete block.text;
       if (['name', 'role', 'bio'].includes(id)) view[id] = '';
+      if (id === 'name') delete view.nameSuffix;
       if (id === 'feature') view.image = '';
     }
     if (view.webAudio?.hidden || view.sections?.some((s) => s.id === 'demo' && s.hidden))

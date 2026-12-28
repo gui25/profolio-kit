@@ -85,3 +85,31 @@ test('Public head and profile text change together and hydration data cannot bre
   assert.match(result.body, /content="New description"/);
   assert.ok(!result.body.includes('<script>bad()'));
 });
+
+test('Hero punctuation is selectable text independent of the profile name', async () => {
+  const { splitHeading } = await import('../sync/native.js');
+  const source =
+    '<html lang="en"><head><title>Old</title><link rel="canonical" href="' +
+    origin +
+    '/en/"></head><body><h1 id="name">Old<span class="cursor" aria-hidden="true"></span></h1></body></html>';
+  for (const [fields, mark] of [
+    [{}, '.'],
+    [splitHeading('Author'), ''],
+    [splitHeading('Author!'), '!'],
+    [splitHeading('Author。'), '。'],
+  ]) {
+    const snapshot = publicContent({ ...page, ...fields });
+    assert.equal(snapshot.name, 'Author');
+    const result = await readPage(new URL('/en/', origin), {
+      origin,
+      template: () => source,
+      snapshot: () => snapshot,
+    });
+    const heading = result.body.match(/<h1 id="name">(.*?)<\/h1>/)[1];
+    assert.equal(
+      heading,
+      'Author' + (mark ? '<span style="color:var(--accent)">' + mark + '</span>' : ''),
+    );
+  }
+  assert.throws(() => publicContent({ ...page, nameSuffix: '<script>' }));
+});

@@ -1,6 +1,6 @@
 import { staticHead } from './public-head.mjs';
 import { createHash } from 'node:crypto';
-import { introPosition, pageSlug, projectLink } from './native.js';
+import { introPosition, pageSlug, projectLink, nameSuffix } from './native.js';
 import { articlePage, experiencePage, projectPage, projectCover } from './article-page.js';
 import { articleBody } from './article-body.js';
 import { indexPage, sitemap, renderLabels } from './search-index.js';
@@ -236,7 +236,12 @@ function renderFields(html, view, item) {
       if (attr('id') === 'name') {
         const cursor = node.childNodes.find((n) => n.tagName === 'span');
         put(node, view.name);
-        if (cursor) node.childNodes.push(cursor);
+        const suffix = nameSuffix(view);
+        if (cursor && suffix) {
+          cursor.attrs = [{ name: 'style', value: 'color:var(--accent)' }];
+          put(cursor, suffix);
+          node.childNodes.push(cursor);
+        }
         return;
       }
       if (has('intro')) return put(node, view.bio);
