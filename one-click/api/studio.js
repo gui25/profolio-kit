@@ -1,7 +1,7 @@
-import { get, put } from '@vercel/blob';
+import { get, put, head } from '@vercel/blob';
 import { handle } from '../server.js';
 export default {
   fetch(req) {
-    return handle(req, { get, put }, process.env);
+    return handle(req, { get, put, head }, process.env);
   },
 };

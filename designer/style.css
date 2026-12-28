@@ -3253,3 +3253,80 @@ body.canvas-only #edit-drawer .history-actions button {
     height: 44px;
   }
 }
+.release-flow ol {
+  padding: 0;
+  margin: 1rem 0;
+  list-style: none;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.release-flow li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.release-flow li + li {
+  border-top: 1px solid var(--edge);
+}
+.release-flow li::before {
+  content: '';
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.4;
+}
+.release-flow li:not([data-state='waiting']) {
+  color: inherit;
+}
+.release-flow li[data-state='current'] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.release-flow li[data-state='current']::before {
+  border-color: var(--accent);
+  border-right-color: transparent;
+  opacity: 1;
+  animation: release-spin 0.85s linear infinite;
+}
+.release-flow li[data-state='done']::before {
+  content: '✓';
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #161616;
+  opacity: 1;
+}
+.release-flow li[data-state='paused']::before,
+.release-flow li[data-state='pending']::before {
+  content: '‖';
+  opacity: 1;
+  border-color: var(--accent);
+}
+.release-flow > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.release-flow > div > * {
+  min-height: 44px;
+  flex: auto;
+  text-align: center;
+}
+@keyframes release-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .release-flow li[data-state='current']::before {
+    animation: none;
+  }
+}
