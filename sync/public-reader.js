@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { introPosition, pageSlug, projectLink } from './native.js';
 import { articlePage, experiencePage, projectPage, projectCover } from './article-page.js';
 import { articleBody } from './article-body.js';
-import { indexPage, sitemap } from './search-index.js';
+import { indexPage, sitemap, renderLabels } from './search-index.js';
 import { languages, ensureJobAddresses } from '../designer/state.js';
 import { defaultTreeAdapter as tree, parse, serialize, parseFragment } from 'parse5';
 
@@ -142,7 +142,30 @@ function homeLayout(main, view) {
     ? view.sections
     : [{ id: 'intro' }, ...view.sections];
   const after = sections.some((s) => s.id === 'demo') ? null : view.webAudio?.after || 'portfolio';
-  for (const { id, hidden, title, body } of sections) {
+  for (const { id, hidden, title, body, content } of sections) {
+    if (content && !hidden) {
+      if (id === 'demo' && audio) tree.detachNode(audio);
+      const section = parseFragment('<section class="section wrap studio-component"></section>')
+        .childNodes[0];
+      set(section, 'id', id);
+      for (const [tag, value] of [
+        ['h2', content.title],
+        ['p', content.description],
+      ]) {
+        if (!value) continue;
+        const node = parseFragment('<' + tag + ' dir="auto"></' + tag + '>').childNodes[0];
+        tree.insertText(node, value);
+        tree.appendChild(section, node);
+      }
+      const bodyNode = parseFragment('<div class="prose component-body"></div>').childNodes[0];
+      for (const part of [
+        ...parseFragment(articleBody({ ...content, lang: view.lang })).childNodes,
+      ])
+        move(bodyNode, part);
+      tree.appendChild(section, bodyNode);
+      move(main, section);
+      continue;
+    }
     let node = id === 'demo' ? audio : main.childNodes.find((n) => attr(n, 'id') === id);
     if (id.startsWith('text-')) {
       if (hidden) continue;
@@ -317,6 +340,19 @@ export async function readPage(url, { origin, template, snapshot, examples = {} 
   const data = published ? legacyProjects(published, origin) : published;
   if (xml) return { status: 200, xml: true, body: data ? sitemap(html, data, origin) : html };
   const view = data?.lang === lang ? data : data?.translations?.[lang];
+  if (
+    !image &&
+    data?.favicon &&
+    /^data:image\/(?:png|webp|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(data.favicon)
+  )
+    html = html
+      .replace(/<link rel="(?:icon|apple-touch-icon)"[^>]*>/gi, '')
+      .replace('</head>', () => '<link rel="icon" href="' + data.favicon + '"></head>');
+  if (slug && !image && view?.uiText) {
+    const doc = parse(html);
+    renderLabels(doc, view.uiText);
+    html = serialize(doc);
+  }
   const seed = !view?.jobs && examples[lang];
   if (section === 'experience' && slug) {
     const job = (seed || view)?.jobs?.find(

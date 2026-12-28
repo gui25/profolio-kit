@@ -1,5 +1,7 @@
 import { h } from 'preact';
 
+type LabSettings = { value?: number; easing?: string; accent?: string };
+
 /** Each lab emits ordinary HTML. The tiny client module adds behavior without hydration. */
 function lab(
   kind: 'grid' | 'button' | 'motion',
@@ -9,15 +11,22 @@ function lab(
   value: number,
   step: number,
   unit: string,
+  settings: LabSettings,
 ) {
+  value = settings.value ?? value;
+  const color = kind === 'motion' && settings.accent ? { background: settings.accent } : undefined;
   const stage =
     kind === 'grid'
       ? Array.from({ length: 12 }, () => h('i', {}))
-      : h('span', {}, kind === 'button' ? 'Aa' : null);
+      : h('span', { style: color }, kind === 'button' ? 'Aa' : null);
   return h(
     'div',
-    { 'data-lab': kind, class: 'lab', dir: 'ltr' },
-    h('div', { class: 'lab-canvas', 'aria-hidden': true }, stage),
+    { 'data-lab': kind, 'data-easing': settings.easing, class: 'lab', dir: 'ltr' },
+    h(
+      'div',
+      { class: 'lab-canvas', 'aria-hidden': true, style: { '--setting': value + unit } },
+      stage,
+    ),
     h(
       'label',
       {},
@@ -28,7 +37,10 @@ function lab(
   );
 }
 export const labs = {
-  GridLab: () => lab('grid', 'grid-template-columns', 2, 6, 4, 1, ''),
-  ButtonLab: () => lab('button', 'border-radius', 0, 40, 14, 1, 'px'),
-  MotionLab: () => lab('motion', 'duration', 100, 1800, 600, 50, 'ms'),
+  GridLab: (settings: LabSettings = {}) =>
+    lab('grid', 'grid-template-columns', 2, 6, 4, 1, '', settings),
+  ButtonLab: (settings: LabSettings = {}) =>
+    lab('button', 'border-radius', 0, 40, 14, 1, 'px', settings),
+  MotionLab: (settings: LabSettings = {}) =>
+    lab('motion', 'duration', 100, 1800, 600, 50, 'ms', settings),
 };

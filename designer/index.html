@@ -8,11 +8,38 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
+    <meta name="color-scheme" content="dark light" />
+    <style>
+      html[data-portfolio]:not([data-studio-theme]),
+      html[data-portfolio]:not([data-studio-theme]) body {
+        background: #161618;
+        color: #f6f6f6;
+        color-scheme: dark;
+      }
+      html[data-portfolio] #preview {
+        background: transparent;
+      }
+      html[data-portfolio] body[data-opening] > :is(.studio-header, main) {
+        visibility: hidden;
+      }
+      html[data-portfolio] body[data-opening]:not(:has(#password))::before {
+        content: 'Profolio Studio';
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font: 600 18px system-ui;
+        letter-spacing: -0.4px;
+        background: var(--surface, #161618);
+        color: var(--ink, #fff);
+      }
+    </style>
+    <link id="studio-favicon" rel="icon" href="/mark.svg" />
     <title>Profolio Studio</title>
     <link rel="stylesheet" href="./style.css" />
     <script type="module" src="./app.js"></script>
   </head>
-  <body>
+  <body data-opening>
     <header class="studio-header">
       <h1 class="sr-only">Profolio Studio</h1>
       <a href="../" class="brand" aria-label="Profolio Kit"

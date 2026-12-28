@@ -6,6 +6,80 @@ const all = (d, s) => Array.from(d.querySelectorAll(s));
 function write(el, value) {
   if (el && value != null && el.textContent !== value) el.textContent = value;
 }
+// The reader uses the same label mapping on parse5 nodes as the Studio does
+// on live DOM nodes. Never replace a control's icons, links or hidden context.
+const uiAttr = (node, key) =>
+  node?.getAttribute?.(key) ?? node?.attrs?.find((a) => a.name === key)?.value;
+const uiClass = (node, name) => uiAttr(node, 'class')?.split(/\s+/).includes(name);
+export function uiLabelKey(node) {
+  const parent = node.parentNode;
+  if (node.tagName?.toLowerCase() === 'button' && uiAttr(node, 'data-print') != null)
+    return 'print';
+  if (node.tagName?.toLowerCase() === 'span') {
+    if (uiClass(node, 'when-closed')) return 'detailsOpen';
+    if (uiClass(node, 'when-open')) return 'detailsClose';
+    if (
+      uiClass(parent?.parentNode, 'hero-project') &&
+      !uiClass(parent, 'art') &&
+      Array.from(parent.childNodes)
+        .filter((child) => child.tagName)
+        .at(-1) === node
+    )
+      return 'featured';
+  }
+  if (node.tagName?.toLowerCase() !== 'a') return;
+  if (uiClass(node, 'card-link') && uiClass(parent?.parentNode, 'hero-project')) return 'featured';
+  const href = uiAttr(node, 'href') || '';
+  if (uiClass(node, 'list-back') && uiClass(parent, 'listing') && !uiClass(parent, 'live-article'))
+    return 'back';
+  const list = href.match(/\/(experience|portfolio|blog)\/$/)?.[1];
+  if (list && uiClass(parent, 'browse')) return list + 'More';
+  if (list && uiClass(parent, 'list-links')) return list + 'Nav';
+  if (
+    uiClass(parent, 'wide-nav') ||
+    uiAttr(parent?.parentNode, 'id') === 'navigation' ||
+    uiAttr(parent?.parentNode?.parentNode, 'id') === 'navigation'
+  ) {
+    const section = href.match(/#(home|experience|portfolio|blog|about|contact)$/)?.[1];
+    if (section) return section + 'Nav';
+  }
+}
+
+export function labelTargets(doc) {
+  const targets = [];
+  for (const control of all(
+    doc,
+    '.browse a,button[data-print],.hero-project > div:last-child > :is(span,a.card-link):last-child,.when-closed,.when-open,.listing > .list-back,.wide-nav a,#navigation nav a,.list-links a',
+  )) {
+    const key = uiLabelKey(control);
+    if (!key) continue;
+    let node = control.querySelector(':scope > [data-ui-label]');
+    if (!node) {
+      const text = Array.from(control.childNodes).find(
+        (n) => n.nodeType === 3 && n.textContent.trim(),
+      );
+      if (!text) continue;
+      node = doc.createElement('span');
+      node.dataset.uiLabel = key;
+      node.dir = 'auto';
+      node.textContent = text.textContent.trim();
+      text.replaceWith(node);
+    }
+    targets.push({ node, key });
+  }
+  return targets;
+}
+
+function applyLabels(doc, labels) {
+  if (!labels) return;
+  for (const { node, key } of labelTargets(doc)) {
+    const value = labels[key]?.trim();
+    if (!value) continue;
+    write(node, value);
+    if (key === 'print') node.parentNode.setAttribute('aria-label', value);
+  }
+}
+
 export function fromExample(doc, page) {
   const get = (s) => doc.querySelector(s)?.textContent.trim() || '';
   const view = {
@@ -65,6 +139,38 @@ export function articleLink(post) {
   );
 }
 
+// Source articles and independent posts may share a slug. Use the same
+// identity in Studio and the public HTML, and retain date order for new posts.
+export function orderBlogCards(cards, order, href) {
+  if (!order?.length) return cards;
+  const ranks = new Map(order.map((key, index) => [key, index]));
+  const rank = (card) => {
+    const parts = href(card)?.match(/^\/[^/]+\/blog\/(posts\/)?([^/]+)\/$/);
+    const key = parts && (parts[1] ? 'post/' : 'page/') + parts[2];
+    return ranks.get(key) ?? order.length;
+  };
+  return cards.sort((a, b) => rank(a) - rank(b));
+}
+
+function listingHeader(doc, settings, preview) {
+  const title = doc.getElementById('list-title');
+  if (!title) return;
+  if (settings?.title?.trim()) write(title, settings.title.trim());
+  const description = settings?.description || '';
+  let intro = doc.querySelector('.listing-intro');
+  if (!preview && !description.trim()) {
+    intro?.remove();
+    return;
+  }
+  if (!intro) {
+    intro = doc.createElement('p');
+    intro.className = 'listing-intro';
+    intro.dir = 'auto';
+    (title.closest('.list-heading') || title).after(intro);
+  }
+  write(intro, description);
+}
+
 export function audioDefaults(section) {
   const tracks = JSON.parse(section.querySelector('.track-name').dataset.tracks);
   return {
@@ -79,6 +185,14 @@ export function audioDefaults(section) {
 }
 export function applyAudio(section, options) {
   const q = (sel) => section.querySelector(sel);
+  const demo = q('.demo');
+  if (demo) demo.style.setProperty('--tone', options.accent || '');
+  const cover = q('.cover');
+  if (cover) {
+    if (options.cover)
+      cover.style.background = 'center / cover no-repeat url("' + options.cover + '")';
+    else cover.style.removeProperty('background');
+  }
   const set = (sel, value) => {
     const node = q(sel);
     if (value === undefined || node.textContent === value) return;
@@ -322,6 +436,7 @@ function renderJobs(doc, jobs, preview) {
       const original = source === null ? null : originals[source];
       const item = (original || originals[0]).cloneNode(true);
       if (!original || !matchesJob(item, job)) clearJobExtras(item, !original);
+      if (preview) item.dataset.jobIndex = String(index);
       item.toggleAttribute('data-print-only', home && index >= 3);
       applyJob(item, job);
       if (job.slug || preview) {
@@ -698,6 +813,8 @@ export function applyPage(
     }
   }
   const root = '/' + lang + '/';
+  const listing = ['experience', 'portfolio', 'blog'].find((id) => path === root + id + '/');
+  if (listing) listingHeader(doc, page.listings?.[listing], preview);
   if (!preview && page.appearance) initialMode(doc, page.appearance);
   applyAppearance(doc, page);
   for (const key of Object.keys(profileFields)) applyField(doc, page, key, preview);
@@ -757,11 +874,85 @@ export function applyPage(
     const slug = pageSlug(p, site, lang);
     return slug ? root + 'portfolio/' + slug + '/' : p.id ? projectLink(p, lang) : null;
   };
-  const cardFor = (p) => cards.find((c) => c.getAttribute('href') === projectPath(p));
+  const cardFor = (p) =>
+    cards.find(
+      (c) =>
+        (c.getAttribute('href') ||
+          c.querySelector(':scope > :is(h2,h3) > .card-link')?.getAttribute('href')) ===
+        projectPath(p),
+    );
+  function projectVisual(node, project, target, index) {
+    node.dataset.cardMotion = page.motion === false ? 'none' : project?.cardMotion || 'auto';
+    const block = project?.cardBlock;
+    const panel = node.querySelector(':scope > .art, :scope > .card-block');
+    if (
+      !panel ||
+      !block?.mdx ||
+      ![block.title, block.description, block.body].some((value) => value?.trim())
+    )
+      return node;
+    // Interactive controls cannot be descendants of the project link.
+    const article = doc.createElement('article');
+    for (const attr of node.attributes)
+      if (attr.name !== 'href') article.setAttribute(attr.name, attr.value);
+    article.append(...node.childNodes);
+    node.replaceWith(article);
+    const host = doc.createElement('div');
+    host.className = 'card-block prose';
+    host.dir = 'auto';
+    if (rich?.renderBody) {
+      try {
+        if (block.body?.trim()) rich.renderBody(host, block, site);
+        for (const el of all(host, '[id^="story-heading-"]')) el.id = 'card-' + index + '-' + el.id;
+        for (const el of all(host, 'a[href^="#story-heading-"]'))
+          el.setAttribute('href', '#card-' + index + '-' + el.getAttribute('href').slice(1));
+      } catch {
+        host.textContent = project.title;
+      }
+    } else if (!panel.classList.contains('card-block') && block.body?.trim()) {
+      host.textContent = project.title;
+    }
+    if (rich?.renderBody || !panel.classList.contains('card-block')) {
+      for (const [tag, text] of [
+        ['p', block.description],
+        ['h3', block.title],
+      ]) {
+        if (!text?.trim()) continue;
+        const label = doc.createElement(tag);
+        label.textContent = text;
+        host.prepend(label);
+      }
+      panel.replaceWith(host);
+    }
+    if (target) {
+      const link = doc.createElement('a');
+      link.className = 'card-link';
+      link.setAttribute('href', target);
+      if (index === 'hero') {
+        const action = article.querySelector(
+          ':scope > div:last-child > :is(span,a.card-link):last-child',
+        );
+        if (action) {
+          link.append(...action.childNodes);
+          action.replaceWith(link);
+        } else {
+          link.textContent = project.title;
+          article.append(link);
+        }
+      } else {
+        link.textContent = project.title;
+        const heading = article.querySelector(':scope > :is(h2,h3)');
+        if (heading) heading.replaceChildren(link);
+        else article.append(link);
+      }
+    }
+    return article;
+  }
   const cover = (node, source, project) => {
-    const target = node.querySelector('.art');
+    const target = node.querySelector(':scope > .art, :scope > .card-block');
     if (!target) return;
-    const panel = source?.querySelector('.art')?.cloneNode(true) || doc.createElement('div');
+    const panel =
+      source?.querySelector(':scope > .art')?.cloneNode(true) || doc.createElement('div');
     if (!panel.classList.contains('art')) {
       panel.className = 'art';
       panel.setAttribute('aria-hidden', 'true');
@@ -784,15 +975,17 @@ export function applyPage(
     feature.closest('.hero-inner')?.classList.toggle('no-player', feature.hidden);
     const caption = feature.querySelector(':scope > div:last-child:not(.art)');
     if (caption) caption.hidden = !first;
-    write(feature.querySelector('bdi'), first?.title || '');
+    write(caption?.querySelector('bdi'), first?.title || '');
     const target = first && projectLink(first, lang);
-    const action = caption?.querySelector(':scope > span:last-child');
+    const action = caption?.querySelector(':scope > :is(span,a.card-link):last-child');
     if (action) action.hidden = !target;
     if (target) feature.href = target;
     else feature.removeAttribute('href');
-    cover(feature, first && cardFor(first), { ...first, image: page.image || first?.image });
+    if (!first?.cardBlock?.body?.trim())
+      cover(feature, first && cardFor(first), { ...first, image: page.image || first?.image });
     const img = feature.querySelector('.art img');
     if (img) img.loading = 'eager';
+    projectVisual(feature, first, target, 'hero');
   }
   if (cards.length) {
     list.replaceChildren(
@@ -809,16 +1002,16 @@ export function applyPage(
           } else art(node.querySelector('.art'), p);
           if (target) node.href = target;
           else node.removeAttribute('href');
-          write(node.querySelector('h2,h3'), p.title);
-          write(node.querySelector('p'), p.description);
+          write(node.querySelector(':scope > :is(h2,h3)'), p.title);
+          write(node.querySelector(':scope > p'), p.description);
           if (preview) node.dataset.project = String(i);
-          return node;
+          return projectVisual(node, p, target, i);
         },
       ),
     );
   }
   const entries = (posts || [])
-    .filter((p) => p.lang === lang && !p.draft)
+    .filter((p) => p.lang === lang && (!p.draft || (preview && listing === 'blog')))
     .sort((a, b) => b.date.localeCompare(a.date));
   function dateLabel(node, date) {
     if (!node || node.dateTime === date || !Number.isFinite(Date.parse(date))) return;
@@ -848,13 +1041,21 @@ export function applyPage(
           card.append(doc.createElement(tag));
         blog.prepend(card);
       }
+      if (preview && listing === 'blog' && entry.draft) card.dataset.draft = 'true';
+      else delete card.dataset.draft;
       dateLabel(card.querySelector('time'), entry.date);
       write(card.querySelector('h2,h3'), entry.title);
       write(
         card.querySelector('p'),
-        entry.description ?? entry.body.replace(/<[^>]*>|[#*`]/g, '').slice(0, 140),
+        entry.description ?? (entry.body || '').replace(/<[^>]*>|[#*`]/g, '').slice(0, 140),
       );
     }
+  if (blog && page.listings?.blog?.order?.length) {
+    const ordered = orderBlogCards(all(blog, '.story'), page.listings.blog.order, (card) =>
+      card.getAttribute('href'),
+    );
+    blog.append(...ordered);
+  }
   if (blog && path === root) for (const extra of all(blog, '.story').slice(3)) extra.remove();
   const params = new URLSearchParams(location.search);
   const project =
@@ -967,4 +1168,29 @@ export function applyPage(
     doc.title = selected.title + ' — ' + page.name;
   }
   arrangeSections(doc, page);
+  if (rich && q('main > .hero'))
+    for (const { id, hidden, content } of page.sections || []) {
+      if (!content || hidden) continue;
+      const slot = doc.getElementById(id);
+      if (!slot) continue;
+      slot.className = 'section wrap studio-component';
+      slot.removeAttribute('aria-labelledby');
+      slot.replaceChildren();
+      if (id === 'demo') q('body > #source')?.remove();
+      for (const [tag, value] of [
+        ['h2', content.title],
+        ['p', content.description],
+      ]) {
+        if (!value) continue;
+        const node = doc.createElement(tag);
+        node.dir = 'auto';
+        node.textContent = value;
+        slot.append(node);
+      }
+      const body = doc.createElement('div');
+      body.className = 'prose component-body';
+      slot.append(body);
+      rich.renderBody(body, content, origin);
+    }
+  applyLabels(doc, page.uiText);
 }

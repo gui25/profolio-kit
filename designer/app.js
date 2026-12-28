@@ -33,6 +33,7 @@ const panel = $('panel'),
   dialog = $('dialog'),
   sheet = $('sheet');
 const source = document.documentElement.dataset.portfolio;
+if (source) setTimeout(() => document.body.removeAttribute('data-opening'), 6000);
 const native = source ? await import('./native.js') : null;
 const templates = new Map();
 const journal = native
@@ -326,7 +327,7 @@ function currentPage(doc = data) {
   return doc.translations?.[edition] ?? doc;
 }
 function profileOnly(doc) {
-  const { translations, posts, ...page } = currentPage(doc);
+  const { translations, posts, favicon, ...page } = currentPage(doc);
   return page;
 }
 function customPosts() {
@@ -541,6 +542,376 @@ function jobSettings(row, page, job, i) {
   refresh();
   return refresh;
 }
+// A short-lived form keeps incomplete addresses and image uploads out of the
+// autosaved draft. Only changed fields are committed, never a copy of the body.
+function openProperties(item, isPost = false, isJob = false, after = () => {}) {
+  if ($('doc-properties')) return;
+  const page = currentPage();
+  const project = !isJob && !isPost;
+  const source = project ? native.pageSlug(item, siteOrigin, page.lang) : item.page;
+  const fixed =
+    source &&
+    (!project || item.page || catalogs.get(page.lang)?.portfolio.some((p) => p.slug === source));
+  const modal = el('dialog', document.body);
+  modal.id = 'doc-properties';
+  modal.setAttribute('aria-labelledby', 'doc-properties-heading');
+  const form = el('form', modal);
+  const head = el('div', form);
+  head.className = 'collection-head';
+  el('h2', head, t('Page properties', 'Propriedades da página')).id = 'doc-properties-heading';
+  el('small', head, languages[page.lang]);
+  function field(key, label, limit, value = '', type = 'text') {
+    const control = el(type === 'textarea' ? 'textarea' : 'input', el('label', form, label));
+    if (type !== 'textarea') control.type = type;
+    control.id = 'properties-' + key;
+    control.autocomplete = 'off';
+    control.dir = 'auto';
+    control.maxLength = limit;
+    control.value = value;
+    return control;
+  }
+  let motion, sampleImage;
+  if (project) {
+    motion = el(
+      'select',
+      el('label', form, t('Project card animation', 'Animação do cartão do projeto')),
+    );
+    motion.id = 'properties-card-motion';
+    for (const [value, label] of [
+      ['auto', t('Site default', 'Padrão do site')],
+      ['none', t('No animation', 'Sem animação')],
+      ['lift', t('Lift', 'Elevar')],
+      ['zoom', t('Zoom', 'Ampliar')],
+      ['tilt', t('Tilt', 'Inclinar')],
+    ])
+      motion.add(new Option(label, value));
+    motion.value = item.cardMotion || 'auto';
+    const sample = act(form, '', play, 'motion-sample');
+    sample.setAttribute('aria-label', t('Preview card animation', 'Testar animação do cartão'));
+    const card = el('span', sample);
+    const initial = el('span', card, Array.from(item.title.trim())[0] || '✦');
+    const img = el('img', card);
+    img.alt = '';
+    const fallback =
+      fixed &&
+      templates
+        .get(page.lang)
+        ?.querySelector(
+          '#portfolio .story[href="/' + page.lang + '/portfolio/' + source + '/"] .art img',
+        )?.src;
+    sampleImage = (value) => {
+      const src = value || fallback;
+      initial.hidden = !!src;
+      img.hidden = !src;
+      if (src) img.src = src;
+      else img.removeAttribute('src');
+    };
+    img.onerror = () => {
+      img.hidden = true;
+      initial.hidden = false;
+    };
+    el('bdi', card, item.title || t('Project', 'Projeto'));
+    const caption = el('small', sample);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    function play() {
+      const disabled = reduced.matches || page.motion === false;
+      sample.dataset.effect = disabled ? 'none' : motion.value;
+      caption.textContent = disabled
+        ? t('Reduced motion', 'Movimento reduzido')
+        : motion.value === 'none'
+          ? t('Static card', 'Cartão estático')
+          : t('Test animation', 'Testar animação');
+      sample.classList.remove('playing');
+      void sample.offsetWidth;
+      sample.classList.add('playing');
+    }
+    sample.onanimationend = () => sample.classList.remove('playing');
+    motion.onchange = play;
+    play();
+  }
+  const company = isJob && field('company', t('Company', 'Organização'), 120, item.company);
+  const date = isPost && field('date', t('Date', 'Data'), 10, item.date, 'date');
+  let ready;
+  if (isPost) {
+    date.required = true;
+    date.min = '0001-01-01';
+    date.max = '9999-12-31';
+    const wrap = el(
+      'label',
+      form,
+      t('Include in next publication', 'Incluir na próxima publicação'),
+    );
+    wrap.className = 'toggle';
+    ready = el('input', wrap);
+    ready.type = 'checkbox';
+    ready.checked = !item.draft;
+    ready.disabled = !item.title.trim() || !item.body.trim();
+    if (ready.disabled)
+      el(
+        'small',
+        form,
+        t('Add a title and body first.', 'Preencha o título e o conteúdo primeiro.'),
+      );
+    if (source)
+      el(
+        'small',
+        form,
+        t(
+          'Private changes leave the original article public.',
+          'Com alterações privadas, o artigo original continua público.',
+        ),
+      );
+  }
+  const slug = !fixed && field('slug', t('Page slug', 'Endereço da página'), 80, item.slug);
+  const address = field('address', t('URL after publication', 'URL após publicar'), 2048);
+  address.readOnly = true;
+  address.dir = 'ltr';
+  address.onclick = () => address.select();
+  const copy = act(
+    form,
+    t('Copy URL', 'Copiar URL'),
+    async () => {
+      try {
+        await navigator.clipboard.writeText(address.value);
+        copy.textContent = t('Copied', 'Copiado');
+      } catch {
+        address.focus();
+        address.select();
+      }
+    },
+    'outline',
+  );
+  function refresh() {
+    const value = slug ? slug.value : source;
+    const next = { ...item, slug: value || undefined };
+    if (slug) {
+      const duplicate = isPost
+        ? customPosts().some((p) => p !== item && !p.page && p.slug === value)
+        : isJob
+          ? page.jobs.some((j) => j !== item && value && j.slug === value)
+          : projectSlugTaken(item, value || item.id);
+      slug.setCustomValidity(
+        duplicate ? t('This address is in use.', 'Este endereço já está em uso.') : '',
+      );
+      feedback(slug, !slug.validity.valid ? slug.validationMessage : '');
+    }
+    const path = isPost
+      ? native.articleLink(next)
+      : isJob
+        ? value && '/' + page.lang + '/experience/' + value + '/'
+        : fixed
+          ? '/' + page.lang + '/portfolio/' + source + '/'
+          : (value || item.id) &&
+            '/' + page.lang + '/portfolio/projects/' + (value || item.id) + '/';
+    address.value = path && (!slug || slug.validity.valid) ? new URL(path, siteOrigin).href : '';
+    address.placeholder = t('Generated when saved', 'Gerado ao salvar');
+    copy.disabled = !address.value;
+    copy.textContent = t('Copy URL', 'Copiar URL');
+  }
+  if (slug) {
+    slug.dir = 'ltr';
+    slug.pattern = '[a-z0-9]+(-[a-z0-9]+)*';
+    slug.spellcheck = false;
+    slug.autocapitalize = 'none';
+    slug.required = isPost || (isJob && !!item.slug);
+    slug.oninput = refresh;
+  }
+  refresh();
+  const initialLink =
+    project && fixed && native.pageSlug({ url: item.url }, siteOrigin, page.lang) === source
+      ? ''
+      : item.url;
+  const link =
+    project &&
+    field(
+      'link',
+      t('External link (optional)', 'Link externo (opcional)'),
+      2048,
+      initialLink,
+      'url',
+    );
+  if (link) {
+    link.placeholder = 'https://';
+    link.oninput = () => {
+      checkProjectLink(link);
+      link.setCustomValidity(
+        link.getAttribute('aria-invalid') === 'true'
+          ? link.parentElement.querySelector('small').textContent
+          : '',
+      );
+    };
+  }
+  let icon = item.icon,
+    image = item.image;
+  if (isJob) {
+    const area = el('div', form);
+    area.className = 'job-item';
+    iconUpload(
+      area,
+      () => icon,
+      (value) => {
+        icon = value;
+      },
+    );
+  }
+  const notice = el('small', form);
+  notice.setAttribute('role', 'status');
+  if (project) {
+    const thumb = el('img', form);
+    thumb.alt = '';
+    const file = el('input', form);
+    file.type = 'file';
+    file.hidden = true;
+    file.accept = 'image/png,image/jpeg,image/webp';
+    const bar = el('div', form);
+    bar.className = 'row';
+    const pick = act(bar, t('Choose cover', 'Escolher capa'), () => file.click(), 'outline');
+    const remove = act(bar, t('Remove cover', 'Remover capa'), () => setImage(''), 'outline');
+    function setImage(value) {
+      image = value;
+      sampleImage(value);
+      remove.hidden = thumb.hidden = !value;
+      if (value) thumb.src = value;
+      else thumb.removeAttribute('src');
+    }
+    setImage(image);
+    file.onchange = async () => {
+      const selected = file.files?.[0];
+      if (!selected) return;
+      file.value = '';
+      pick.disabled = remove.disabled = save.disabled = true;
+      notice.textContent = t('Preparing image…', 'Preparando imagem…');
+      try {
+        const value = await readImage(selected);
+        if (modal.open) setImage(value);
+        notice.textContent = '';
+      } catch {
+        notice.textContent = t(
+          'Choose a PNG, JPEG or WebP up to 12 MB.',
+          'Escolha um PNG, JPEG ou WebP de até 12 MB.',
+        );
+      } finally {
+        pick.disabled = remove.disabled = save.disabled = false;
+      }
+    };
+  }
+  const seoTitle = !isPost && field('title', t('SEO title', 'Título SEO'), 120, item.seo?.title);
+  const seoDescription =
+    !isPost &&
+    field(
+      'description',
+      t('SEO description', 'Descrição SEO'),
+      320,
+      item.seo?.description,
+      'textarea',
+    );
+  if (isPost)
+    el(
+      'small',
+      form,
+      t(
+        'Edit the article title and summary on the page to update SEO.',
+        'Edite o título e o resumo no artigo para atualizar o SEO.',
+      ),
+    );
+  else {
+    seoTitle.placeholder = [item.title, item.company, page.name].filter(Boolean).join(' — ');
+    seoDescription.placeholder = item.description || '';
+  }
+  const controls = el('div', form);
+  controls.className = 'row';
+  act(controls, t('Cancel', 'Cancelar'), () => modal.close(), 'outline');
+  const save = el('button', controls, t('Save', 'Salvar'));
+  save.className = 'main';
+  save.type = 'submit';
+  const error = el('small', form);
+  error.setAttribute('role', 'alert');
+  controls.before(error);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    if (currentPage() !== page || form.querySelector('.icon-upload button:disabled')) return;
+    const patch = {};
+    if (slug && slug.value !== (item.slug || '')) patch.slug = slug.value || undefined;
+    if (company && company.value !== item.company) patch.company = company.value;
+    if (icon !== item.icon) patch.icon = icon || undefined;
+    if (image !== item.image) patch.image = image;
+    if (motion && motion.value !== (item.cardMotion || 'auto'))
+      patch.cardMotion = motion.value === 'auto' ? undefined : motion.value;
+    if (link && link.value !== initialLink) patch.url = link.value;
+    if (date && date.value !== item.date) patch.date = date.value;
+    if (ready && ready.checked === item.draft) patch.draft = !ready.checked;
+    if (
+      !isPost &&
+      (seoTitle.value !== (item.seo?.title || '') ||
+        seoDescription.value !== (item.seo?.description || ''))
+    )
+      patch.seo =
+        seoTitle.value.trim() || seoDescription.value.trim()
+          ? { title: seoTitle.value, description: seoDescription.value }
+          : undefined;
+    if (!Object.keys(patch).length) {
+      modal.close();
+      return;
+    }
+    if (project && fixed) patch.page = source;
+    else if (project && !item.id) {
+      patch.id = crypto.randomUUID();
+      if (!patch.slug) {
+        const probe = { title: item.title };
+        suggestProjectSlug(probe);
+        if (probe.slug) patch.slug = probe.slug;
+      }
+    }
+    const apply = (model, view) => {
+      const list = isPost ? (model.posts ??= []) : isJob ? view.jobs : view.projects;
+      const index = (isPost ? data.posts || [] : isJob ? page.jobs : page.projects).indexOf(item);
+      if (index < 0) {
+        if (
+          !isPost ||
+          !item.page ||
+          list.some((post) => post.lang === item.lang && post.page === item.page)
+        )
+          throw Error(t('Reopen this page.', 'Reabra a página.'));
+        list.push(model === data ? item : snapshot(item));
+      }
+      const target = list[index < 0 ? list.length - 1 : index];
+      if (isPost && patch.slug && view.listings?.blog?.order) {
+        const blog = view.listings.blog;
+        blog.order = blog.order.map((id) =>
+          id === 'post/' + target.slug ? 'post/' + patch.slug : id,
+        );
+      }
+      for (const [key, value] of Object.entries(patch))
+        if (value === undefined) delete target[key];
+        else target[key] = value;
+      if (isJob) ensureJobAddresses(view.jobs);
+      return target;
+    };
+    try {
+      const trial = snapshot(data);
+      const candidate = apply(trial, currentPage(trial));
+      if (isJob && candidate.slug !== item.slug) patch.slug = candidate.slug;
+      if (cloud && new Blob([JSON.stringify(normalize(trial))]).size > 3950000)
+        throw Error(t('Reduce the image size first.', 'Reduza o tamanho da imagem primeiro.'));
+      if (!cloud) normalize(trial);
+    } catch (err) {
+      error.textContent = err.message;
+      error.scrollIntoView({ block: 'center' });
+      return;
+    }
+    remember();
+    apply(data, page);
+    update(false, false);
+    modal.close();
+    after(patch);
+    if (!$('composer')) {
+      draw();
+      paint(false, true);
+    }
+  };
+  modal.onclose = () => modal.remove();
+  modal.showModal();
+}
 function editDocument(item, isPost = false, previewOnly = false, isJob = false) {
   if (isJob) ensureJobAddresses(currentPage().jobs);
   const lang = currentPage().lang;
@@ -570,16 +941,95 @@ function editDocument(item, isPost = false, previewOnly = false, isJob = false) 
       ? rich.withPreview(entry.body, guide, !entry.mdx)
       : entry.body || '';
   const initialDescription = entry.description || '';
-  const initialDraft = item.draft;
+  let initialDraft = item.draft;
   const initialBody = item.body;
-  const id = item.id || crypto.randomUUID();
+  let id = item.id || crypto.randomUUID();
   const openedInDrawer = editorDrawer.open;
-  const wasStored = !isPost || data.posts?.includes(item);
+  let wasStored = !isPost || data.posts?.includes(item);
   const originalItem = snapshot(item);
   compose({
     entry: { ...entry, body: entryBody, mdx: inherited || entry.mdx },
     previewOnly,
     experience: isJob,
+    onProperties() {
+      if (previewOnly) return;
+      openProperties(item, isPost, isJob, (patch) => {
+        // Body undo may roll back the content override but must keep properties.
+        wasStored = true;
+        for (const [name, value] of Object.entries(patch)) {
+          if (value === undefined) delete originalItem[name];
+          else originalItem[name] = value;
+        }
+        if (patch.id) id = patch.id;
+        if (isPost) {
+          if ('draft' in patch) initialDraft = patch.draft;
+          if (!entryTitle.trim() || !initialBody?.trim()) originalItem.draft = true;
+        }
+        const doc = document.querySelector('#composer .doc-surface')?.contentDocument;
+        if (!doc) return;
+        if (isJob) {
+          const title = doc.querySelector('.doc-title');
+          if (!title) return;
+          title.dataset.company = item.company.trim();
+          if (!title.dataset.company) delete title.dataset.company;
+          if (!doc.getElementById('company-label')) {
+            el(
+              'style',
+              doc.head,
+              '#entry-title[data-company]:not(:empty)::after{content:" — " attr(data-company)}',
+            ).id = 'company-label';
+          }
+          const icon = title.parentElement.querySelector(':scope > img');
+          if (!item.icon) icon?.remove();
+          else {
+            const img = icon || doc.createElement('img');
+            img.alt = '';
+            img.src = item.icon;
+            img.height = img.width = 48;
+            if (!icon) title.before(img);
+          }
+        } else if (isPost) {
+          const date = doc.querySelector('.entry-top time');
+          if (date) {
+            date.dateTime = item.date;
+            date.textContent = new Intl.DateTimeFormat(lang, {
+              dateStyle: 'medium',
+              timeZone: 'UTC',
+              calendar: 'gregory',
+            }).format(new Date(item.date));
+          }
+        } else {
+          const body = doc.querySelector('.prose');
+          if (!body) return;
+          if ('image' in patch) {
+            const old = body.parentElement.querySelector(':scope > .art');
+            if (!item.image) old?.remove();
+            else {
+              const frame = old || doc.createElement('div');
+              frame.className = 'art';
+              const img = doc.createElement('img');
+              img.alt = '';
+              img.src = item.image;
+              frame.replaceChildren(img);
+              if (!old) body.before(frame);
+            }
+          }
+          if ('url' in patch) {
+            const summary = doc.querySelector('.deck');
+            const old = summary?.nextElementSibling;
+            if (old?.matches('a.button.secondary')) old.remove();
+            if (item.url && summary) {
+              const link = doc.createElement('a');
+              link.href = item.url;
+              link.rel = 'noopener noreferrer';
+              link.className = 'button secondary';
+              link.textContent = new URL(item.url).hostname + ' ↗';
+              summary.after(link);
+            }
+          }
+        }
+      });
+    },
     loadPage: () => (isJob ? experiencePage(entry) : documentPage(entry, isPost, original)),
     theme: previewTheme || templates.get(lang)?.documentElement.dataset.theme || 'dark',
     setPreviewTheme,
@@ -891,6 +1341,9 @@ function paint(reset = false, showIndex = false) {
     const post = blog && inspected !== null && !showIndex ? postsHere()[postIndex] : null;
     const route = previewList || (blog ? 'blog' : '');
     const key = lang + (route ? '/' + route : '');
+    const icon = document.getElementById('studio-favicon');
+    if (icon) icon.href = data.favicon || siteOrigin + '/mark.svg';
+    if ($('studio-pages')) $('studio-pages').value = route;
     const stillCurrent = () =>
       currentPage() === view && (previewList || (tab === 3 ? 'blog' : '')) === route;
     if (!templates.has(key) || !view.jobs) {
@@ -919,7 +1372,7 @@ function paint(reset = false, showIndex = false) {
       validEmail(view.email) ? view : { ...view, email: '' },
       data.posts,
       '/' + key + '/',
-      true,
+      !document.body.classList.contains('wide'),
       post,
       rich,
       siteOrigin,
@@ -944,9 +1397,629 @@ function paint(reset = false, showIndex = false) {
     frame.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
   } else frame.srcdoc = renderSite(currentPage());
 }
+// Both the card and the page use the same block editor, with independent content.
+function componentPicker(project, sectionID, insertAfter) {
+  const page = currentPage();
+  const existing = page.sections?.find((s) => s.id === sectionID);
+  const content = project ? project.cardBlock : existing?.content;
+  const choose = el('dialog', document.body);
+  choose.className = 'component-picker';
+  choose.id = 'component-picker';
+  const heading = el(
+    'h2',
+    choose,
+    insertAfter !== undefined
+      ? t('Insert component', 'Inserir componente')
+      : t('Replace component', 'Trocar componente'),
+  );
+  heading.id = 'pick-component-title';
+  choose.setAttribute('aria-labelledby', heading.id);
+  choose.onclose = () => choose.remove();
+  const newID = sectionID || 'text-' + crypto.randomUUID();
+  function commit(next) {
+    if (page !== currentPage()) return;
+    if (project) {
+      if (next) project.cardBlock = next;
+      else delete project.cardBlock;
+    } else {
+      page.sections = orderFor(page);
+      let item = page.sections.find((s) => s.id === newID);
+      if (!item) {
+        item = { id: newID, title: '', body: '' };
+        page.sections.splice(insertAfter + 1, 0, item);
+      }
+      if (next) item.content = next;
+      else delete item.content;
+      if (newID !== 'demo') item.title = next?.title || '';
+    }
+  }
+  function edit(entry) {
+    choose.close();
+    const groupKey = {};
+    compose({
+      entry: { title: '', description: '', ...entry, mdx: true },
+      lang: page.lang,
+      origin: siteOrigin,
+      kind: t('Component', 'Componente'),
+      theme: previewTheme,
+      t,
+      setPreviewTheme,
+      loadPage: async () => {
+        const doc = await experiencePage({ company: '' });
+        doc.querySelector('.entry-top')?.remove();
+        return doc;
+      },
+      canAttach: (media) =>
+        new Blob([JSON.stringify(data), JSON.stringify(media)]).size -
+          JSON.stringify(entry.media || {}).length <
+        3900000,
+      onEdit: ({ title, description, body, media }) => {
+        remember(groupKey);
+        commit({ title, description, body, mdx: true, media });
+        update(false, false);
+      },
+      onClose: () => {
+        group = null;
+        draw();
+        paint();
+      },
+    });
+  }
+  if (project)
+    act(choose, t('Cover and animation', 'Capa e animação'), () => {
+      choose.close();
+      openProperties(project);
+    });
+  if (content)
+    act(choose, t('Edit current blocks', 'Editar blocos atuais'), () => edit(content), 'main');
+  act(choose, t('Custom blocks · type /', 'Blocos personalizados · digite /'), () =>
+    edit({ body: '' }),
+  );
+  const options = el('div', choose);
+  for (const [type, labels] of Object.entries(rich.previewTypes)) {
+    act(options, labels[pt ? 1 : 0], () => {
+      if (content && !confirm(t('Replace the current blocks?', 'Substituir os blocos atuais?')))
+        return;
+      const next = { body: rich.withPreview('', type), mdx: true };
+      change(() => commit(next));
+      edit(next);
+    });
+  }
+  if (content)
+    act(
+      choose,
+      project
+        ? t('Restore cover', 'Restaurar capa')
+        : newID === 'demo'
+          ? t('Restore original player', 'Restaurar player original')
+          : t('Remove section', 'Remover seção'),
+      () => {
+        choose.close();
+        if (!project && newID !== 'demo')
+          modifyLayout(page, (list) =>
+            list.splice(
+              list.findIndex((s) => s.id === newID),
+              1,
+            ),
+          );
+        else change(() => commit(null));
+      },
+    );
+  act(choose, t('Cancel', 'Cancelar'), () => choose.close());
+  choose.showModal();
+}
+function editSiteIcon() {
+  const modal = el('dialog', document.body);
+  modal.className = 'component-picker';
+  modal.id = 'site-icon';
+  const title = el('h2', modal, t('Site icon', 'Ícone do site'));
+  title.id = 'icon-label';
+  modal.setAttribute('aria-labelledby', title.id);
+  let value = data.favicon;
+  const preview = el('img', modal);
+  preview.width = preview.height = 64;
+  preview.alt = 'Favicon';
+  const refresh = () => (preview.src = value || siteOrigin + '/mark.svg');
+  refresh();
+  const file = el('input', modal);
+  file.type = 'file';
+  file.accept = 'image/png,image/jpeg,image/webp';
+  file.setAttribute('aria-label', t('Select image', 'Selecionar imagem'));
+  const notice = el(
+    'small',
+    modal,
+    t(
+      'Shown in all languages. Square PNG, JPEG or WebP.',
+      'Usado em todos os idiomas. PNG, JPEG ou WebP quadrado.',
+    ),
+  );
+  file.onchange = async () => {
+    if (!file.files[0]) return;
+    save.disabled = true;
+    try {
+      value = await readImage(file.files[0], 192);
+      refresh();
+      save.disabled = false;
+    } catch {
+      notice.textContent = t('Choose a different image.', 'Selecione outra imagem.');
+    }
+  };
+  act(modal, t('Use default', 'Usar padrão'), () => {
+    value = null;
+    file.value = '';
+    refresh();
+    save.disabled = false;
+  });
+  const save = act(
+    modal,
+    t('Save icon', 'Salvar ícone'),
+    () => {
+      change(() => {
+        if (value) data.favicon = value;
+        else delete data.favicon;
+      });
+      modal.close();
+    },
+    'main',
+  );
+  act(modal, t('Cancel', 'Cancelar'), () => modal.close());
+  modal.onclose = () => modal.remove();
+  modal.showModal();
+}
+
+function visitCollection(section, back = '') {
+  previewList = section;
+  tab = 0;
+  inspected = null;
+  anchor = back || null;
+  if (editorDrawer.open) editorDrawer.close();
+  draw();
+  paint(true, true);
+}
+function preserveJobs(page) {
+  ensureJobAddresses(page.jobs);
+  page.jobs.forEach((job, i) => {
+    if (job.source === undefined) job.source = i;
+  });
+}
+function addExperience(page, listing = false) {
+  if (page.jobs.length >= 36) return;
+  if (!listing) {
+    anchor = 'experience';
+    focusJob = true;
+  }
+  change(() => {
+    preserveJobs(page);
+    page.jobs.unshift({
+      id: crypto.randomUUID(),
+      source: null,
+      title: '',
+      company: '',
+      description: '',
+    });
+  });
+  if (listing) editDocument(page.jobs[0], false, false, true);
+}
+function canvasField(node, label, max, commit, multi = false) {
+  if (!node) return;
+  node.contentEditable = 'plaintext-only';
+  node.dataset.placeholder = label;
+  node.classList.add('canvas-field');
+  node.setAttribute('role', 'textbox');
+  node.setAttribute('aria-label', label);
+  node.setAttribute('aria-multiline', String(multi));
+  node.onbeforeinput = (e) => {
+    if (!multi && ['insertParagraph', 'insertLineBreak'].includes(e.inputType)) {
+      e.preventDefault();
+      node.blur();
+    }
+  };
+  node.oninput = (e) => {
+    if (e.isComposing) return;
+    const raw = node.innerText.replace(/\r/g, '');
+    const value = (multi ? raw : raw.replace(/\n+/g, ' ')).slice(0, max);
+    if (value !== raw) node.textContent = value;
+    remember(node);
+    commit(value);
+    update(false, false);
+  };
+  node.oncompositionend = () => node.oninput({});
+  node.onblur = () => {
+    group = null;
+  };
+}
+const postKey = (item) => (item.page ? 'page/' : 'post/') + item.slug;
+function decorateCollection(doc, page, section, listing) {
+  const job = section === 'experience',
+    post = section === 'blog';
+  const container = doc.querySelector(
+    listing ? '#results' : '#' + section + ' ' + (job ? '.timeline' : '.story-list'),
+  );
+  if (!container) return;
+  const make = () => (job ? addExperience(page, true) : post ? createArticle() : createProject());
+  const label = job
+    ? t('New experience', 'Nova experiência')
+    : post
+      ? t('New article', 'Novo artigo')
+      : t('New project', 'Novo projeto');
+  const posts = post ? postsHere() : [];
+  const source = job ? page.jobs : post ? posts : page.projects;
+  const ordered = [];
+  if (listing) {
+    const title = doc.getElementById('list-title');
+    const defaultTitle =
+      templates.get(page.lang + '/' + section)?.querySelector('#list-title')?.textContent ||
+      sectionNames[section];
+    for (const [node, key, hint, max] of [
+      [title, 'title', defaultTitle, 140],
+      [
+        doc.querySelector('.listing-intro'),
+        'description',
+        t('Add a description…', 'Adicionar descrição…'),
+        500,
+      ],
+    ]) {
+      canvasField(
+        node,
+        hint,
+        max,
+        (value) => {
+          page.listings ??= {};
+          const settings = (page.listings[section] ??= {});
+          if (value.trim()) settings[key] = value;
+          else delete settings[key];
+        },
+        key === 'description',
+      );
+    }
+    const bar = el('div', doc.body);
+    bar.className = 'collection-insert';
+    const add = act(bar, '+ ' + label, make);
+    add.disabled = job
+      ? page.jobs.length >= 36
+      : post
+        ? (data.posts || []).length >= 100
+        : page.projects.length >= 12;
+    el(
+      'small',
+      bar,
+      t('Edit the titles here or open the content.', 'Edite os títulos aqui ou abra o conteúdo.'),
+    );
+    (doc.querySelector('.list-filter') || container).before(bar);
+    doc.addEventListener('keydown', (e) => {
+      if (
+        e.key !== '/' ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.target.closest('input,select,textarea,dialog,button') ||
+        (e.target.isContentEditable && e.target.textContent.trim() && !e.ctrlKey && !e.metaKey)
+      )
+        return;
+      e.preventDefault();
+      add.focus();
+      add.scrollIntoView({ block: 'nearest' });
+    });
+  }
+  for (let card of Array.from(container.querySelectorAll(job ? '.position' : '.story'))) {
+    const index = Number(job ? card.dataset.jobIndex : card.dataset.project);
+    const item = post
+      ? posts.find((p) => native.articleLink(p) === card.getAttribute('href'))
+      : source[index];
+    if (!item) continue;
+    if (!job && card.tagName === 'A') {
+      // An editable card cannot be an anchor containing other controls.
+      const article = doc.createElement('article');
+      article.className = card.className;
+      Object.assign(article.dataset, card.dataset);
+      article.append(...card.childNodes);
+      card.replaceWith(article);
+      card = article;
+      card.querySelector('.card-action')?.remove();
+    }
+    const at = ordered.length;
+    ordered.push({ card, item });
+    card.dataset.cardIndex = at;
+    const controls = el('div', job ? card.querySelector('.description') : card);
+    controls.className = 'canvas-row-tools';
+    controls.dir = 'ltr';
+    const edit = () => editDocument(item, post, false, job);
+    const drag = el('span', controls);
+    drag.title = t('Drag to move', 'Arraste para mover');
+    drag.innerHTML = lineIcon(sectionPaths.move);
+    dragSection(drag, page, at, () => ordered.map((r) => r.card).filter((c) => !c.hidden), move);
+    if (job) card.querySelector('.experience-link')?.remove();
+    act(controls, t('Edit content', 'Editar conteúdo'), edit, 'open-body');
+    if (!post && !job) act(controls, t('Visual', 'Visual'), () => componentPicker(item));
+    const more = act(controls, t('Actions', 'Ações'), () => showMenu(more, at));
+    more.setAttribute('aria-haspopup', 'dialog');
+    if (post && item.draft)
+      el('small', controls, t('Draft', 'Rascunho')).className = 'draft-marker';
+    if (!job) {
+      const art = card.querySelector(':scope > .art');
+      if (art) {
+        art.style.cursor = 'pointer';
+        art.onclick = edit;
+      }
+      card.onclick = (e) => {
+        if (!e.target.closest('button,[contenteditable],.canvas-row-tools,.art,.card-block,a'))
+          edit();
+      };
+    }
+    if (!job || listing) {
+      const fields = job
+        ? [
+            ['.company bdi', 'company', 120, fieldNames.company],
+            ['.description > :is(h3,h4)', 'title', 120, t('Position', 'Cargo')],
+            ['.description > p', 'description', 1200, t('Summary', 'Resumo')],
+          ]
+        : [
+            [':scope > h2,:scope > h3', 'title', 140, t('Title', 'Título')],
+            [':scope > p', 'description', 600, t('Summary', 'Resumo')],
+          ];
+      for (const [selector, key, max, hint] of fields) {
+        const node = card.querySelector(selector);
+        if (node?.querySelector('a.card-link')) node.replaceChildren(node.textContent);
+        canvasField(
+          node,
+          hint,
+          max,
+          (value) => {
+            if (post) {
+              adopt(item);
+              if (key === 'title' && !value.trim()) item.draft = true;
+            }
+            item[key] = value;
+            if (job) native.applyJob(card, item, key);
+          },
+          key === 'description',
+        );
+        if (job)
+          node?.addEventListener('blur', () => {
+            if (!item.slug && (item.title.trim() || item.company.trim())) {
+              ensureJobAddresses(page.jobs);
+              update(false, false);
+            }
+          });
+      }
+    }
+  }
+  function move(model, from, to) {
+    if (currentPage() !== model || !ordered[from] || !ordered[to] || from === to) return;
+    change(() => {
+      if (post) {
+        const all = ordered.map(({ item }) => postKey(item));
+        const previous = page.listings?.blog?.order || [];
+        const rest = [...new Set([...previous, ...posts.map(postKey)])].filter(
+          (key) => !all.includes(key),
+        );
+        all.splice(to, 0, all.splice(from, 1)[0]);
+        page.listings ??= {};
+        page.listings.blog ??= {};
+        page.listings.blog.order = [...all, ...rest];
+      } else {
+        if (job) preserveJobs(page);
+        const start = source.indexOf(ordered[from].item),
+          end = source.indexOf(ordered[to].item);
+        source.splice(end, 0, source.splice(start, 1)[0]);
+      }
+    });
+  }
+  function showMenu(trigger, at) {
+    const { item } = ordered[at];
+    doc.querySelector('.canvas-menu')?.remove();
+    const menu = el('div', doc.body);
+    menu.className = 'canvas-menu';
+    menu.popover = 'auto';
+    menu.dir = 'ltr';
+    menu.setAttribute('role', 'dialog');
+    menu.setAttribute('aria-label', trigger.textContent);
+    const option = (title, fn) =>
+      act(menu, title, () => {
+        menu.hidePopover();
+        fn();
+      });
+    option(t('Page properties', 'Propriedades da página'), () => openProperties(item, post, job));
+    if (!job && !post)
+      option(t('Change component', 'Trocar componente'), () => componentPicker(item));
+    option(t('Move earlier', 'Mover para antes'), () => move(page, at, at - 1)).disabled = at === 0;
+    option(t('Move later', 'Mover para depois'), () => move(page, at, at + 1)).disabled =
+      at === ordered.length - 1;
+    if (!listing)
+      option(t('Edit full list', 'Editar lista completa'), () => visitCollection(section));
+    const original = post && item.page;
+    const remove = option(
+      original ? t('Restore example', 'Restaurar exemplo') : t('Remove', 'Remover'),
+      () => {
+        if (
+          !confirm(
+            original
+              ? t('Restore the original article?', 'Restaurar o artigo original?')
+              : t('Remove this item?', 'Remover este item?'),
+          )
+        )
+          return;
+        change(() => {
+          if (job) preserveJobs(page);
+          const list = post ? data.posts : source;
+          const pos = list?.indexOf(item) ?? -1;
+          if (pos >= 0) list.splice(pos, 1);
+          if (post && !original && page.listings?.blog?.order)
+            page.listings.blog.order = page.listings.blog.order.filter((k) => k !== postKey(item));
+        });
+      },
+    );
+    remove.disabled = !!original && !data.posts?.includes(item);
+    menu.showPopover();
+    const box = trigger.getBoundingClientRect();
+    menu.style.left =
+      Math.max(
+        8,
+        Math.min(
+          box.right - menu.offsetWidth,
+          doc.documentElement.clientWidth - menu.offsetWidth - 8,
+        ),
+      ) + 'px';
+    menu.style.top =
+      Math.max(
+        8,
+        box.bottom + menu.offsetHeight < doc.documentElement.clientHeight
+          ? box.bottom + 4
+          : box.top - menu.offsetHeight - 4,
+      ) + 'px';
+    menu.querySelector('button')?.focus({ preventScroll: true });
+    menu.ontoggle = () => {
+      if (!menu.matches(':popover-open')) menu.remove();
+    };
+  }
+}
+function editLabels(doc, page) {
+  const targets = native.labelTargets(doc);
+  for (const { node, key } of targets) {
+    const initial = node.textContent;
+    const owner = node.closest('a,button,summary');
+    const nav = key.endsWith('Nav');
+    const start = () => {
+      canvasField(node, t('Button label', 'Texto do botão'), 80, (value) => {
+        page.uiText ??= {};
+        if (value.trim()) page.uiText[key] = value;
+        else delete page.uiText[key];
+        for (const other of targets)
+          if (other.node !== node && other.key === key) other.node.textContent = value;
+      });
+      node.addEventListener(
+        'blur',
+        () => {
+          if (!node.textContent.trim()) {
+            node.textContent = initial;
+            paint();
+          }
+          if (nav) {
+            node.removeAttribute('contenteditable');
+            node.removeAttribute('role');
+            node.removeAttribute('aria-label');
+          }
+        },
+        { once: nav },
+      );
+    };
+    if (!nav) start();
+    node.addEventListener('click', (event) => {
+      if (node.isContentEditable) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    });
+    if (key.endsWith('More') || key === 'back') {
+      const button = act(
+        doc.body,
+        '',
+        () => {
+          node.focus();
+          doc.getSelection().selectAllChildren(node);
+        },
+        'caption-pen',
+      );
+      button.title = t('Edit label', 'Editar texto') + ' · ' + initial;
+      button.setAttribute('aria-label', button.title);
+      button.innerHTML = lineIcon(penPath);
+      owner.after(button);
+      if (key.endsWith('More'))
+        owner.querySelector('.go')?.setAttribute('title', t('Open list', 'Abrir lista'));
+    }
+  }
+  const header = doc.querySelector('header .header-inner');
+  const brand = header?.querySelector('.brand');
+  if (brand) {
+    brand.title = t('Site icon · Favicon', 'Ícone do site · Favicon');
+    brand.setAttribute('aria-label', brand.title);
+    brand.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      editSiteIcon();
+    });
+  }
+  if (header && targets.some((item) => item.key.endsWith('Nav'))) {
+    const edit = act(
+      header,
+      '',
+      () => {
+        const modal = el('dialog', document.body);
+        modal.className = 'nav-editor';
+        el('h2', modal, t('Navigation', 'Navegação'));
+        const fields = new Map();
+        for (const { node, key } of targets) {
+          if (!key.endsWith('Nav') || fields.has(key)) continue;
+          const input = el(
+            'input',
+            el('label', modal, sectionNames[key.slice(0, -3)] || t('Home', 'Início')),
+          );
+          input.defaultValue = node.textContent;
+          input.maxLength = 80;
+          fields.set(key, input);
+        }
+        act(modal, t('Cancel', 'Cancelar'), () => modal.close());
+        act(
+          modal,
+          t('Save', 'Salvar'),
+          () => {
+            change(() => {
+              page.uiText ??= {};
+              for (const [key, input] of fields) {
+                const value = input.value.trim();
+                if (!value) delete page.uiText[key];
+                else if (value !== input.defaultValue) page.uiText[key] = value;
+              }
+            });
+            modal.close();
+          },
+          'main',
+        );
+        modal.onclose = () => modal.remove();
+        modal.showModal();
+      },
+      'caption-pen',
+    );
+    edit.title = t('Edit navigation', 'Editar navegação');
+    edit.setAttribute('aria-label', edit.title);
+    edit.innerHTML = lineIcon(penPath);
+  }
+}
+function editContact(doc, page) {
+  const actions = doc.querySelector('#contact .contact-actions');
+  if (!actions) return;
+  const field = el('label', doc.body, t('Contact email', 'E-mail de contato'));
+  field.className = 'canvas-email';
+  const email = el('input', field);
+  email.type = 'email';
+  email.dir = 'ltr';
+  email.maxLength = 254;
+  email.value = page.email;
+  email.placeholder = t('Add email', 'Adicionar e-mail');
+  const warning = el('small', field);
+  warning.setAttribute('role', 'status');
+  email.oninput = () => {
+    const value = email.value.trim();
+    const valid = validEmail(value);
+    email.setAttribute('aria-invalid', String(!valid));
+    warning.textContent = valid ? '' : t('Enter a valid email.', 'Informe um e-mail válido.');
+    if (!valid) return;
+    remember(email);
+    page.email = value;
+    native.applyField(doc, page, 'email', true);
+    if ($('input-email')) $('input-email').value = value;
+    update(false, false);
+  };
+  email.onblur = () => {
+    group = null;
+  };
+  actions.before(field);
+}
+
 frame.onload = () => {
   const doc = frame.contentDocument;
   if (!doc) return;
+  if (doc.body?.children.length || doc.body?.textContent.trim())
+    document.body.removeAttribute('data-opening');
   doc.addEventListener('click', (e) => {
     const a = e.target.closest('a');
     if (!a) return;
@@ -963,16 +2036,7 @@ frame.onload = () => {
       /^\/[\w-]+\/(portfolio|blog|experience)\/$/.test(href) &&
       !document.body.classList.contains('wide')
     ) {
-      const index = href.endsWith('/blog/') ? 3 : href.endsWith('/portfolio/') ? 2 : 0;
-      if (touchMode()) showFields(index, index === 0 ? 'work' : '');
-      else {
-        inspected = null;
-        tab = index;
-        profileSection = index === 0 ? 'work' : '';
-        draw();
-        paint(true, true);
-        panel.scrollTop = 0;
-      }
+      visitCollection(href.split('/')[2]);
       return;
     }
     if (native && !document.body.classList.contains('wide')) {
@@ -1030,7 +2094,12 @@ frame.onload = () => {
       paint(true, true);
       return;
     }
+    if (native && href === '/' + currentPage().lang + '/') {
+      visitCollection('');
+      return;
+    }
     if (native && href.startsWith('/' + currentPage().lang + '/#')) {
+      previewList = '';
       doc.querySelector('dialog[open]')?.close();
       tab = 0;
       inspected = null;
@@ -1077,6 +2146,19 @@ frame.onload = () => {
   } else frame.contentWindow.scrollTo({ top: scroll, behavior: 'instant' });
   if (native) {
     applyPreviewTheme(doc, previewTheme);
+    const editing = !document.body.classList.contains('wide');
+    if (editing) {
+      const page = currentPage();
+      if (doc.querySelector('#results')) {
+        const section = previewList || 'blog';
+        decorateCollection(doc, page, section, true);
+      } else if (doc.querySelector('.hero-copy')) {
+        for (const section of ['experience', 'portfolio', 'blog'])
+          decorateCollection(doc, page, section, false);
+        editContact(doc, page);
+      }
+      editLabels(doc, page);
+    }
     if (doc.querySelector('#results') && doc.querySelector('.list-filter')) rich.mountFilter(doc);
     rich.mountLabs(doc);
     rich.mountPreviews(doc, siteOrigin);
@@ -1092,9 +2174,9 @@ frame.onload = () => {
           event.preventDefault();
           close.closest('dialog').close();
         };
-    doc
-      .querySelector('[data-print]')
-      ?.addEventListener('click', () => window.open(publicURL(), '_blank', 'noopener'));
+    doc.querySelector('[data-print]')?.addEventListener('click', (e) => {
+      if (!e.target.closest('[contenteditable]')) window.open(publicURL(), '_blank', 'noopener');
+    });
   }
   if (native) {
     doc.addEventListener('keydown', studioKey);
@@ -1105,7 +2187,7 @@ frame.onload = () => {
     }
   }
   if (native && document.body.classList.contains('wide')) return;
-  if (touchMode()) enableVisualEditing(doc);
+  if (touchMode() && doc.querySelector('.hero-copy')) enableVisualEditing(doc);
   if (tab === 3) return;
   if (native && doc.querySelector('.hero-copy')) editInline(doc, currentPage());
   for (const e of doc.querySelectorAll('[data-edit]')) {
@@ -1538,7 +2620,8 @@ function setAudio(page, patch) {
 function editAudioValue(page, key, value, field) {
   remember(field);
   page.webAudio ??= {};
-  page.webAudio[key] = value;
+  if (value === undefined) delete page.webAudio[key];
+  else page.webAudio[key] = value;
   const section = frame.contentDocument.querySelector('main > .sample-demo');
   if (section) native.applyAudio(section, page.webAudio);
   update(false, false);
@@ -1637,19 +2720,45 @@ function bindAudio(doc) {
   dragSection(grip, page, position, () =>
     Array.from(doc.querySelectorAll('main > [data-layout-index]:not([hidden])')),
   );
-  act(
+  const edit = act(
     actions,
-    t('Edit', 'Editar'),
+    t('Edit player', 'Editar player'),
     () => {
-      if (touchMode()) return showFields(0, 'web-audio');
-      tab = 0;
-      inspected = null;
-      profileSection = 'web-audio';
-      draw();
-      panel.querySelector('[data-part="web-audio"]')?.scrollIntoView({ block: 'start' });
+      settings.hidden = !settings.hidden;
+      edit.setAttribute('aria-expanded', String(!settings.hidden));
     },
     'edit-audio',
   );
+  const settings = el('div', section.firstElementChild);
+  settings.className = 'player-settings';
+  settings.hidden = true;
+  edit.setAttribute('aria-expanded', 'false');
+  const values = { ...native.audioDefaults(section), ...page.webAudio };
+  audioFields(
+    settings,
+    t,
+    values,
+    (key, value, field) => editAudioValue(page, key, value, field),
+    true,
+  );
+  const upload = el('input', el('label', settings, t('Artwork', 'Capa do player')));
+  upload.type = 'file';
+  upload.accept = 'image/png,image/webp,image/jpeg';
+  upload.onchange = async () => {
+    if (!upload.files[0]) return;
+    try {
+      const cover = await readImage(upload.files[0], 640);
+      if (page === currentPage() && upload.isConnected)
+        editAudioValue(page, 'cover', cover, upload);
+    } catch (e) {
+      error(e);
+    }
+  };
+  act(settings, t('Restore artwork', 'Restaurar capa'), () => {
+    upload.value = '';
+    editAudioValue(page, 'cover', undefined, upload);
+  });
+  act(actions, t('Replace component', 'Trocar componente'), () => componentPicker(null, 'demo'));
   act(actions, t('Remove', 'Remover'), () => setAudio(page, { hidden: true }), 'remove-audio');
   for (const [key, selector] of [
     ['caption', '.eyebrow'],
@@ -1675,6 +2784,8 @@ function bindAudio(doc) {
       if (value !== node.textContent) node.textContent = value;
       const input = panel.querySelector('[data-audio-field="' + key + '"]');
       if (input) input.value = value;
+      const local = settings.querySelector('[data-audio-field="' + key + '"]');
+      if (local) local.value = value;
       editAudioValue(page, key, value, node);
     };
   }
@@ -1735,6 +2846,7 @@ function insertSection(page, index, copy = false) {
     id,
     title: copy ? original.title : t('New section', 'Nova seção'),
     body: copy ? original.body : '',
+    ...(copy && original.content ? { content: snapshot(original.content) } : {}),
   };
   modifyLayout(page, (items) => items.splice(index + 1, 0, item), id);
   if (editorDrawer.open) editorDrawer.close();
@@ -1778,7 +2890,11 @@ function dragSection(handle, page, index, rows, move = moveSection) {
           distance = delta;
         }
       }
-      const target = Number(candidate?.dataset.introIndex ?? candidate?.dataset.layoutIndex);
+      const target = Number(
+        candidate?.dataset.cardIndex ??
+          candidate?.dataset.introIndex ??
+          candidate?.dataset.layoutIndex,
+      );
       if (candidate && target !== index)
         candidate.dataset.drop = target < index ? 'before' : 'after';
     }
@@ -1819,7 +2935,11 @@ function dragSection(handle, page, index, rows, move = moveSection) {
             move(
               page,
               index,
-              Number(candidate.dataset.introIndex ?? candidate.dataset.layoutIndex),
+              Number(
+                candidate.dataset.cardIndex ??
+                  candidate.dataset.introIndex ??
+                  candidate.dataset.layoutIndex,
+              ),
             );
         };
   };
@@ -2047,25 +3167,7 @@ function editInline(doc, page) {
     toolbar.hidden = true;
     const section = items.find((item) => item.id === id);
     if (section?.hidden) toggleSection(page, items.indexOf(section));
-    if (id === 'experience') {
-      if (page.jobs.length >= 36) return;
-      anchor = 'experience';
-      focusJob = true;
-      change(() => {
-        ensureJobAddresses(page.jobs);
-        page.jobs.forEach((job, i) => {
-          if (job.source === undefined) job.source = i;
-        });
-        page.jobs.unshift({
-          id: crypto.randomUUID(),
-          source: null,
-          title: '',
-          company: '',
-          description: '',
-        });
-      });
-      return;
-    }
+    if (id === 'experience') return addExperience(page);
     if (id === 'tech') return skillPanel({ pick: true });
     if (id === 'blog') return createArticle();
     if (id === 'portfolio') return createProject();
@@ -2164,6 +3266,9 @@ function editInline(doc, page) {
             });
           }).disabled = blocks.length >= 14;
         }
+        act(menu, t('Interactive component', 'Componente interativo'), () =>
+          componentPicker(null, null, index),
+        ).disabled = items.length >= homeSections.length + 12;
         act(menu, t('Text section below', 'Seção de texto abaixo'), () =>
           insertSection(page, index),
         ).disabled = items.length >= homeSections.length + 12;
@@ -2423,7 +3528,15 @@ function editInline(doc, page) {
     if (sections.length === 1) insertion(false);
     insertion(true);
     section.dataset.layoutIndex = index;
-    if (item.id.startsWith('text-')) {
+    if (item.content) {
+      const tools = el('div', section);
+      tools.className = 'canvas-row-tools';
+      section.prepend(tools);
+      act(tools, t('Edit or replace component', 'Editar ou trocar componente'), () =>
+        componentPicker(null, item.id),
+      );
+    }
+    if (item.id.startsWith('text-') && !item.content) {
       for (const [sel, key, limit, label] of [
         ['h2', 'title', 140, t('Section title', 'Título da seção')],
         ['p', 'body', 5000, t('Section text', 'Texto da seção')],
@@ -2547,7 +3660,12 @@ function editInline(doc, page) {
       .querySelectorAll('[aria-expanded]')
       .forEach((b) => b.setAttribute('aria-expanded', 'false'));
     const section = e.target.closest('[data-layout-index]');
-    if (section && !e.target.closest('button,a,summary,.studio-pencil'))
+    if (
+      section &&
+      !e.target.closest(
+        'button,a,summary,.studio-pencil,.canvas-field,.canvas-email,.card-block,.component-body',
+      )
+    )
       show(
         Number(section.dataset.layoutIndex),
         e.target.closest('[data-intro-block]')?.dataset.introBlock,
@@ -4499,8 +5617,19 @@ if (native) {
   ])
     $(id).innerHTML = lineIcon(path);
 }
+const pagePicker = el('select', document.querySelector('.bar'));
+pagePicker.id = 'studio-pages';
+pagePicker.hidden = !native;
+pagePicker.setAttribute('aria-label', t('Edit page', 'Editar página'));
+for (const key of ['', 'experience', 'portfolio', 'blog'])
+  el('option', pagePicker, key ? sectionNames[key] : t('Home', 'Início')).value = key;
+pagePicker.onchange = () => visitCollection(pagePicker.value);
 function placeEditor() {
   const phone = touchMode();
+  if (native) {
+    if (narrow.matches) hint.before(pagePicker);
+    else document.querySelector('.bar').insertBefore(pagePicker, $('sizes'));
+  }
   if (canvasOnly && !narrow.matches) $('stage').prepend($('syncMessage'));
   else aside.prepend($('syncMessage'));
   document.body.classList.toggle('canvas-only', !!(canvasOnly && !narrow.matches));
@@ -4625,10 +5754,14 @@ function enableVisualEditing(doc) {
       pen.setAttribute('aria-label', t('Edit ', 'Editar ') + label);
       pen.innerHTML = lineIcon(penPath);
       node.prepend(pen);
+      const openTarget = () =>
+        section === 'cover' && currentPage().projects[i]
+          ? componentPicker(currentPage().projects[i])
+          : showFields(index, section, i);
       const edit = (e) => {
         if (
           e.target.closest(
-            '[contenteditable],.studio-context,.studio-insert,.studio-add-item,.intro-add,.technologies li[role=button]',
+            '[contenteditable],.card-block,.component-body,.player-settings,.studio-context,.studio-insert,.studio-add-item,.intro-add,.canvas-email,.caption-pen,.technologies li[role=button]',
           )
         )
           return;
@@ -4647,31 +5780,28 @@ function enableVisualEditing(doc) {
           !e.target.closest('.studio-pencil')
         )
           editDocument(currentPage().projects[i]);
-        else showFields(index, section, i);
+        else openTarget();
       };
       pen.onkeydown = (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          showFields(index, section, i);
+          openTarget();
         }
       };
       node.addEventListener('click', edit, true);
     });
   }
   bind('.hero-copy', 0, 'intro-blocks', t('introduction', 'apresentação'));
-  bind('.hero-project', 0, 'cover', t('featured image', 'imagem de destaque'));
-  bind('#portfolio .story', 2, 'project', t('project', 'projeto'));
-  bind('.position', 0, 'job', t('experience', 'experiência'));
+  bind('.hero-project', 0, 'cover', t('featured component', 'componente em destaque'));
+
   bind('.bio', 0, 'about', t('about', 'sobre'));
   bind('#contact .wrap', 0, 'contact', t('contact', 'contato'));
   css.textContent +=
     '#contact .studio-target > h2{padding-inline-end:54px}#contact .studio-target > .studio-pencil{top:0}';
   bind('#tech', 1, 'skills', t('skills', 'habilidades'));
-  bind('#blog', 3, 'blog', 'blog');
 }
 
 function mode(wide) {
-  if (!wide) previewList = '';
   placeEditor();
   document.body.classList.toggle('wide', wide);
   if (native && !narrow.matches && frame.srcdoc) paint(false);
@@ -4724,6 +5854,10 @@ files.onclick = () => {
   );
   if (native) {
     if (!conflict) {
+      act(sheet, t('Site icon · Favicon', 'Ícone do site · Favicon'), () => {
+        dialog.close();
+        editSiteIcon();
+      });
       editions(sheet);
       if (Object.keys(data.translations || {}).length)
         act(
@@ -5151,14 +6285,28 @@ async function pullDraft(initial = false) {
     dialog.open ||
     document.hidden ||
     conflict ||
-    (!initial && (editorDrawer.open || $('composer')))
+    (!initial &&
+      (editorDrawer.open ||
+        $('composer') ||
+        $('doc-properties') ||
+        $('component-picker') ||
+        $('site-icon')))
   )
     return;
   startTransfer();
   const id = rev;
   try {
     const remote = await studioRequest('read', cloudReady ? remoteTag : null);
-    if (id !== rev || dirty || dialog.open || $('composer')) return;
+    if (
+      id !== rev ||
+      dirty ||
+      dialog.open ||
+      $('composer') ||
+      $('doc-properties') ||
+      $('component-picker') ||
+      $('site-icon')
+    )
+      return;
     if (remote.unchanged) {
       if (!needsUpload) status(t('Saved', 'Salvo'));
       if (needsUpload) scheduleCloud();
@@ -5174,7 +6322,16 @@ async function pullDraft(initial = false) {
       fingerprint(fresh),
       fingerprint(localDraft),
     ]);
-    if (id !== rev || dirty || dialog.open || $('composer')) return;
+    if (
+      id !== rev ||
+      dirty ||
+      dialog.open ||
+      $('composer') ||
+      $('doc-properties') ||
+      $('component-picker') ||
+      $('site-icon')
+    )
+      return;
     remoteTag = remote.revision;
     cloudReady = true;
     published = fresh;

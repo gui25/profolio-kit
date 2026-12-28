@@ -20,7 +20,26 @@ import {
   mountLabs,
 } from './rich.js';
 import { readImage, audioLimits } from './state.js';
-import { audioDefaults } from './native.js';
+import { audioDefaults, applyAudio } from './native.js';
+
+function accentControl(parent, t, current, fallback, onInput) {
+  const row = el(parent, 'div', 'block-accent');
+  const label = el(row, 'label', '', t('Accent color', 'Cor de destaque'));
+  const input = el(label, 'input');
+  input.type = 'color';
+  input.dataset.audioField = 'accent';
+  input.value = current || fallback;
+  const reset = btn(row, t('Reset color', 'Restaurar cor'), () => {
+    input.value = fallback;
+    reset.disabled = true;
+    onInput(undefined, input);
+  });
+  reset.disabled = !current;
+  input.oninput = () => {
+    reset.disabled = false;
+    onInput(input.value, input);
+  };
+}
 
 export function audioFields(parent, t, values, onInput, includeTitle = false) {
   const fields = el(parent, 'div', 'audio-fields');
@@ -40,11 +59,20 @@ export function audioFields(parent, t, values, onInput, includeTitle = false) {
     input.oninput = () => onInput?.(key, input.value, input);
     inputs[key] = input;
   }
+  let accent = values.accent;
+  accentControl(fields, t, accent, '#ff743d', (value, input) => {
+    accent = value;
+    onInput?.('accent', value, input);
+  });
   return {
     fields,
     inputs,
-    read: () =>
-      Object.fromEntries(Object.entries(inputs).map(([key, input]) => [key, input.value.trim()])),
+    read: () => ({
+      ...Object.fromEntries(
+        Object.entries(inputs).map(([key, input]) => [key, input.value.trim()]),
+      ),
+      ...(accent ? { accent } : {}),
+    }),
   };
 }
 
@@ -268,7 +296,17 @@ export async function compose(options) {
 function editPage(
   modal,
   doc,
-  { previewOnly = false, experience = false, entry, origin, t, canAttach, onEdit, onClose },
+  {
+    previewOnly = false,
+    experience = false,
+    entry,
+    origin,
+    t,
+    canAttach,
+    onEdit,
+    onClose,
+    onProperties,
+  },
 ) {
   const win = doc.defaultView;
   const root = doc.documentElement;
@@ -276,7 +314,7 @@ function editPage(
   let media = { ...entry.media };
   let preview = previewOnly,
     active,
-    drag,
+    cancelMove,
     menuAnchor,
     selected = 0,
     group;
@@ -418,6 +456,33 @@ function editPage(
   title.setAttribute('aria-label', t('Page title', 'Título da página'));
   description.setAttribute('aria-label', t('Summary', 'Resumo'));
   title.dir = description.dir = 'auto';
+  if (onProperties && !previewOnly) {
+    const properties = btn(
+      page,
+      t('Page properties', 'Propriedades da página'),
+      () => {
+        if (preview) return;
+        keepLiteral();
+        group = null;
+        onProperties();
+      },
+      'doc-properties',
+    );
+    properties.setAttribute('aria-haspopup', 'dialog');
+    title.before(properties);
+    page.addEventListener('click', (event) => {
+      if (preview || paper.contains(event.target)) return;
+      if (
+        event.target.closest(
+          '.entry-top time, .measure > img, .reading > .art, .listing > .art, .measure > .art',
+        )
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        properties.click();
+      }
+    });
+  }
   const append = btn(
     page,
     t('Add a block', 'Adicionar bloco'),
@@ -716,6 +781,7 @@ function editPage(
         option(t('Turn into…', 'Transformar em…'), 'T', () =>
           menuAt(block, trigger, null, 'convert'),
         );
+      option(t('Insert above', 'Inserir acima'), '+', () => menuAt(blocks[index - 1], trigger));
       option(t('Move up', 'Mover para cima'), '↑', () => move(block, index - 1)).disabled =
         index === 0;
       option(t('Move down', 'Mover para baixo'), '↓', () => move(block, index + 1)).disabled =
@@ -1236,11 +1302,18 @@ function editPage(
     if (!blocks.length) blocks.push({ node: paragraph() });
     redraw(blocks[Math.max(0, i - 1)], true);
   }
-  function move(block, to) {
+  function move(block, to, focusGrip = false) {
     if (to < 0 || to >= blocks.length) return;
     blocks.splice(blocks.indexOf(block), 1);
     blocks.splice(to, 0, block);
-    redraw(block);
+    if (focusGrip) {
+      draw();
+      emit();
+      active = block;
+      const grip = rowFor(block).querySelector('.doc-grip');
+      grip.focus({ preventScroll: true });
+      grip.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    } else redraw(block);
     announce(block);
   }
   const rowFor = (block) => paper.children[blocks.indexOf(block)];
@@ -1350,7 +1423,7 @@ function editPage(
       doc.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
     };
     field.ondrop = (e) => {
-      if (!drag) e.preventDefault();
+      e.preventDefault();
     };
     function split() {
       if (menuAnchor?.slash === field) {
@@ -1510,6 +1583,92 @@ function editPage(
       warn(e.message);
     }
   }
+  // Capture on the button itself so pointer moves across previews, code
+  // and other editable children don't start native text drag-and-drop.
+  function bindMove(grip, block) {
+    grip.setAttribute('aria-keyshortcuts', 'Control+/ Meta+/ Alt+ArrowUp Alt+ArrowDown');
+    grip.title = t(
+      'Block actions · Drag or use Alt + ↑/↓ to move',
+      'Ações do bloco · Arraste ou use Alt + ↑/↓ para mover',
+    );
+    let suppressClick = false;
+    grip.addEventListener(
+      'click',
+      (event) => {
+        if (suppressClick && event.detail) {
+          event.stopImmediatePropagation();
+          event.preventDefault();
+        }
+        suppressClick = false;
+      },
+      true,
+    );
+    grip.onkeydown = (event) => {
+      if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      const target = blocks.indexOf(block) + (event.key === 'ArrowUp' ? -1 : 1);
+      if (target < 0 || target >= blocks.length) return;
+      move(block, target, true);
+    };
+    grip.onpointerdown = (event) => {
+      if (!event.isPrimary || event.button !== 0 || preview) return;
+      event.preventDefault();
+      cancelMove?.();
+      suppressClick = false;
+      const { pointerId, clientY: start } = event;
+      const rows = Array.from(paper.children);
+      const from = blocks.indexOf(block);
+      let target = from,
+        y = start,
+        animation;
+      function hit() {
+        rows[target]?.removeAttribute('data-drop');
+        target = rows.findIndex((row) => y < row.getBoundingClientRect().bottom);
+        if (target < 0) target = rows.length - 1;
+        if (target !== from) rows[target].dataset.drop = target < from ? 'before' : 'after';
+      }
+      function scroll() {
+        if (!grip.isConnected) {
+          stop();
+          return;
+        }
+        const topEdge = (doc.querySelector('header')?.getBoundingClientRect().bottom || 0) + 42;
+        const bottomEdge = top.getBoundingClientRect().top - 38;
+        const delta = y < topEdge ? -12 : y > bottomEdge ? 12 : 0;
+        if (delta) {
+          win.scrollBy(0, delta);
+          hit();
+        }
+        animation = requestAnimationFrame(scroll);
+      }
+      function stop(end) {
+        cancelAnimationFrame(animation);
+        grip.onpointermove =
+          grip.onpointercancel =
+          grip.onlostpointercapture =
+          grip.onpointerup =
+            null;
+        if (grip.hasPointerCapture(pointerId)) grip.releasePointerCapture(pointerId);
+        rows[target]?.removeAttribute('data-drop');
+        grip.removeAttribute('data-moving');
+        cancelMove = null;
+        if (end?.type === 'pointerup' && target !== from && suppressClick)
+          move(block, target, true);
+      }
+      cancelMove = stop;
+      grip.setPointerCapture(pointerId);
+      grip.onpointermove = (next) => {
+        if (next.pointerId !== pointerId) return;
+        y = next.clientY;
+        if (!suppressClick && Math.abs(y - start) < 6) return;
+        suppressClick = true;
+        grip.dataset.moving = '';
+        hit();
+        if (!animation) animation = requestAnimationFrame(scroll);
+      };
+      grip.onpointerup = grip.onpointercancel = grip.onlostpointercapture = stop;
+    };
+  }
   function drawBlock(block) {
     const { node } = block;
     const line = el(paper, 'div', 'doc-block');
@@ -1518,43 +1677,22 @@ function editPage(
       gutter,
       t('Add below', 'Adicionar abaixo'),
       () => menuAt(block, plus),
-      '',
-      '+',
+      'doc-add',
     );
     const grip = btn(
       gutter,
       t('Block actions', 'Ações do bloco'),
       () => menuAt(block, grip, null, true),
-      '',
-      '⠿',
+      'doc-grip',
     );
-    grip.setAttribute('aria-keyshortcuts', 'Control+/ Meta+/');
-    grip.draggable = true;
-    grip.ondragstart = (e) => {
-      drag = block;
-      e.dataTransfer.setData('text/plain', '');
-      e.dataTransfer.effectAllowed = 'move';
-    };
-    grip.ondragend = () => {
-      drag = null;
-    };
-    line.ondragover = (e) => {
-      if (drag) {
-        e.preventDefault();
-        line.classList.add('drop');
-      }
-    };
-    line.ondragleave = () => line.classList.remove('drop');
-    line.ondrop = (e) => {
-      e.preventDefault();
-      line.classList.remove('drop');
-      if (drag) move(drag, blocks.indexOf(block));
-      drag = null;
-    };
-    const wrap = el(line, 'div', 'doc-content');
-    wrap.onfocusin = () => {
+    drawIcon(plus, 'M5 12h14M12 5v14');
+    drawIcon(grip, 'M8 5h.1M8 12h.1M8 19h.1M16 5h.1M16 12h.1M16 19h.1');
+    bindMove(grip, block);
+    line.addEventListener('focusin', () => {
       active = block;
-    };
+    });
+    const wrap = el(line, 'div', 'doc-content');
+
     function changed(key) {
       delete block.raw;
       emit(key);
@@ -1563,7 +1701,7 @@ function editPage(
     if (info) {
       line.classList.add('preview-row', 'story-edit-row');
       const bar = el(wrap, 'div', 'preview-actions');
-      bar.append(grip);
+      bar.append(plus, grip);
       el(bar, 'span', 'story-type', t(...blockKinds[info.kind]));
       btn(
         bar,
@@ -1586,7 +1724,7 @@ function editPage(
     if (config) {
       line.classList.add('preview-row');
       const bar = el(wrap, 'div', 'preview-actions');
-      bar.append(grip);
+      bar.append(plus, grip);
       btn(
         bar,
         t('Edit preview', 'Editar prévia'),
@@ -1602,6 +1740,42 @@ function editPage(
         t('Remove', 'Remover'),
       );
       const slot = el(wrap, 'div');
+      if (config.type === 'web-audio') {
+        const controls = el(wrap, 'details', 'inline-audio');
+        el(controls, 'summary', '', t('Customize player', 'Personalizar player'));
+        // Read defaults from the localized template, never from a playing track.
+        previewTemplates(origin, doc.documentElement.lang)
+          .then((available) => {
+            if (!controls.isConnected || !available['web-audio']) return;
+            const model = new DOMParser().parseFromString(available['web-audio'], 'text/html');
+            const defaults = audioDefaults(model.querySelector('.sample-demo'));
+            const settings = { ...config.state };
+            let label = config.title;
+            audioFields(
+              controls,
+              t,
+              { ...defaults, ...settings, title: label || defaults.title },
+              (field, value, input) => {
+                if (!line.isConnected || !blocks.includes(block)) return;
+                if (field === 'title') label = value.trim();
+                else if (value === undefined) delete settings[field];
+                else settings[field] = value;
+                block.node = previewNode('web-audio', label, settings);
+                changed(input);
+                const frame = slot.querySelector('iframe');
+                const player = frame?.contentDocument?.querySelector('.sample-demo');
+                if (player) {
+                  frame.title = label || defaults.title;
+                  applyAudio(player, { ...settings, title: frame.title });
+                }
+              },
+              true,
+            );
+          })
+          .catch(() => {
+            controls.remove();
+          });
+      }
       mountPreview(slot, config, origin, (settings, key, reset) => {
         if (!line.isConnected || !blocks.includes(block)) return;
         block.node = previewNode(config.type, config.title, settings);
@@ -1721,6 +1895,52 @@ function editPage(
         }
       },
     });
+    const lab = wrap.querySelector(':scope > [data-lab]');
+    if (lab) {
+      const range = lab.querySelector('input[type=range]');
+      const key = { motion: 'duration', button: 'radius', grid: 'columns' }[lab.dataset.lab];
+      const update = (name, value, input) => {
+        node.attributes = node.attributes.filter((attr) => attr.name !== name);
+        if (value !== undefined) node.attributes.push({ type: 'mdxJsxAttribute', name, value });
+        changed(input);
+      };
+      range.addEventListener('input', (event) => {
+        if (event.detail !== 'replay') update(key, range.value, range);
+      });
+      const tools = el(wrap, 'div', 'inline-lab');
+      if (lab.dataset.lab === 'motion') {
+        const replay = () =>
+          range.dispatchEvent(new win.CustomEvent('input', { detail: 'replay' }));
+        const easing = el(el(tools, 'label', '', t('Easing', 'Curva de movimento')), 'select');
+        for (const [value, label] of [
+          ['ease-in-out', t('Smooth', 'Suave')],
+          ['linear', t('Linear', 'Linear')],
+          ['ease-in', t('Accelerate', 'Acelerar')],
+          ['ease-out', t('Decelerate', 'Desacelerar')],
+        ]) {
+          el(easing, 'option', '', label).value = value;
+        }
+        easing.value = lab.dataset.easing || 'ease-in-out';
+        easing.onchange = () => {
+          lab.dataset.easing = easing.value;
+          update('easing', easing.value, easing);
+          replay();
+        };
+        btn(tools, t('Replay', 'Reproduzir'), replay);
+        const ball = lab.querySelector('.lab-canvas span');
+        const current = node.attributes.find((attr) => attr.name === 'accent')?.value;
+        accentControl(tools, t, current, '#3ad5bb', (value, input) => {
+          ball.style.background = value || '';
+          update('accent', value, input);
+        });
+      }
+      btn(tools, t('Reset block', 'Restaurar bloco'), () => {
+        node.attributes = [];
+        delete block.raw;
+        redraw(block);
+      });
+      return;
+    }
     if (node.type === 'table') {
       const actions = el(wrap, 'div', 'doc-table-tools');
       btn(actions, t('+ Row', '+ Linha'), () => {
@@ -1737,6 +1957,7 @@ function editPage(
     }
   }
   function draw() {
+    cancelMove?.();
     closeMenu();
     paper.replaceChildren();
     active = null;
@@ -1783,6 +2004,11 @@ function editPage(
   };
   doc.onkeydown = (e) => {
     if (e.isComposing) return;
+    if (e.key === 'Escape' && cancelMove) {
+      e.preventDefault();
+      cancelMove();
+      return;
+    }
     if (menuAnchor) {
       const { trigger, slash } = menuAnchor;
       if (e.key === 'Escape') {
@@ -1822,7 +2048,7 @@ function editPage(
     ) {
       if (e.key === '/') {
         e.preventDefault();
-        const grip = rowFor(active).querySelector('button[draggable]');
+        const grip = rowFor(active).querySelector('.doc-grip');
         if (grip) menuAt(active, grip, null, true);
         return;
       }
@@ -1847,6 +2073,7 @@ function editPage(
     }
   };
   modal.onclose = () => {
+    cancelMove?.();
     observer.disconnect();
     layout.disconnect();
     win.removeEventListener('scroll', locateText);

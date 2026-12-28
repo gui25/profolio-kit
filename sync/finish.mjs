@@ -28,6 +28,10 @@ for (const item of await readdir('dist', { recursive: true })) {
   const file = 'dist/' + item;
   let html = await readFile(file, 'utf8');
   html = html
+    .replace(
+      '<head>',
+      '<head><meta name="color-scheme" content="dark light"><style data-boot>html{background:var(--bg,#090909);color-scheme:dark}html[data-theme=light]{background:var(--bg,#fff);color-scheme:light}</style>',
+    )
     .replace('<script src="/listing.js" defer></script>', '')
     .replace(
       '</head>',
@@ -38,7 +42,7 @@ for (const item of await readdir('dist', { recursive: true })) {
       /<div class="setup-command">[\s\S]*?<\/div>/,
       '<a href="/designer/" class="button primary">Studio ↗</a>',
     );
-  if (/^dist\/[^/]+\/(blog|portfolio|experience)\/index.html$/.test(file))
+  if (/^dist\/[^/]+\/(?:(blog|portfolio|experience)\/)?index.html$/.test(file))
     html = html.replace('</head>', '<link rel="stylesheet" href="/reader.css"></head>');
   await writeFile(file, html);
 }
@@ -82,10 +86,11 @@ if (clone) {
 } else if (env.PROFOLIO_EDITOR_HOST) {
   const host = env.PROFOLIO_EDITOR_HOST;
   if (!/^[a-z0-9-]+\.vercel\.app$/.test(host)) throw Error('Unexpected editor domain');
+  // Static fallback when opening the generated files without Vercel routing.
   await writeFile(
     'dist/designer/index.html',
-    `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Studio</title><a href="https://${host}/designer/">Studio</a><script>location.replace('https://${host}/designer/'+(location.search||'?lang=pt-BR'))</script></html>`,
+    `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="color-scheme" content="dark"><title>Studio</title><style>body{background:#161618;color:white;font:16px system-ui;display:grid;min-height:90vh;place-items:center}a{color:inherit}</style><a href="https://${host}/designer/">Abrir Studio</a></html>`,
   );
 }
 
-await packageReader(url);
+await packageReader(url, undefined, clone ? undefined : env.PROFOLIO_EDITOR_HOST);

@@ -1,3 +1,4 @@
+import { articleBody } from './article-body.js';
 import {
   defaultTreeAdapter as tree,
   parse,
@@ -7,7 +8,7 @@ import {
 } from 'parse5';
 import { articleRoutes, experienceRoutes, projectCover, projectRoutes } from './article-page.js';
 import { sourceProjectRoutes } from './metadata.js';
-import { projectLink, experienceLinkLabel } from './native.js';
+import { projectLink, experienceLinkLabel, orderBlogCards, uiLabelKey } from './native.js';
 
 const attr = (node, key) => node?.attrs?.find((a) => a.name === key)?.value;
 const hasClass = (node, name) => attr(node, 'class')?.split(/\s+/).includes(name);
@@ -141,7 +142,10 @@ function projectCards(doc, cards, view, listing, origin) {
       const first = projects[0];
       const href = attr(ordered[0], 'href');
       setAttr(hero, 'href', href);
-      setAttr(hero, 'hidden', first || view.image ? undefined : '');
+      const hidden =
+        view.introBlocks?.some((block) => block.id === 'feature' && block.hidden) ||
+        view.hero === 'text';
+      setAttr(hero, 'hidden', !hidden && (first || view.image) ? undefined : '');
       setText(
         find(hero, (n) => n.tagName === 'bdi'),
         first?.title || '',
@@ -162,6 +166,87 @@ function projectCards(doc, cards, view, listing, origin) {
     }
   }
   return ordered;
+}
+
+// Record the ordinary card links in CollectionPage before moving them into
+// headings. This keeps interactive block controls outside all other links.
+function projectVisuals(doc, ordered, view, listing) {
+  const projects = view.projects.filter((p) => p.title?.trim());
+  let remaining = 300000;
+  function paint(card, project, index) {
+    if (!card) return;
+    setAttr(
+      card,
+      'data-card-motion',
+      view.motion === false ? 'none' : project?.cardMotion || 'auto',
+    );
+    const block = project?.cardBlock;
+    const art = card.childNodes.find((node) => hasClass(node, 'art'));
+    if (
+      !art ||
+      !block?.mdx ||
+      ![block.title, block.description, block.body].some((value) => value?.trim())
+    )
+      return;
+    // Attachments are hydrated from the published snapshot. Avoid multiplying
+    // data URLs across the hero and potentially dozens of cards.
+    let html = '';
+    if (block.body?.trim() && block.body.length <= remaining) {
+      try {
+        const rendered = articleBody({ body: block.body, mdx: true, lang: view.lang });
+        if (rendered.length <= remaining) {
+          remaining -= rendered.length;
+          html = rendered.replace(
+            /( (?:id="|href="#))story-heading-/g,
+            '$1card-' + index + '-story-heading-',
+          );
+        }
+      } catch {
+        // A malformed block must not break navigation to the project.
+      }
+    }
+    const panel = parseFragment('<div class="card-block prose" dir="auto">' + html + '</div>')
+      .childNodes[0];
+    if (!html && block.body?.trim()) setText(panel, project.title);
+    for (const [tag, text] of [
+      ['p', block.description],
+      ['h3', block.title],
+    ]) {
+      if (!text?.trim()) continue;
+      const label = parseFragment('<' + tag + '></' + tag + '>').childNodes[0];
+      setText(label, text);
+      if (panel.childNodes.length) tree.insertBefore(panel, label, panel.childNodes[0]);
+      else tree.appendChild(panel, label);
+    }
+    tree.insertBefore(card, panel, art);
+    tree.detachNode(art);
+    const href = attr(card, 'href');
+    card.nodeName = card.tagName = 'article';
+    setAttr(card, 'href', undefined);
+    if (!href) return;
+    const caption = card.childNodes.find((node) => node.tagName === 'div' && node !== panel);
+    const action =
+      index === 'hero' && caption?.childNodes.filter((node) => node.tagName === 'span').at(-1);
+    if (action) {
+      action.tagName = action.nodeName = 'a';
+      setAttr(action, 'class', 'card-link');
+      setAttr(action, 'href', href);
+      return;
+    }
+    const heading = card.childNodes.find((node) => ['h2', 'h3'].includes(node.tagName));
+    const link = parseFragment('<a class="card-link"></a>').childNodes[0];
+    setAttr(link, 'href', href);
+    setText(link, project.title);
+    if (heading) heading.childNodes = [];
+    tree.appendChild(heading || card, link);
+  }
+  if (!listing)
+    paint(
+      find(doc, (node) => hasClass(node, 'hero-project')),
+      projects[0],
+      'hero',
+    );
+  (listing ? ordered : ordered.slice(0, 3)).forEach((card, i) => paint(card, projects[i], i));
 }
 
 function blogCards(cards, entries, lang, listing) {
@@ -369,6 +454,37 @@ function renderList(doc, area, list, ordered, listing, realContent, lang, origin
   }
 }
 
+// Update only direct text nodes. Nested SVG, accessible suffixes, and
+// language-specific arrow glyphs stay in the generated markup.
+export function renderLabels(doc, labels) {
+  function visit(node) {
+    const key = uiLabelKey(node);
+    const value = key && labels[key]?.trim();
+    if (value) {
+      const target = node.childNodes.find((n) => n.nodeName === '#text' && n.value.trim());
+      if (target) target.value = value;
+      if (key === 'print') setAttr(node, 'aria-label', value);
+    }
+    for (const child of node.childNodes || []) visit(child);
+  }
+  visit(doc);
+}
+function listingHeader(doc, settings) {
+  const heading = find(doc, (node) => attr(node, 'id') === 'list-title');
+  if (!heading) return;
+  if (settings.title?.trim()) setText(heading, settings.title.trim());
+  const existing = find(doc, (node) => hasClass(node, 'listing-intro'));
+  if (existing) tree.detachNode(existing);
+  if (!settings.description?.trim()) return;
+  const target = hasClass(heading.parentNode, 'list-heading') ? heading.parentNode : heading;
+  const intro = parseFragment('<p class="listing-intro" dir="auto"></p>').childNodes[0];
+  setText(intro, settings.description);
+  const parent = target.parentNode;
+  const next = parent.childNodes[parent.childNodes.indexOf(target) + 1];
+  if (next) tree.insertBefore(parent, intro, next);
+  else tree.appendChild(parent, intro);
+}
+
 // Studio projects replace the source collection. Blog posts augment it.
 export function indexPage(html, data, lang, section, origin) {
   if (!['', 'blog', 'portfolio', 'experience'].includes(section)) return html;
@@ -379,6 +495,12 @@ export function indexPage(html, data, lang, section, origin) {
   const listing = !!section;
   let doc;
   let changed = false;
+  const order = view?.listings?.blog?.order;
+  if (listing && view?.listings?.[section]) {
+    doc = parse(html);
+    listingHeader(doc, view.listings[section]);
+    changed = true;
+  }
   for (const kind of listing ? [section] : ['experience', 'portfolio', 'blog']) {
     const projects = kind === 'portfolio';
     if (kind === 'experience' && !Array.isArray(view?.jobs)) continue;
@@ -406,7 +528,7 @@ export function indexPage(html, data, lang, section, origin) {
     const list = listing ? area : find(area, (node) => hasClass(node, 'story-list'));
     if (!list) continue;
     const cards = list.childNodes.filter((node) => hasClass(node, 'story'));
-    if (projects ? !Array.isArray(view?.projects) : !entries.length) {
+    if (projects ? !Array.isArray(view?.projects) : !entries.length && !order?.length) {
       const local = cards.filter((card) => attr(card, 'href')?.startsWith('/' + lang + '/'));
       if (local.length) changed = true;
       labelCards(local, projects, lang);
@@ -415,13 +537,21 @@ export function indexPage(html, data, lang, section, origin) {
     changed = true;
     const ordered = projects
       ? projectCards(doc, cards, view, listing, origin)
-      : blogCards(cards, entries, lang, listing);
+      : orderBlogCards(blogCards(cards, entries, lang, listing), order, (card) =>
+          attr(card, 'href'),
+        );
     labelCards(ordered, projects, lang);
     const realContent = projects
       ? view.projects.some(indexable)
       : entries.some((post) => !post.page);
     renderList(doc, area, list, ordered, listing, realContent, lang, origin);
+    if (projects) projectVisuals(doc, ordered, view, listing);
     if (projects && !listing && !ordered.length) setAttr(area, 'hidden', '');
+  }
+  if (view?.uiText) {
+    doc ??= parse(html);
+    renderLabels(doc, view.uiText);
+    changed = true;
   }
   return changed ? serialize(doc) : html;
 }

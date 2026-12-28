@@ -2313,3 +2313,274 @@ body.canvas-only #edit-drawer .drawer-bar button.main {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+#doc-properties {
+  width: min(94vw, 540px);
+  max-height: min(90dvh, 850px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overscroll-behavior: contain;
+}
+#doc-properties form {
+  padding-inline: clamp(16px, 4vw, 24px);
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#doc-properties .collection-head,
+#doc-properties form > .row:last-of-type {
+  position: sticky;
+  background: var(--surface);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding-block: 14px;
+}
+#doc-properties .collection-head {
+  top: 0;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+#doc-properties form > .row:last-of-type {
+  bottom: 0;
+  border-top: 1px solid var(--line);
+}
+#doc-properties label:not(.toggle) {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink);
+}
+#doc-properties :is(input:not([type='checkbox']), textarea) {
+  width: 100%;
+  min-width: 0;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  min-height: 44px;
+}
+#doc-properties textarea {
+  min-height: 90px;
+}
+#doc-properties img.current-image,
+#doc-properties form > img {
+  max-width: 100%;
+  max-height: 190px;
+  margin: auto;
+  border-radius: 10px;
+}
+#doc-properties .toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink);
+  margin: 0;
+}
+#doc-properties h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+#doc-properties button {
+  width: auto;
+  margin: 0;
+  min-height: 44px;
+}
+#doc-properties .row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#doc-properties .row button {
+  flex: 1;
+}
+#doc-properties small {
+  color: var(--muted);
+}
+#doc-properties [hidden],
+#doc-properties small:empty {
+  display: none;
+}
+#doc-properties [role='alert'],
+#doc-properties .input-feedback {
+  color: var(--danger);
+}
+#doc-properties [role='alert'] {
+  order: -1;
+}
+#doc-properties label:has([readonly]) {
+  font-weight: 400;
+}
+#doc-properties [readonly] {
+  font-size: 0.88rem;
+}
+#doc-properties #properties-card-motion {
+  min-height: 44px;
+  width: 100%;
+  font-size: 16px;
+  padding: 8px 10px;
+  color: var(--ink);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#doc-properties .motion-sample {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+#doc-properties .motion-sample > span {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  background: var(--surface);
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+#doc-properties .motion-sample :is(img, span > span) {
+  width: 68px;
+  height: 44px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 7px;
+}
+#doc-properties .motion-sample span > span:not([hidden]) {
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 20%, var(--soft));
+}
+#doc-properties .motion-sample bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #doc-properties .motion-sample[data-effect='auto'] {
+    --sample-motion: translateY(-3px);
+  }
+  #doc-properties .motion-sample[data-effect='lift'] {
+    --sample-motion: translateY(-7px);
+  }
+  #doc-properties .motion-sample[data-effect='zoom'] {
+    --sample-motion: scale(1.045);
+  }
+  #doc-properties .motion-sample[data-effect='tilt'] {
+    --sample-motion: perspective(520px) rotateX(6deg) rotateY(-5deg);
+  }
+  #doc-properties .motion-sample.playing:not([data-effect='none']) > span {
+    animation: studio-card-sample 0.68s ease-in-out;
+  }
+  @keyframes studio-card-sample {
+    35%,
+    65% {
+      transform: var(--sample-motion);
+    }
+  }
+}
+
+/* Page switching and visual component dialogs */
+#studio-pages {
+  min-width: 0;
+  max-width: 10rem;
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 6px 8px;
+  font: 550 13px/1.2 system-ui;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+@media (max-width: 780px) {
+  [data-portfolio] body.visual-mobile:not(.wide) #studio-pages {
+    grid-area: 2/1/3/2;
+    width: 100%;
+    max-width: 100%;
+    height: 30px;
+    min-height: 30px;
+    padding: 3px 5px;
+  }
+  [data-portfolio] body.visual-mobile:not(.wide) button.tap-hint {
+    grid-area: 2/2/3/3;
+    font-size: 0;
+    gap: 0;
+    width: 32px;
+    justify-content: center;
+    justify-self: center;
+  }
+  body.wide #studio-pages,
+  .studio-header:has(#status[data-error]) #studio-pages {
+    display: none;
+  }
+}
+dialog:is(.component-picker, .nav-editor) {
+  width: min(28rem, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  overscroll-behavior: contain;
+  padding: clamp(16px, 4vw, 24px);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+}
+:is(.component-picker, .nav-editor)[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+:is(.component-picker, .nav-editor) h2 {
+  font-size: 19px;
+  margin: 0 0 6px;
+}
+:is(.component-picker, .nav-editor) input {
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 9px;
+  border-radius: 10px;
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+}
+.nav-editor label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  margin: 0;
+}
+:is(.component-picker, .nav-editor) button {
+  border: 1px solid var(--line);
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.component-picker > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 8px;
+}
+.component-picker > div button {
+  text-align: start;
+  padding: 12px;
+}
+.component-picker > div button:hover {
+  border-color: var(--accent);
+}
+.component-picker img {
+  object-fit: contain;
+  justify-self: center;
+  border-radius: 12px;
+}
+.component-picker small {
+  color: var(--muted);
+}
