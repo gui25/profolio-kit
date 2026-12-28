@@ -122,7 +122,19 @@ async function preparePage(view) {
       view.role,
     );
   if (!demo) Object.assign(seed, view);
-  else if (library?.portfolio.length) {
+  else if (localStudio) {
+    // Local previews can run on HTTP. Keep internal addresses as page identities
+    // and reserve the HTTPS-only URL field for external destinations.
+    seed.email =
+      doc.querySelector('#contact a[href^="mailto:"]')?.getAttribute('href')?.slice(7) || '';
+    for (const project of seed.projects) {
+      const slug = native.pageSlug(project, siteOrigin, view.lang);
+      if (slug) {
+        project.page = slug;
+        project.url = '';
+      }
+    }
+  } else if (library?.portfolio.length) {
     seed.projects = library.portfolio.slice(0, 12).map(({ slug, title, description }) => ({
       title,
       description,
