@@ -793,6 +793,10 @@ export function editorial({
         update();
       });
     return {
+      lock(locked) {
+        panel.inert = locked;
+        panel.setAttribute('aria-busy', String(locked));
+      },
       bind(button) {
         send = button;
         update();

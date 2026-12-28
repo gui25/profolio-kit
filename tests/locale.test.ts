@@ -2,7 +2,7 @@ import { readLocales } from '../src/locales.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { escapeHtml, monthYear } from '../src/profile.ts';
-import { chooseLocale, localeSearch } from '../src/ui/language.ts';
+import { chooseLocale, localeSearch, matchingLocale } from '../src/ui/language.ts';
 
 const locales = readLocales();
 const supported = locales.map((locale) => locale.id);
@@ -77,4 +77,13 @@ test('the language picker accepts localized names, native names, plain Latin tex
   assert.ok(pick('zh-TW', '繁體中文').matches('zh_tw'));
   assert.equal(pick('zh-CN', '简体中文').matches('zh_tw'), false);
   assert.ok(localeSearch('ar')('pt-BR', 'Português').matches('portugues'));
+});
+
+test('language picker Enter handles regional codes and ambiguous scripts', () => {
+  assert.equal(matchingLocale(['pt-BR', 'en', 'es'], 'pt'), 'pt-BR');
+  assert.equal(matchingLocale(['zh-CN', 'zh-TW'], 'zh'), undefined);
+  assert.equal(matchingLocale(['zh-CN', 'zh-TW'], ' zH_tW '), 'zh-TW');
+  assert.equal(matchingLocale(['en', 'en-US'], 'en'), 'en');
+  assert.equal(matchingLocale(['fr'], 'français'), 'fr');
+  assert.equal(matchingLocale([], 'unknown'), undefined);
 });

@@ -432,6 +432,7 @@ function editPage(
     t('Type / on a new line to insert a block', 'Digite / em uma nova linha para inserir um bloco'),
   );
   const saved = el(tools, 'small', 'doc-status');
+  saved.setAttribute('role', 'status');
   const status = document.getElementById('status');
   function syncStatus() {
     saved.textContent = status.textContent;
@@ -470,8 +471,6 @@ function editPage(
   description.textContent = entry.description || '';
   title.dataset.placeholder = t('Untitled', 'Sem título');
   description.dataset.placeholder = t('Add a summary', 'Escreva um resumo');
-  title.setAttribute('aria-label', t('Page title', 'Título da página'));
-  description.setAttribute('aria-label', t('Summary', 'Resumo'));
   title.dir = description.dir = 'auto';
   let crumb, destination;
   if (onNavigate) {
@@ -1009,6 +1008,11 @@ function editPage(
     emit(slash);
   }
   function menuAt(block, trigger, slash = null, actions = false) {
+    if (!slash && menuAnchor?.trigger === trigger) {
+      closeMenu();
+      trigger.focus({ preventScroll: true });
+      return;
+    }
     if (menuAnchor?.slash !== slash) closeMenu();
     menuAnchor = { block, trigger, slash };
     pop.hidden = false;
@@ -1137,7 +1141,8 @@ function editPage(
         search.autocomplete = 'off';
         search.spellcheck = false;
         search.oninput = filter;
-        if (win.matchMedia('(pointer:fine)').matches) search.focus({ preventScroll: true });
+        if (trigger.matches(':focus-visible') || win.matchMedia('(pointer:fine)').matches)
+          search.focus({ preventScroll: true });
       }
       const input = slash || search;
       input.setAttribute('role', 'combobox');
@@ -1185,7 +1190,8 @@ function editPage(
         )
           option(libraryLabel, '▦', () => {
             pickDocumentBlock((content) => {
-              if (!modal.open || !blocks.includes(block)) return;
+              // “Insert above” the first row intentionally has no preceding block.
+              if (!modal.open || (block && !blocks.includes(block))) return;
               let text = content.body;
               const updated = { ...media };
               for (const [key, value] of Object.entries(content.media || {})) {
@@ -1206,12 +1212,16 @@ function editPage(
                   },
                 });
               if (!added.length) return;
-              const empty = block.node.type === 'paragraph' && !block.node.children.length;
+              const empty = block?.node.type === 'paragraph' && !block.node.children.length;
               const at = blocks.indexOf(block);
-              media = updated;
               if (block?.group && (empty || blocks[at + 1]?.group === block.group))
                 added.forEach((item) => (item.group = block.group));
-              blocks.splice(empty ? at : at + 1, empty ? 1 : 0, ...added);
+              const next = [...blocks];
+              next.splice(empty ? at : at + 1, empty ? 1 : 0, ...added);
+              if (joinBlocks(next).length > 240000)
+                return warn(t('Document too long.', 'Documento muito longo.'));
+              media = updated;
+              blocks = next;
               redraw(added[0]);
             });
           });
@@ -1884,7 +1894,18 @@ function editPage(
       }
     }
     field.onbeforeinput = (e) => {
-      if (e.inputType !== 'insertParagraph' || e.isComposing) return;
+      if (e.isComposing) return;
+      // Android keyboards can send only beforeinput, without a Backspace keydown.
+      if (
+        e.inputType === 'deleteContentBackward' &&
+        !field.textContent &&
+        node === block.node &&
+        blocks.length > 1
+      ) {
+        e.preventDefault();
+        return remove(block);
+      }
+      if (e.inputType !== 'insertParagraph') return;
       if (node.type === 'tableCell') return navigateCell(e, 'Enter');
       e.preventDefault();
       split();
@@ -2221,12 +2242,17 @@ function editPage(
         const button = e.currentTarget;
         try {
           await navigator.clipboard.writeText(code.value);
-          button.textContent = t('Copied', 'Copiado');
+          announcement.textContent = button.textContent = t('Copied', 'Copiado');
           setTimeout(() => {
             button.textContent = button.title;
           }, 1800);
         } catch {
+          code.focus();
           code.select();
+          announcement.textContent = t(
+            'Code selected. Use Copy to copy it.',
+            'Código selecionado. Use Copiar para copiá-lo.',
+          );
         }
       });
       code.placeholder = t('Paste or type code', 'Cole ou digite o código');
@@ -2347,17 +2373,19 @@ function editPage(
     }
     if (node.type === 'table') {
       const actions = el(wrap, 'div', 'doc-table-tools');
-      btn(actions, t('+ Row', '+ Linha'), () => {
-        node.children.push(row(node.align.length));
+      function growTable(column) {
+        if (column) {
+          node.align.push(null);
+          node.children.forEach((r) => r.children.push(cell()));
+        } else node.children.push(row(node.align.length));
         delete block.raw;
-        redraw(block);
-      });
-      btn(actions, t('+ Column', '+ Coluna'), () => {
-        node.align.push(null);
-        node.children.forEach((r) => r.children.push(cell()));
-        delete block.raw;
-        redraw(block);
-      });
+        draw();
+        emit();
+        const rows = rowFor(block).querySelector('table').rows;
+        caret(column ? rows[0].cells[rows[0].cells.length - 1] : rows[rows.length - 1].cells[0]);
+      }
+      btn(actions, t('+ Row', '+ Linha'), () => growTable(false));
+      btn(actions, t('+ Column', '+ Coluna'), () => growTable(true));
     }
   }
   function draw() {
@@ -2377,8 +2405,17 @@ function editPage(
     root.classList.toggle('reading-doc', preview);
     tools.hidden = append.hidden = preview;
     for (const field of [title, description]) {
-      if (preview) field.removeAttribute('contenteditable');
-      else field.contentEditable = 'plaintext-only';
+      if (preview) {
+        // Restore the heading and summary's actual accessible content when reading.
+        for (const name of ['contenteditable', 'role', 'aria-label']) field.removeAttribute(name);
+      } else {
+        field.contentEditable = 'plaintext-only';
+        field.setAttribute('role', 'textbox');
+        field.setAttribute(
+          'aria-label',
+          field === title ? t('Page title', 'Título da página') : t('Summary', 'Resumo'),
+        );
+      }
     }
     description.hidden = preview && !description.textContent;
     if (preview) {

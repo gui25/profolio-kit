@@ -48,3 +48,13 @@ export function localeSearch(locale: string) {
     };
   };
 }
+
+// Enter accepts a full locale code or a unique language prefix, never an
+// arbitrary regional variant when a language has multiple writing systems.
+export function matchingLocale(available: string[], value: string) {
+  const query = value.trim().toLowerCase().replaceAll('_', '-');
+  const exact = available.find((lang) => lang.toLowerCase() === query);
+  if (exact || available.length === 1) return exact ?? available[0];
+  const variants = available.filter((lang) => lang.toLowerCase().startsWith(query + '-'));
+  return variants.length === 1 ? variants[0] : undefined;
+}

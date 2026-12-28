@@ -31,7 +31,6 @@ header {
 .wide-nav {
   display: flex;
   align-items: center;
-  gap: clamp(2rem, 3.2vw, 3.05rem);
 }
 nav a {
   min-width: 24px;
@@ -90,4 +89,14 @@ nav a[aria-current]::before {
 }
 :root[data-theme='light'] .theme-button .moon {
   display: block;
+}
+
+.header-inner[data-compact] {
+  display: flex;
+}
+[data-compact] .wide-nav {
+  display: none;
+}
+[data-compact] .mobile-menu {
+  display: inline-grid;
 }

@@ -1,6 +1,6 @@
 import { get, label } from './dom.ts';
 import { preferences } from './settings.ts';
-import { localeSearch } from './language.ts';
+import { localeSearch, matchingLocale } from './language.ts';
 
 function languageFilter(dialog: HTMLDialogElement) {
   const control = dialog.querySelector<HTMLElement>('.language-search');
@@ -39,18 +39,53 @@ function languageFilter(dialog: HTMLDialogElement) {
   query.addEventListener('keydown', (event) => {
     if (event.isComposing) return;
     const available = links.filter((link) => !link.hidden);
-    if (event.key === 'ArrowDown' && available.length) {
+    if (['ArrowDown', 'ArrowUp'].includes(event.key) && available.length) {
       event.preventDefault();
-      available[0].focus();
+      available[event.key === 'ArrowDown' ? 0 : available.length - 1].focus();
     }
     if (event.key === 'Enter') {
-      const key = query.value.trim().toLowerCase().replaceAll('_', '-');
-      const exact = available.find((link) => link.lang.toLowerCase() === key);
-      if (exact || available.length === 1) {
+      const match = matchingLocale(
+        available.map((link) => link.lang),
+        query.value,
+      );
+      if (match) {
         event.preventDefault();
-        (exact ?? available[0]).click();
+        available.find((link) => link.lang === match)?.click();
       }
     }
+  });
+  dialog.addEventListener('keydown', (event) => {
+    if (
+      event.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      !(event.target instanceof HTMLAnchorElement)
+    )
+      return;
+    const available = links.filter((link) => !link.hidden);
+    const index = available.indexOf(event.target);
+    if (index < 0) return;
+    let next: HTMLElement;
+    switch (event.key) {
+      case 'ArrowDown':
+        next = available[index + 1] ?? query;
+        break;
+      case 'ArrowUp':
+        next = available[index - 1] ?? query;
+        break;
+      case 'Home':
+        next = available[0];
+        break;
+      case 'End':
+        next = available[available.length - 1];
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    next.focus();
   });
   dialog.addEventListener('close', () => {
     query.value = '';
@@ -66,15 +101,22 @@ function mountDialogs() {
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
     });
-    for (const link of dialog.querySelectorAll('a[href^="#"]')) {
-      link.addEventListener('click', () => dialog.close());
+    for (const link of dialog.querySelectorAll('a[href^="#"],nav a')) {
+      link.addEventListener('click', (event) => {
+        if (
+          event instanceof MouseEvent &&
+          (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+        )
+          return;
+        dialog.close();
+      });
     }
   }
   for (const trigger of document.querySelectorAll<HTMLElement>('[data-dialog]')) {
     trigger.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const dialog = get<HTMLDialogElement>('#' + trigger.dataset.dialog);
-      if (!dialog.showModal) return;
+      const dialog = document.getElementById(trigger.dataset.dialog!);
+      if (!(dialog instanceof HTMLDialogElement) || !dialog.showModal) return;
       event.preventDefault();
       if (dialog.id === 'languages' && dialog.querySelector('.language-search[hidden]'))
         languageFilter(dialog);
@@ -96,6 +138,54 @@ function mountDialogs() {
       switcher.close();
     });
   }
+}
+
+// Published labels, localization and text scaling can exhaust the header
+// well above the mobile breakpoint. Measure the real links after each change.
+function fitNavigation() {
+  const row = get('.header-inner');
+  const nav = get('.wide-nav', row);
+  const menu = get<HTMLButtonElement>('.mobile-menu', row);
+  const brand = get('.brand', row);
+  const utilities = get('.utilities', row);
+  function fit() {
+    const active = document.activeElement;
+    const inside = nav.contains(active);
+    row.removeAttribute('data-compact');
+    if (nav.offsetWidth) {
+      const bounds = row.getBoundingClientRect();
+      const links = nav.getBoundingClientRect();
+      const collision = [brand, utilities].some((node) => {
+        const side = node.getBoundingClientRect();
+        return links.left < side.right + 12 && links.right > side.left - 12;
+      });
+      row.toggleAttribute(
+        'data-compact',
+        collision ||
+          links.top < bounds.top + 3 ||
+          links.bottom > bounds.bottom - 3 ||
+          nav.scrollWidth > nav.clientWidth + 1 ||
+          Array.from(nav.children).some((link) => link.scrollWidth > link.clientWidth + 1),
+      );
+    }
+    if (inside && menu.offsetWidth) menu.focus({ preventScroll: true });
+    if (active === menu && !menu.offsetWidth)
+      nav
+        .querySelector<HTMLAnchorElement>('a[aria-current]:not([hidden]),a:not([hidden])')
+        ?.focus({ preventScroll: true });
+  }
+  const sizing = new ResizeObserver(fit);
+  sizing.observe(row);
+  sizing.observe(brand);
+  new MutationObserver(fit).observe(nav, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['hidden'],
+  });
+  document.fonts.ready.then(fit);
+  fit();
 }
 
 function updateNavigation() {
@@ -188,7 +278,11 @@ function mountClipboard() {
         range.selectNodeContents(get('bdi', button.parentElement!));
         selection?.removeAllRanges();
         selection?.addRange(range);
-        if (!document.execCommand('copy')) return;
+        try {
+          if (!document.execCommand?.('copy')) return;
+        } catch {
+          return;
+        }
         selection?.removeAllRanges();
       }
       clearTimeout(timer);
@@ -224,6 +318,7 @@ function mountTheme() {
 
 export function mountPage(profile: boolean) {
   mountDialogs();
+  fitNavigation();
   mountTheme();
   mountClipboard();
   if (profile) {

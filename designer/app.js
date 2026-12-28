@@ -139,7 +139,7 @@ async function prepareSite(model) {
   return normalize(model);
 }
 
-let previewTheme;
+let previewTheme, temporaryMode;
 if (native) {
   try {
     previewTheme = localStorage.getItem('studio-theme');
@@ -322,10 +322,28 @@ function act(parent, text, fn, css = '') {
 function status(text, error = false) {
   $('status').replaceChildren();
   el('span', $('status'), text);
-  $('status').title = text;
+  const action = cloud
+    ? conflict
+      ? t('Compare drafts', 'Comparar rascunhos')
+      : t('Sync now', 'Sincronizar agora')
+    : '';
+  $('status').title = action ? text + ' · ' + action : text;
+  if (cloud) $('status').setAttribute('aria-label', $('status').title);
   $('status').toggleAttribute('data-error', error);
 }
+function invalidContact() {
+  return [data, ...Object.values(data.translations || {})].find((page) => !validEmail(page.email));
+}
+function contactError(page) {
+  return (
+    t('Not saved · Check contact email', 'Não salvo · Confira o e-mail de contato') +
+    ' (' +
+    page.lang +
+    ')'
+  );
+}
 function error(e) {
+  if (invalidContact()) return status(contactError(invalidContact()), true);
   if (e.name === 'DraftConflictError')
     return status(
       t(
@@ -1092,7 +1110,11 @@ function editDocument(item, isPost = false, previewOnly = false, isJob = false) 
       });
     },
     loadPage: () => (isJob ? experiencePage(entry) : documentPage(entry, isPost, original)),
-    theme: previewTheme || templates.get(lang)?.documentElement.dataset.theme || 'dark',
+    theme:
+      (previewOnly && temporaryMode) ||
+      previewTheme ||
+      templates.get(lang)?.documentElement.dataset.theme ||
+      'dark',
     setPreviewTheme: applyPreviewTheme,
     chooseSiteTheme,
     lang,
@@ -1365,7 +1387,8 @@ function update(rebuild = true, preview = true, remote = false) {
         hasDraft = true;
         if (id === rev) {
           dirty = false;
-          if (!cloud) status(t('Saved on this device', 'Salvo neste dispositivo'));
+          if (conflict) status(t('Review changes', 'Revisar alterações'), true);
+          else if (!cloud) status(t('Saved on this device', 'Salvo neste dispositivo'));
           else if (!needsUpload) status(t('Saved', 'Salvo'));
           else if (!conflict) {
             status(t('Saving…', 'Salvando…'));
@@ -1444,6 +1467,8 @@ function paint(reset = false, showIndex = false) {
       return;
     }
     const doc = templates.get(key).cloneNode(true);
+    if (!document.body.classList.contains('wide') && defaultMode(view) !== previewTheme)
+      setPreviewTheme(frame.contentDocument, defaultMode(view));
     if (previewTheme) doc.documentElement.dataset.theme = previewTheme;
     native.applyPage(
       doc,
@@ -1528,7 +1553,7 @@ async function canvasDocument(model, lang, route = '', preview = true) {
   const page = model.lang === lang ? model : model.translations?.[lang];
   if (!page) throw Error(t('Language not available', 'Idioma indisponível'));
   const doc = (await template(lang, false, route)).cloneNode(true);
-  doc.documentElement.dataset.theme = previewTheme;
+  if (preview) doc.documentElement.dataset.theme = previewTheme;
   doc.documentElement.dataset.root = siteOrigin + '/';
   native.applyPage(
     doc,
@@ -3510,18 +3535,32 @@ function editContact(doc, page) {
   email.maxLength = 254;
   email.value = page.email;
   email.placeholder = t('Add email', 'Adicionar e-mail');
+  email.autocomplete = 'section-portfolio-contact email';
+  email.spellcheck = false;
+  email.autocapitalize = 'none';
   const warning = el('small', field);
+  warning.id = 'contact-email-warning';
   warning.setAttribute('role', 'status');
-  email.oninput = () => {
-    const value = email.value.trim();
-    const valid = validEmail(value);
+  email.setAttribute('aria-describedby', warning.id);
+  function syncEmail() {
+    const valid = validEmail(page.email);
+    if (email.value !== page.email) email.value = page.email;
     email.setAttribute('aria-invalid', String(!valid));
     warning.textContent = valid ? '' : t('Enter a valid email.', 'Informe um e-mail válido.');
-    if (!valid) return;
+    if (valid) native.applyField(doc, page, 'email', true);
+  }
+  email.addEventListener('studio-contact', syncEmail);
+  syncEmail();
+  email.oninput = () => {
+    if (page !== currentPage() || page.email === email.value) return;
     remember(email);
-    page.email = value;
-    native.applyField(doc, page, 'email', true);
-    if ($('input-email')) $('input-email').value = value;
+    page.email = email.value;
+    syncEmail();
+    const other = $('input-email');
+    if (other) {
+      other.value = page.email;
+      feedback(other, validEmail(page.email) ? '' : warning.textContent);
+    }
     update(false, false);
   };
   email.onblur = () => {
@@ -3593,6 +3632,11 @@ frame.onload = () => {
         editDocument(project || article, !!article, true);
         return;
       }
+      // Never navigate the sandbox away from the draft. Only follow explicit user clicks.
+      if (e.isTrusted && !a.hasAttribute('download') && /^(https:\/\/|mailto:|tel:)/i.test(href)) {
+        window.open(href, '_blank', 'noopener,noreferrer');
+        return;
+      }
     }
     if (native && href.includes('/blog/?post=')) {
       const slug = new URL(href, siteOrigin).searchParams.get('post');
@@ -3660,8 +3704,8 @@ frame.onload = () => {
     anchor = null;
   } else frame.contentWindow.scrollTo({ top: scroll, behavior: 'instant' });
   if (native) {
-    applyPreviewTheme(doc, previewTheme);
     const editing = !document.body.classList.contains('wide');
+    applyPreviewTheme(doc, editing ? previewTheme : (temporaryMode ?? previewTheme));
     if (editing) {
       const page = currentPage();
       if (doc.querySelector('#results')) {
@@ -3698,7 +3742,10 @@ frame.onload = () => {
     doc.querySelector('.theme-button')?.addEventListener('click', () => {
       const mode = doc.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
       if (editing) chooseSiteTheme(doc, mode);
-      else applyPreviewTheme(doc, mode);
+      else {
+        temporaryMode = mode;
+        applyPreviewTheme(doc, mode);
+      }
     });
     for (const el of doc.querySelectorAll('button[data-dialog]'))
       el.onclick = () => {
@@ -3755,6 +3802,8 @@ frame.onload = () => {
         };
     }
     e.setAttribute('aria-label', fieldNames[k]);
+    e.setAttribute('role', 'textbox');
+    e.setAttribute('aria-multiline', String(!['name', 'role', 'contactTitle'].includes(k)));
     e.oninput = (event) => {
       if (event?.isComposing) return;
       const value = e.innerText;
@@ -3882,6 +3931,11 @@ function input(parent, model, key, edited) {
     if (native && doc && (profile || job >= 0)) {
       if (profile) {
         if (key === 'email') {
+          const inline = doc.querySelector('.canvas-email input');
+          if (inline) {
+            inline.dispatchEvent(new Event('studio-contact'));
+            return;
+          }
           if (!validEmail(e.value)) return;
         }
         native.applyField(doc, model, key, true);
@@ -7076,6 +7130,12 @@ function blog() {
   discard.hidden = !data.posts?.includes(post);
 }
 function draw() {
+  if (native) {
+    document.querySelector('.brand').href = publicURL();
+    const mode = defaultMode();
+    if (mode !== previewTheme && (currentPage().appearance || templates.has(currentPage().lang)))
+      setPreviewTheme(frame.contentDocument, mode);
+  }
   const y = panel.scrollTop;
   panel.replaceChildren();
   if (!data.translations?.[edition]) edition = null;
@@ -7094,7 +7154,12 @@ function draw() {
 if (native) {
   tools[0] = t('Profile', 'Perfil');
   tools[1] = t('Skills', 'Habilidades');
-  document.querySelector('.brand').href = siteOrigin + '/' + currentPage().lang + '/';
+  document
+    .querySelector('.brand')
+    .setAttribute(
+      'aria-label',
+      t('Open published site in a new tab', 'Abrir site publicado em outra aba'),
+    );
   document.querySelector('.brand').target = '_blank';
   document.querySelector('.brand').rel = 'noopener noreferrer';
 }
@@ -7726,6 +7791,7 @@ function enableVisualEditing(doc) {
 }
 
 function mode(wide) {
+  if (!wide) temporaryMode = undefined;
   placeEditor();
   document.body.classList.toggle('wide', wide);
   if (native && !narrow.matches && frame.srcdoc) paint(false);
@@ -7761,6 +7827,22 @@ function open(title) {
   dialog.scrollTop = 0;
 }
 function validated(fn) {
+  const invalid = invalidContact();
+  if (native && invalid) {
+    dialog.close();
+    status(contactError(invalid), true);
+    const field = frame.contentDocument?.querySelector('.canvas-email input');
+    if (invalid === currentPage() && field?.getClientRects().length) {
+      field.scrollIntoView({ block: 'center' });
+      field.focus({ preventScroll: true });
+    } else {
+      edition = invalid === data ? null : invalid.lang;
+      visitCollection('');
+      openInspector(0, 'contact');
+      $('input-email')?.focus();
+    }
+    return;
+  }
   try {
     fn(normalize(data));
   } catch (e) {
@@ -7925,7 +8007,8 @@ files.onclick = () => {
               rich,
               siteOrigin,
             );
-            doc.documentElement.dataset.theme = previewTheme;
+            doc.documentElement.dataset.theme =
+              view.appearance?.initial ?? page.documentElement.dataset.theme;
             preview.srcdoc = '<!doctype html>' + doc.documentElement.outerHTML;
           })
           .catch(() => preview.remove());
@@ -8057,6 +8140,14 @@ publish.onclick = () =>
       );
       const scope = journal?.review(documentData, { preview: publishItem, parse: rich?.parse });
       const reviewed = rev;
+      const progress = el('p', sheet);
+      progress.setAttribute('role', 'status');
+      progress.hidden = true;
+      function announce(message) {
+        progress.hidden = false;
+        progress.textContent = message;
+        progress.scrollIntoView({ block: 'nearest' });
+      }
       const send = act(
         sheet,
         t('Save and publish on Vercel', 'Salvar e publicar na Vercel'),
@@ -8070,42 +8161,129 @@ publish.onclick = () =>
             )
           )
             return;
+          const language = currentPage().lang;
+          const live = new URL('/' + language + '/', siteOrigin).href;
+          const active = () => dialog.open && send.isConnected;
+          const label = send.textContent;
           send.disabled = true;
+          scope?.lock(true);
+          const busy = t('Publishing…', 'Publicando…');
+          send.textContent = busy;
+          announce(t('Saving and checking this draft…', 'Salvando e conferindo este rascunho…'));
           try {
             clearTimeout(cloudTimer);
             await queue;
             await transfer;
-            if (sending || !cloudReady || conflict || dirty) throw Error('busy');
+            if (!active()) return;
+            if (sending || !cloudReady || conflict || dirty || rev !== reviewed)
+              throw Error('busy');
             if (needsUpload || !remoteTag || seeded) await pushDraft(true);
-            if (needsUpload || !remoteTag || conflict || dirty || !cloudReady || seeded) {
-              dialog.close();
+            if (!active()) return;
+            if (
+              needsUpload ||
+              !remoteTag ||
+              conflict ||
+              dirty ||
+              !cloudReady ||
+              seeded ||
+              rev !== reviewed
+            ) {
+              if (conflict || !cloudReady) {
+                dialog.close();
+                return;
+              }
+              announce(
+                t(
+                  'Not published. Check the draft and try again.',
+                  'Não publicado. Confira o rascunho e tente de novo.',
+                ),
+              );
               return;
             }
-            if (rev !== reviewed || !dialog.open || !send.isConnected) return;
+            announce(busy);
+            publish.disabled = true;
             const result = await studioRequest('publish', remoteTag, selection);
-            if (result.published)
-              journal
-                ?.checkpoint(documentData, t('Draft at publication', 'Rascunho ao publicar'))
-                .catch(() => {});
             if (!result.published) throw Error('failed');
-            dialog.close();
-            syncMessage(
+            journal
+              ?.checkpoint(documentData, t('Draft at publication', 'Rascunho ao publicar'))
+              .catch(() => {});
+            const done = selection
+              ? t('Selection published', 'Seleção publicada')
+              : t('Site published', 'Site publicado');
+            if (!active()) {
+              syncMessage(done);
+              return;
+            }
+            open(done);
+            el(
+              'p',
+              sheet,
               t(
-                'Published · Changes may take up to a minute to appear.',
-                'Publicado · A atualização pode levar um minuto.',
+                'Changes can take up to one minute to appear.',
+                'As alterações podem levar até um minuto para aparecer.',
               ),
             );
+            const visit = el('a', sheet, t('Open live site ↗', 'Abrir site publicado ↗'));
+            visit.href = live;
+            visit.className = 'link';
+            visit.target = '_blank';
+            visit.rel = 'noopener noreferrer';
+            act(
+              sheet,
+              t('Back to editing', 'Voltar à edição'),
+              () => dialog.close(),
+              'outline',
+            ).focus();
           } catch (e) {
-            dialog.close();
-            cloudError(e);
+            if (e.message === '409' || e.message === 'busy') {
+              if (active()) dialog.close();
+              if (e.message === '409') cloudError(e);
+              syncMessage(
+                t(
+                  'Not published. Check sync and review the changes again.',
+                  'Não publicado. Confira a sincronização e revise novamente.',
+                ),
+                true,
+              );
+            } else {
+              const message = t(
+                'Could not confirm publication. Check the site before retrying.',
+                'Não foi possível confirmar a publicação. Confira o site antes de tentar de novo.',
+              );
+              if (active()) announce(message);
+              else syncMessage(message, true);
+            }
           } finally {
-            send.disabled = false;
+            publish.disabled = false;
+            if (active()) {
+              send.textContent = label;
+              send.disabled = false;
+              scope?.lock(false);
+            }
           }
         },
         'main',
       );
       if (!conflict && cloudReady) scope?.bind(send);
-      else send.disabled = true;
+      else {
+        send.disabled = true;
+        announce(
+          conflict
+            ? t('Compare the drafts before publishing.', 'Compare os rascunhos antes de publicar.')
+            : t('Sync the draft before publishing.', 'Sincronize o rascunho antes de publicar.'),
+        );
+        act(
+          sheet,
+          conflict
+            ? t('Compare drafts', 'Comparar rascunhos')
+            : t('Retry sync', 'Tentar sincronizar'),
+          () => {
+            dialog.close();
+            $('syncButton').click();
+          },
+          'outline',
+        );
+      }
     }
     if (native) return;
     el(
@@ -8313,7 +8491,6 @@ async function pullDraft(initial = false) {
     }
     const legacy = remote.data && native && !remote.data.jobs;
     const fresh = remote.data ? await prepareSite(normalize(remote.data)) : null;
-    if (legacy) seeded = true;
     const localDraft = normalize(data);
     const [hash, local, previousRemote, previousLocal] = await Promise.all([
       fingerprint(fresh && comparableDraft(fresh)),
@@ -8333,6 +8510,7 @@ async function pullDraft(initial = false) {
       $('site-icon')
     )
       return;
+    seeded = !!legacy;
     remoteTag = remote.revision;
     cloudReady = true;
     published = fresh;
@@ -8377,7 +8555,7 @@ async function pullDraft(initial = false) {
     cloudError(e);
   } finally {
     endTransfer();
-    if (needsUpload && id !== rev) scheduleCloud();
+    if (needsUpload && id !== rev && !dirty) scheduleCloud();
   }
 }
 async function pushDraft(force = false) {
@@ -8415,7 +8593,7 @@ async function pushDraft(force = false) {
     cloudError(e);
   } finally {
     endTransfer();
-    if (id !== rev) scheduleCloud();
+    if (id !== rev && !dirty) scheduleCloud();
   }
 }
 if (cloud) {
@@ -8450,7 +8628,7 @@ if (cloud) {
   state.setAttribute('role', 'button');
   state.setAttribute('aria-live', 'polite');
   state.tabIndex = 0;
-  state.title = manual.textContent;
+  status(state.textContent, state.hasAttribute('data-error'));
   state.onclick = () => manual.click();
   state.onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {

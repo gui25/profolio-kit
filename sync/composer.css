@@ -1611,3 +1611,15 @@ dialog.story-settings[open] {
     grid-column: span 6;
   }
 }
+
+/* Preserve a visible focus ring inside scrollable tables and narrow toolbars. */
+[data-editing] :is(.doc-table-tools, .preview-actions, .doc-image, .code-bar) button:focus-visible,
+[data-editing] .doc-append:focus-visible,
+[data-editing] :is(.doc-title, .deck)[contenteditable]:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 2px;
+}
+[data-editing] .doc-content :is(td, th)[contenteditable]:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: -2px;
+}
