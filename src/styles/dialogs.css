@@ -7,7 +7,7 @@ dialog {
   padding: 0;
   max-height: 86dvh;
   overscroll-behavior: contain;
-  scroll-padding-block: 0.5rem;
+  scroll-padding-block: 5.5rem 0.5rem;
   max-width: calc(100% - 2rem);
   border: 1px solid var(--outline);
   border-radius: 1.15rem;
@@ -27,14 +27,19 @@ dialog[open] {
   }
 }
 .modal {
-  padding: 1.8rem;
+  padding: 0 1.8rem 1.8rem;
 }
 .modal-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1.25rem;
-  margin-bottom: 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+  padding-block: min(1.8rem, 4dvh) 0.65rem;
+  margin-bottom: 0.85rem;
 }
 .modal-heading h2 {
   overflow-wrap: anywhere;

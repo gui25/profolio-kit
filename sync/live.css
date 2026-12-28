@@ -657,7 +657,7 @@ header nav [hidden],
 /* Only Studio adds these controls. */
 .studio-context {
   position: fixed;
-  inset-inline-start: 50%;
+  left: 50%;
   bottom: calc(12px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: flex;
@@ -1066,6 +1066,22 @@ main:has(.studio-insert) {
   caret-color: var(--hot);
   border-radius: 4px;
 }
+/* Never hide the caret in a three-line project or article teaser. */
+.story > p.canvas-field[contenteditable]:focus {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  white-space: pre-wrap;
+}
+.hero-project > div:last-child > :has(> [data-ui-label='featured']) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.hero-project [data-ui-label='featured'] + svg {
+  flex: none;
+}
 .canvas-field[contenteditable]:empty::before {
   content: attr(data-placeholder);
   color: var(--muted);
@@ -1277,9 +1293,49 @@ main:has(.studio-insert) {
   font-size: 14px;
 }
 @media (pointer: coarse) {
-  .caption-pen {
-    width: 38px;
-    min-height: 38px;
+  .caption-pen,
+  .canvas-row-tools .move-grip {
+    width: 44px;
+    min-height: 44px;
+  }
+  .list-back:has([data-ui-label='back']) {
+    vertical-align: middle;
+    max-width: calc(100% - 52px);
+    margin-inline-end: 8px;
+    gap: 4px;
+  }
+  .list-back:has([data-ui-label='back']) .go,
+  .browse:has(.caption-pen) .go {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    margin: 0;
+  }
+  .list-back:has([data-ui-label='back']) .go {
+    margin-inline-start: -12px;
+  }
+  .browse:has(.caption-pen) .button {
+    gap: 4px;
+    padding-block: 0;
+    padding-inline-end: 0;
+  }
+  [data-ui-label][contenteditable] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .canvas-field[contenteditable],
+  .player-settings input,
+  .canvas-email input {
+    scroll-margin-block: calc(var(--header) + 12px) 80px;
+  }
+  .canvas-menu button,
+  .demo-edit-tools button,
+  .player-settings input,
+  .canvas-email input {
+    min-height: 44px;
   }
   .canvas-row-tools :is(button, .move-grip),
   .collection-insert button,
@@ -1348,7 +1404,17 @@ main:has(.studio-insert) {
   }
 }
 
-@container (max-width:307px) {
+/* Keep all four controls aligned even when a mobile card is narrow. */
+.canvas-row-tools:has(> button:nth-of-type(3)) {
+  max-width: 24rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.canvas-row-tools:has(> button:nth-of-type(3)) > button {
+  min-width: 0;
+  height: 100%;
+}
+@container (max-width: 323px) {
   .canvas-row-tools button {
     padding-inline: 5px;
     font-size: 12px;

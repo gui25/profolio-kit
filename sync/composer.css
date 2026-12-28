@@ -249,9 +249,6 @@ html[data-editing] {
     font-size: 12px;
     padding-inline: 1px;
   }
-  .doc-tools.before-content button:not(.doc-jump) {
-    min-width: 30px;
-  }
 }
 
 [data-editing] [contenteditable]:empty::before {
@@ -468,9 +465,23 @@ html[data-editing] {
     visibility: visible;
   }
 }
-@media (max-width: 359px) {
-  .doc-dock .doc-createLink {
-    display: none;
+@media (max-width: 640px) {
+  /* Keep every formatting command reachable on narrow screens. */
+  .doc-dock button,
+  .doc-tools.before-content button:not(.doc-jump) {
+    min-height: 44px;
+    min-width: clamp(28px, calc((100vw - 108px) / 7), 44px);
+  }
+  .doc-tools.before-content button:not(.doc-jump) {
+    min-width: clamp(32px, calc((100vw - 190px) / 4), 44px);
+  }
+}
+@media (max-height: 360px) {
+  .doc-menu .block-search {
+    padding-block: 5px;
+  }
+  .doc-menu .block-group .block-caption {
+    padding-block: 4px;
   }
 }
 
@@ -1291,9 +1302,43 @@ dialog.story-settings[open] {
   border-radius: 4px;
 }
 [data-editing] .doc-block :is(textarea, [contenteditable], button, input) {
-  scroll-margin-block: 14px calc(96px + env(safe-area-inset-bottom));
+  /* The document scroll padding already reserves the dock. */
+  scroll-margin-block: 14px;
+}
+@media (pointer: coarse) and (max-height: 480px) {
+  html[data-editing]:not(.reading-doc) {
+    scroll-padding-block: 8px calc(76px + env(safe-area-inset-bottom));
+  }
+  html[data-editing]:not(.reading-doc) body > header {
+    position: relative;
+  }
 }
 @media (pointer: coarse) {
+  .doc-content :is(td, th)[contenteditable] {
+    min-width: 6rem;
+    height: 44px;
+  }
+  .doc-table-tools {
+    display: flex;
+    position: static;
+    visibility: visible;
+    width: fit-content;
+    margin-block: 8px;
+    flex-wrap: wrap;
+  }
+  .doc-table-tools button,
+  .preview-actions button,
+  .doc-image button {
+    min-height: 44px;
+  }
+  .doc-image:has(img) > :is(button, input:not([type='file'])) {
+    position: static;
+    visibility: visible;
+  }
+  .doc-code :is(input, pre),
+  .doc-image input:not([type='file']) {
+    font-size: max(16px, 1em);
+  }
   .doc-menu button {
     min-height: 48px;
   }

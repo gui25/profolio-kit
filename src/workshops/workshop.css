@@ -545,22 +545,8 @@
   .ws-viewport {
     padding: 1rem;
   }
-  .workshop :is(input[type='text'], textarea, select) {
-    font-size: 1rem;
-  }
   .ws-stack {
     gap: 0.9rem;
-  }
-  .ws-modes button,
-  .ws-tabs button,
-  .ws-line button {
-    min-height: 2.45rem;
-  }
-  .ws-slider input {
-    min-height: 2.25rem;
-  }
-  .ws-bar button {
-    min-height: 2.75rem;
   }
   .ws-actions {
     min-height: 17rem;
@@ -610,9 +596,6 @@
     width: 100%;
     height: auto;
   }
-  .ws-slider input {
-    min-height: 2.6rem;
-  }
   .reading:has(.workshop) h1 {
     font-size: clamp(2rem, 8vw, 2.8rem);
   }
@@ -650,6 +633,21 @@
   }
   .ws-viewport .stage {
     width: 94%;
+  }
+}
+@media (max-width: 875px), (any-pointer: coarse) {
+  .workshop :is(input[type='text'], textarea, select) {
+    font-size: max(1rem, 16px);
+  }
+  .workshop :is(.ws-tool, .ws-modes button, .ws-tabs button, .ws-line button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .ws-timing button,
+  .ws-check,
+  .ws-line label,
+  .ws-slider input {
+    min-height: 44px;
   }
 }
 @media print {
