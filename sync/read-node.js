@@ -34,7 +34,7 @@ export default async function handler(req, res) {
       const lang = url.searchParams.get('lang');
       target.searchParams.set(
         'lang',
-        Object.hasOwn(manifest.pages, '/' + lang + '/') ? lang : 'pt-BR',
+        Object.hasOwn(manifest.pages, '/' + lang + '/') ? lang : 'en',
       );
       res.writeHead(307, { ...headers, 'X-Robots-Tag': 'noindex', Location: target.href }).end();
       return;

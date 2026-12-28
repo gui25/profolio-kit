@@ -89,7 +89,7 @@ if (clone) {
   // Static fallback when opening the generated files without Vercel routing.
   await writeFile(
     'dist/designer/index.html',
-    `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="color-scheme" content="dark"><title>Studio</title><style>body{background:#161618;color:white;font:16px system-ui;display:grid;min-height:90vh;place-items:center}a{color:inherit}</style><a href="https://${host}/designer/">Abrir Studio</a></html>`,
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="color-scheme" content="dark"><title>Studio</title><style>body{background:#161618;color:white;font:16px system-ui;display:grid;min-height:90vh;place-items:center}a{color:inherit}</style><a href="https://${host}/designer/">Open Studio</a></html>`,
   );
 }
 
