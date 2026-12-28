@@ -72,6 +72,7 @@ export function articleBody(entry) {
         { class: 'story-items' },
         rows.map(([key, value]) => {
           switch (kind) {
+            case 'carousel':
             case 'gallery':
             case 'compare':
               return h('figure', null, image(value, key), key && h('figcaption', null, key));

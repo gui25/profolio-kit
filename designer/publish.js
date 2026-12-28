@@ -89,7 +89,8 @@ export async function zipEditable(html, publicModel) {
       });
       if (!response.ok) throw new Error('Could not fetch designer/' + path);
       let source = await response.text();
-      if (path === 'index.html') source = source.replace(' data-cloud="true"', '');
+      if (path === 'index.html')
+        source = source.replace(' data-cloud="true"', '').replace(' data-local-studio="true"', '');
       if (path === 'index.html' && !/<html [^>]*data-published=/.test(source))
         source = source.replace('<html ', '<html data-published="true" ');
       if (path === 'style.css')

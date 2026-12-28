@@ -53,7 +53,7 @@ const synced = !!(
   process.env.PROFOLIO_LIVE_STORE ||
   (process.env.STUDIO_PASSWORD && process.env.VERCEL_ENV === 'production')
 );
-const hasGuides = synced || visible.some(isGuide);
+const hasGuides = true; // The component library also needs the interactive examples.
 const rendered = new Map<string, string>();
 for (const entry of visible) {
   if (!locales.some((locale) => locale.id === entry.locale))
@@ -130,7 +130,7 @@ await Promise.all(
     const labels = hasGuides
       ? JSON.parse(await readFile('studio/i18n/' + locale.id + '.json', 'utf8'))
       : undefined;
-    if (synced) {
+    {
       const kinds = ['button', 'themes', 'i18n', 'studio'];
       if (shelf.blog.length && !site.hidden.includes('blog')) kinds.push('fluid-grid');
       if (!site.hidden.includes('player')) kinds.push('motion');
@@ -187,8 +187,5 @@ await Promise.all(
 );
 console.log(`Generated ${locales.length} localized profiles and ${rendered.size} MDX entries.`);
 
-if (
-  process.env.PROFOLIO_LIVE_STORE ||
-  (process.env.STUDIO_PASSWORD && process.env.VERCEL_ENV === 'production')
-)
-  execFileSync(process.execPath, ['sync/finish.mjs'], { stdio: 'inherit' });
+if (synced) execFileSync(process.execPath, ['sync/finish.mjs'], { stdio: 'inherit' });
+else execFileSync(process.execPath, ['sync/local-studio.mjs'], { stdio: 'inherit' });

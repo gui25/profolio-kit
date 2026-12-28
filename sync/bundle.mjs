@@ -32,7 +32,14 @@ export async function bundleDocuments(dest, editor = false) {
     footer: { js: '}' },
   });
   if (editor) {
-    for (const file of ['composer.js', 'composer.css', 'editorial.js'])
+    for (const file of [
+      'composer.js',
+      'composer.css',
+      'editorial.js',
+      'stories.js',
+      'library.js',
+      'library.css',
+    ])
       await copyFile(new URL('./' + file, import.meta.url), join(dest, file));
   }
 }

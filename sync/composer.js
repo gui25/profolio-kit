@@ -306,6 +306,7 @@ function editPage(
     onEdit,
     onClose,
     onProperties,
+    pickDocumentBlock,
   },
 ) {
   const win = doc.defaultView;
@@ -538,12 +539,21 @@ function editPage(
     ],
     [
       t('Media and links', 'Mídia e links'),
-      ['image', 'gallery', 'compare', 'video', 'demo', 'figma', 'github'],
+      ['image', 'gallery', 'carousel', 'compare', 'video', 'demo', 'figma', 'github'],
     ],
     [t('Structure', 'Estrutura'), ['toc', 'columns', 'table', 'timeline', 'metrics', 'accordion']],
     [
       t('Code and interactions', 'Código e interações'),
-      ['code', 'LivePreview', 'WebAudio', 'MotionLab', 'ButtonLab', 'GridLab'],
+      [
+        'code',
+        'terminal',
+        'layers',
+        'LivePreview',
+        'WebAudio',
+        'MotionLab',
+        'ButtonLab',
+        'GridLab',
+      ],
     ],
   ];
   const catalog = new Map(choices.map((choice) => [choice[0], choice]));
@@ -840,6 +850,41 @@ function editPage(
           )
             button.firstChild.className = 'doc-interactive';
         }
+        const libraryLabel = t('Component library', 'Biblioteca de componentes');
+        if (
+          pickDocumentBlock &&
+          words.every((word) => fold(libraryLabel + ' storybook library').includes(word))
+        )
+          option(libraryLabel, '▦', () => {
+            pickDocumentBlock((content) => {
+              if (!modal.open || !blocks.includes(block)) return;
+              let text = content.body;
+              const updated = { ...media };
+              for (const [key, value] of Object.entries(content.media || {})) {
+                const url = '/media/studio-' + crypto.randomUUID() + '.webp';
+                text = text.replaceAll('](' + key + ')', '](' + url + ')');
+                updated[url] = value;
+              }
+              if (!canAttach(updated))
+                return warn(t('Use a smaller component.', 'Use um componente menor.'));
+              const added = parse(text);
+              if (content.description) added.unshift({ node: paragraph(content.description) });
+              if (content.title)
+                added.unshift({
+                  node: {
+                    type: 'heading',
+                    depth: 2,
+                    children: [{ type: 'text', value: content.title }],
+                  },
+                });
+              if (!added.length) return;
+              const empty = block.node.type === 'paragraph' && !block.node.children.length;
+              const at = blocks.indexOf(block);
+              media = updated;
+              blocks.splice(empty ? at : at + 1, empty ? 1 : 0, ...added);
+              redraw(added[0]);
+            });
+          });
         if (query) {
           for (const item of [...choices].sort((a, b) => rank(a) - rank(b))) {
             const [key, , label, terms] = item;
@@ -852,7 +897,7 @@ function editPage(
             section.setAttribute('role', 'group');
             section.setAttribute('aria-label', name);
             el(section, 'div', 'block-caption', name).setAttribute('aria-hidden', 'true');
-            for (const key of keys) renderChoice(section, catalog.get(key));
+            for (const key of keys) if (catalog.has(key)) renderChoice(section, catalog.get(key));
           }
         }
         if (!pop.querySelector('button') && search) {
@@ -1004,24 +1049,30 @@ function editPage(
     el(heading, 'h2', '', kindLabel);
     btn(heading, t('Close', 'Fechar'), () => sheet.close(), 'story-close', '×');
     const panel = el(sheet, 'div', 'story-panel');
-    const images = kind === 'gallery' || kind === 'compare';
+    const images = ['gallery', 'carousel', 'compare'].includes(kind);
     const link = ['video', 'figma', 'github', 'demo'].includes(kind);
     const labels = {
+      terminal: [t('Command', 'Comando'), t('Simulated output', 'Saída simulada')],
+      layers: [t('Layer', 'Camada'), t('Description', 'Descrição')],
       columns: [t('Heading', 'Título'), t('Text', 'Texto')],
       timeline: [t('Date or stage', 'Data ou etapa'), t('Event', 'Acontecimento')],
       metrics: [t('Value', 'Valor'), t('Label', 'Indicador')],
       accordion: [t('Question', 'Pergunta'), t('Answer', 'Resposta')],
     };
-    const min = kind === 'toc' ? 0 : ['compare', 'columns'].includes(kind) ? 2 : 1;
-    const max = link
-      ? 1
-      : kind === 'toc'
-        ? 0
-        : kind === 'columns'
-          ? 3
-          : kind === 'compare'
-            ? 2
-            : 12;
+    const min =
+      kind === 'toc' ? 0 : ['compare', 'carousel', 'layers', 'columns'].includes(kind) ? 2 : 1;
+    const max =
+      kind === 'layers'
+        ? 4
+        : link
+          ? 1
+          : kind === 'toc'
+            ? 0
+            : kind === 'columns'
+              ? 3
+              : kind === 'compare'
+                ? 2
+                : 12;
     const staged = {};
     const field = (box, label, value, limit, multiline = false) => {
       const input = el(el(box, 'label', '', label), multiline ? 'textarea' : 'input');

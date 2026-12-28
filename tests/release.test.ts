@@ -16,12 +16,23 @@ const designerFiles = [
   'render.js',
   'sync.js',
   'style.css',
+  'native.js',
+  'composer.js',
+  'composer.css',
+  'editorial.js',
+  'rich.js',
+  'skills.js',
+  'guide.js',
+  'library.js',
+  'library.css',
+  'stories.js',
 ];
 const publicRoot = new Set([
   ...designerFiles.map((name) => 'designer/' + name),
   'index.html',
   'app.js',
   'listing.js',
+  'live.css',
   'listing.css',
   'reader.js',
   'style.css',
@@ -62,6 +73,8 @@ test('Pages contains only visitor assets, published media and public routes', as
   for (const url of siteFiles(site)) expected.add(url.slice(1));
   for (const { id } of readLocales()) {
     expected.add(id + '/index.html');
+    expected.add(id + '/entries.json');
+    expected.add(id + '/previews.json');
     if (!site.hidden.includes('experience') && site.jobs.length)
       expected.add(id + '/experience/index.html');
     for (const kind of ['blog', 'portfolio'] as const)
@@ -101,6 +114,9 @@ test('Pages contains only visitor assets, published media and public routes', as
 
 test('the browser Studio ships only static assets and is linked only on starter profiles', async () => {
   assert.deepEqual((await readdir('dist/designer')).sort(), [...designerFiles].sort());
+  const html = await readFile('dist/designer/index.html', 'utf8');
+  assert.match(html, /data-local-studio="true"/);
+  assert.doesNotMatch(html, /data-cloud="true"/);
   const { site } = await loadSite();
   for (const { id } of readLocales()) {
     const home = await readFile('dist/' + id + '/index.html', 'utf8');
