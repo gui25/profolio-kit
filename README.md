@@ -225,3 +225,7 @@ Template created by [Guilherme Bernardo Silva](https://github.com/gui25). [MIT](
 Open **Pages → Portfolio** in Studio to edit a project. Select its title or description to type directly. Use `/` in the body to add blocks. In project properties, choose a linked experience or leave the field empty. Turn on **Show in experience** to add a card to that role. Turning it off keeps the link from the project to the role. Removing a role leaves its projects and their URLs intact.
 
 Review each language before publishing. The local editor saves to the current browser. The connected Studio publishes to the existing Vercel reader without a separate service.
+
+### Homepage highlights
+
+In Studio, open **Pages → Projects → Homepage highlights**. Pick up to three projects per language and drag the handles or use the move buttons. Choose **Apply** to preview the order. The first project also appears in the introduction. The full portfolio keeps its original order. Clear the selection to keep only the link to the collection, or use **Automatic** to follow the first three entries again. Publish the profile to update the whole selection together.

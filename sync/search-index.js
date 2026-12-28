@@ -9,6 +9,7 @@ import {
 import { articleRoutes, experienceRoutes, projectCover, projectRoutes } from './article-page.js';
 import { sourceProjectRoutes } from './metadata.js';
 import {
+  homeProjects,
   stackTags,
   relatedProjects,
   projectMeta,
@@ -90,7 +91,9 @@ function projectCards(doc, cards, view, listing, origin) {
   const lang = view.lang;
   const existing = new Map(cards.map((card) => [attr(card, 'href'), card]));
   const heading = listing ? 'h2' : 'h3';
-  const projects = view.projects.filter((p) => p.title?.trim());
+  const projects = listing
+    ? view.projects.filter((p) => p.title?.trim())
+    : homeProjects(view.projects);
   function paint(art, project, image, eager = false) {
     if (!art) return;
     const label = find(art, (node) => hasClass(node, 'art-title'));
@@ -194,7 +197,9 @@ function projectCards(doc, cards, view, listing, origin) {
 // Record the ordinary card links in CollectionPage before moving them into
 // headings. This keeps interactive block controls outside all other links.
 function projectVisuals(doc, ordered, view, listing) {
-  const projects = view.projects.filter((p) => p.title?.trim());
+  const projects = listing
+    ? view.projects.filter((p) => p.title?.trim())
+    : homeProjects(view.projects);
   let remaining = 300000;
   function paint(card, project, index) {
     if (!card) return;
@@ -609,7 +614,8 @@ export function indexPage(html, data, lang, section, origin) {
       : entries.some((post) => !post.page);
     renderList(doc, area, list, ordered, listing, realContent, lang, origin);
     if (projects) projectVisuals(doc, ordered, view, listing);
-    if (projects && !listing && !ordered.length) setAttr(area, 'hidden', '');
+    if (projects && !listing && !view.projects.some((p) => p.title?.trim()))
+      setAttr(area, 'hidden', '');
   }
   if (view?.uiText) {
     doc ??= parse(html);

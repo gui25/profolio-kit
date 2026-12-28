@@ -1,6 +1,13 @@
 import { staticHead } from './public-head.mjs';
 import { createHash } from 'node:crypto';
-import { introPosition, pageSlug, projectLink, nameSuffix, modeCSS } from './native.js';
+import {
+  homeProjects,
+  introPosition,
+  pageSlug,
+  projectLink,
+  nameSuffix,
+  modeCSS,
+} from './native.js';
 import { articlePage, experiencePage, projectPage, projectCover } from './article-page.js';
 import { articleBody } from './article-body.js';
 import { detailRelationships, indexPage, sitemap, renderLabels } from './search-index.js';
@@ -82,7 +89,7 @@ function introLayout(hero, view) {
       (item.id === 'feature' &&
         (!visible('portfolio') ||
           view.hero === 'text' ||
-          (!view.image && !view.projects.some((p) => p.title.trim())))),
+          (!view.image && !homeProjects(view.projects).length))),
   }));
   const position = introPosition(items);
   if (position) set(inner, 'data-feature-position', position);
