@@ -1150,6 +1150,21 @@ export async function readImage(file, maxSide = 1600) {
 // an editable list are not identities and can change on each reorder.
 export function publishItem(live, draft, selection) {
   const candidate = publicContent(draft);
+  if (selection?.kind === 'theme') {
+    // Only copy validated design tokens onto already public profiles. A
+    // language that hasn't been released must not appear as a side effect.
+    assert(live && candidate.appearance, 'Publish a site and choose a theme first');
+    const release = publicContent(live);
+    for (const target of [release, ...Object.values(release.translations ?? {})]) {
+      const source =
+        target.lang === candidate.lang ? candidate : candidate.translations?.[target.lang];
+      target.appearance = source?.appearance ?? {
+        ...(target.appearance ?? candidate.appearance),
+        initial: candidate.appearance.initial,
+      };
+    }
+    return publicContent(release);
+  }
   // Validate a batch against the same two snapshots. The server writes the
   // final result once with the original ETag, never a series of partial writes.
   const items = selection?.kind === 'batch' ? selection.items : [selection];

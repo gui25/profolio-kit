@@ -642,6 +642,7 @@ export function editorial({
     };
     let ready = false,
       partial = false,
+      themeOnly = false,
       selection,
       send;
     const selected = new Set();
@@ -650,9 +651,11 @@ export function editorial({
     function update() {
       if (!send) return;
       send.disabled = !ready || (partial && !selection);
-      send.textContent = partial
-        ? t('Publish selected', 'Publicar seleção') + ' (' + selected.size + ')'
-        : t('Publish entire site', 'Publicar site completo');
+      send.textContent = themeOnly
+        ? t('Publish theme only', 'Publicar só o tema')
+        : partial
+          ? t('Publish selected', 'Publicar seleção') + ' (' + selected.size + ')'
+          : t('Publish entire site', 'Publicar site completo');
     }
     studioRequest('live', null)
       .then((live) => {
@@ -688,7 +691,9 @@ export function editorial({
         selector.add(new Option(t('Entire site', 'Site completo'), 'all'));
         if (eligible.length)
           selector.add(new Option(t('Choose pages', 'Escolher páginas'), 'pages'));
-        else selector.disabled = true;
+        if (!first && page.appearance)
+          selector.add(new Option(t('Theme only', 'Só o tema'), 'theme'));
+        selector.disabled = selector.options.length === 1;
         const box = details(
           mount,
           t('Changed pages', 'Páginas alteradas') + ' (' + rows.length + ')',
@@ -702,14 +707,22 @@ export function editorial({
           candidate = page;
           note.textContent = partial
             ? t(
-                'Only checked pages change. To update the theme, publish the entire site.',
-                'Só as páginas marcadas serão atualizadas. Para atualizar o tema, publique o site completo.',
+                'Only checked pages change. Theme settings are excluded.',
+                'Só as páginas marcadas serão atualizadas. O tema não será alterado.',
               )
             : t(
                 'Includes site settings, all languages and removals.',
                 'Inclui configurações, todos os idiomas e remoções.',
               );
-          if (partial && selected.size) {
+          if (themeOnly) {
+            const request = { kind: 'theme', etag: live.etag };
+            candidate = preview(live.data, page, request);
+            selection = request;
+            note.textContent = t(
+              'Only theme settings will change. Published content stays as it is.',
+              'Só o tema será atualizado. O conteúdo publicado será mantido.',
+            );
+          } else if (partial && selected.size) {
             const items = Array.from(selected, ({ kind, key, lang }) => ({ kind, key, lang }));
             const request = { kind: 'batch', items, etag: live.etag };
             try {
@@ -745,9 +758,16 @@ export function editorial({
           update();
         }
         function display() {
-          partial = selector.value === 'pages';
+          themeOnly = selector.value === 'theme';
+          partial = themeOnly || selector.value === 'pages';
+          box.hidden = themeOnly || !rows.length;
+          summary.hidden = themeOnly;
+          const list = mount.querySelector(':scope > ul');
+          if (list) list.hidden = themeOnly;
+          report.hidden = themeOnly;
           results.replaceChildren();
-          box.open = partial;
+          box.open = partial && !themeOnly;
+          if (themeOnly) return refresh();
           for (const row of rows) {
             const label = [modes[row.change], row.lang, labels[row.kind], row.title].join(' · ');
             if (!partial || !row.selectable) {
@@ -788,7 +808,8 @@ export function editorial({
           'Não foi possível comparar com o site publicado. Só a publicação completa está disponível.',
         );
         mount.replaceChildren();
-        partial = false;
+        partial = themeOnly = false;
+        summary.hidden = report.hidden = false;
         selection = undefined;
         update();
       });

@@ -133,3 +133,28 @@ test('Both Studio endpoints require an explicit empty live revision and create-o
     assert.equal(writes, 2);
   }
 });
+test('Theme-only release preserves live content and omits private languages and edits', async () => {
+  const { defaultAppearance } = await import('../sync/native.js');
+  const live = publicContent({
+    ...defaults(),
+    translations: { 'pt-BR': { ...defaults(), lang: 'pt-BR' } },
+  });
+  const selection = { kind: 'theme', etag: 'v1' };
+  const updated = { ...draft, appearance: defaultAppearance() };
+  updated.appearance.initial = 'light';
+  updated.translations = {
+    ...draft.translations,
+    'pt-BR': {
+      ...draft.translations['pt-BR'],
+      appearance: { ...defaultAppearance('#224477'), initial: 'light' },
+    },
+  };
+  const result = publishItem(live, updated, selection);
+  assert.equal(result.appearance.initial, 'light');
+  assert.equal(result.translations['pt-BR'].appearance.dark.accent, '#224477');
+  delete result.appearance;
+  delete result.translations['pt-BR'].appearance;
+  assert.deepEqual(result, live);
+  assert.throws(() => publishItem(null, updated, selection));
+  assert.throws(() => publishItem(live, draft, selection));
+});
