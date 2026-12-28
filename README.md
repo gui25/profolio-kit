@@ -21,6 +21,18 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-292929" alt="MIT license"></a>
 </p>
 
+## Local agent workflows
+
+After `npm ci`, run `npm run agent -- list` to see the [workflow index](AGENTS.md). Codex can read the repository skills in `.agents/skills/`. Claude Code imports the same index through [CLAUDE.md](CLAUDE.md). For any other assistant, attach the matching Markdown file or paste the output of `npm run agent -- show storybook`. Automatic discovery depends on the client.
+
+```sh
+npm run agent -- draft blog keyboard-focus
+npm run agent -- draft portfolio design-system
+npm run agent -- show test
+```
+
+Drafts start in English, respect the content schema and never replace an existing file. Edit the placeholder text before publishing. The commands run locally without inference, credentials or extra Vercel resources. Your chosen agent may have its own usage costs.
+
 ## Deploy to Vercel
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgui25%2Fprofolio-kit&env=STUDIO_PASSWORD&envDescription=Use%20a%20random%20Studio%20password%20of%20at%20least%2020%20characters.%20Save%20it%20to%20sign%20in%20at%20%2Fdesigner%2F.&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%2C%22envVarPrefix%22%3A%22DRAFT%22%7D%2C%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22public%22%2C%22envVarPrefix%22%3A%22LIVE%22%7D%5D)
