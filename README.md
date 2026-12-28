@@ -219,3 +219,9 @@ English · [Português](https://gui25.github.io/profolio-kit/pt-BR/) · [Españo
 ## Credits
 
 Template created by [Guilherme Bernardo Silva](https://github.com/gui25). [MIT](LICENSE) covers the project code. Third-party fonts and marks have [their own terms](docs/credits.md).
+
+## Projects and work experience
+
+Open **Pages → Portfolio** in Studio to edit a project. Select its title or description to type directly. Use `/` in the body to add blocks. In project properties, choose a linked experience or leave the field empty. Turn on **Show in experience** to add a card to that role. Turning it off keeps the link from the project to the role. Removing a role leaves its projects and their URLs intact.
+
+Review each language before publishing. The local editor saves to the current browser. The connected Studio publishes to the existing Vercel reader without a separate service.
