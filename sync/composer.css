@@ -1469,3 +1469,121 @@ dialog.story-settings[open] {
 .block-accent button:disabled {
   opacity: 0.5;
 }
+
+.doc-batch[hidden],
+.doc-dock:has(.doc-batch:not([hidden])) > :not(.doc-batch),
+.picking .doc-block :is(.doc-add, .preview-edit, .preview-remove) {
+  display: none !important;
+}
+.doc-batch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+.doc-batch span {
+  padding-inline: 8px;
+  font-size: 13px;
+}
+.doc-batch button {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 14px;
+}
+.doc-batch .danger {
+  color: var(--hot);
+}
+.picking .doc-block {
+  cursor: pointer;
+  border-radius: 8px;
+  outline: 1px dashed var(--outline);
+}
+.picking .doc-block[data-picked] {
+  outline: 2px solid var(--hot);
+  background: color-mix(in srgb, var(--hot) 9%, transparent);
+}
+.picking .doc-block .doc-grip[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+.picking .doc-block .doc-grip[aria-pressed='true'] svg {
+  display: none;
+}
+.picking .doc-block .doc-grip[aria-pressed='true']:before {
+  content: '✓';
+}
+.doc-copied:not(:empty) {
+  position: fixed;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: var(--bg);
+  border-radius: 12px;
+  padding: 12px;
+  font:
+    500 14px/1.4 Inter,
+    system-ui,
+    sans-serif;
+  z-index: 101;
+  pointer-events: none;
+  width: max-content;
+  max-width: calc(100% - 24px);
+}
+@media (max-width: 700px) {
+  .doc-dock:has(.doc-batch:not([hidden])) {
+    width: min(440px, calc(100% - 16px));
+  }
+  .doc-batch {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .doc-batch span {
+    grid-column: span 4;
+  }
+  .doc-batch button {
+    font-size: 13px;
+    padding-inline: 2px;
+    min-width: 0;
+  }
+  .doc-batch button:first-of-type,
+  .doc-batch button:nth-of-type(n + 4) {
+    grid-column: span 2;
+  }
+}
+
+.doc-trail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  margin-block: 4px;
+  color: var(--dim);
+  font:
+    500 13px/1.4 Inter,
+    system-ui,
+    sans-serif;
+  letter-spacing: normal;
+}
+.doc-trail button {
+  color: var(--text);
+  font: inherit;
+  min-height: 44px;
+  padding: 0;
+  white-space: nowrap;
+}
+.doc-trail button:is(:hover, :focus-visible) {
+  color: var(--hot);
+  text-decoration: underline;
+}
+.doc-trail [aria-current] {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reading-doc .doc-trail {
+  display: none;
+}

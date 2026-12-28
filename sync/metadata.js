@@ -42,7 +42,7 @@ export function editionMetadata(data, path, canonical, label, search = '') {
   // Cross-language fallback articles retain the metadata of their canonical source.
   if (url.pathname !== path) return;
   const posts = (data.posts || [])
-    .filter((item) => item.lang === lang && !item.draft)
+    .filter((item) => item.lang === lang && !item.standalone && !item.draft)
     .sort((a, b) => b.date.localeCompare(a.date));
   const query = new URLSearchParams(search);
   let name, description, title, kind, entry;

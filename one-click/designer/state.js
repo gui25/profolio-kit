@@ -859,6 +859,7 @@ export function normalize(data) {
         'body',
         'date',
         'draft',
+        'standalone',
         'mdx',
         'blockPreviews',
         'media',
@@ -866,6 +867,10 @@ export function normalize(data) {
         'description',
       ]);
       const { lang, slug, date, draft } = post;
+      assert(
+        post.standalone === undefined || (post.standalone === true && !post.page),
+        'Invalid standalone page.',
+      );
       assert(
         typeof lang === 'string' &&
           (lang === page.lang || Object.hasOwn(page.translations ?? {}, lang)),
@@ -892,6 +897,7 @@ export function normalize(data) {
       const doc = documentFields(post, budget);
       const { body } = doc;
       assert(typeof body === 'string' && (!doc.page || doc.page === slug), 'Invalid article.');
+      if (post.standalone) doc.standalone = true;
       if (post.description !== undefined)
         doc.description = text(post.description, 600, 'description');
       assert(draft || (title.trim() && body.trim()), 'Published posts require a title and body.');
@@ -946,12 +952,14 @@ export function publicContent(data) {
         view.labels.projects = '';
       }
       if (hidden.has('blog') && page.posts)
-        page.posts = page.posts.filter((post) => post.lang !== view.lang);
+        page.posts = page.posts.filter((post) => post.standalone || post.lang !== view.lang);
     }
     if (view.listings?.blog?.order) {
       const allowed = new Set(
         (page.posts || [])
-          .filter((post) => post.lang === view.lang && !post.draft && !post.page)
+          .filter(
+            (post) => post.lang === view.lang && !post.draft && !post.page && !post.standalone,
+          )
           .map((post) => 'post/' + post.slug),
       );
       view.listings.blog.order = view.listings.blog.order.filter(
@@ -1082,6 +1090,21 @@ export async function readImage(file, maxSide = 1600) {
 export function publishItem(live, draft, selection) {
   const release = publicContent(live),
     candidate = publicContent(draft);
+  // Validate a batch against the same two snapshots. The server writes the
+  // final result once with the original ETag, never a series of partial writes.
+  const items = selection?.kind === 'batch' ? selection.items : [selection];
+  assert(Array.isArray(items) && items.length && items.length <= 1600, 'Invalid selection');
+  const seen = new Set();
+  for (const item of items) {
+    const id = JSON.stringify([item?.lang, item?.kind, item?.key]);
+    assert(!seen.has(id), 'Duplicate selection');
+    seen.add(id);
+    mergePublicRecord(release, candidate, item);
+  }
+  return publicContent(release);
+}
+
+function mergePublicRecord(release, candidate, selection) {
   const { lang, kind, key } = selection;
   assert(
     typeof lang === 'string' && Object.hasOwn(languages, lang) && typeof key === 'string' && key,
@@ -1092,12 +1115,13 @@ export function publishItem(live, draft, selection) {
     to = edition(release);
   assert(from && to, 'Publish the language first');
   assert(
-    !to.sections?.some(
-      (section) =>
-        section.hidden &&
-        section.id ===
-          (kind === 'project' ? 'portfolio' : kind === 'experience' ? 'experience' : 'blog'),
-    ),
+    kind === 'standalone' ||
+      !to.sections?.some(
+        (section) =>
+          section.hidden &&
+          section.id ===
+            (kind === 'project' ? 'portfolio' : kind === 'experience' ? 'experience' : 'blog'),
+      ),
     'Publish the section first',
   );
   let source, target, identity;
@@ -1113,10 +1137,13 @@ export function publishItem(live, draft, selection) {
     target = to.projects;
     identity = (item) => item.id || item.page || item.url;
   } else {
-    assert(kind === 'post', 'Invalid selection');
+    assert(kind === 'post' || kind === 'standalone', 'Invalid selection');
     source = candidate.posts || [];
     target = release.posts ??= [];
-    identity = (item) => (item.lang === lang ? (item.page ? 'page/' : 'post/') + item.slug : null);
+    identity = (item) =>
+      item.lang === lang && !!item.standalone === (kind === 'standalone')
+        ? (item.standalone ? 'pages/' : item.page ? 'page/' : 'post/') + item.slug
+        : null;
   }
   const matches = source.filter((item) => identity(item) === key);
   assert(
@@ -1134,5 +1161,4 @@ export function publishItem(live, draft, selection) {
   }
   if (i === -1) target.unshift(matches[0]);
   else target[i] = matches[0];
-  return publicContent(release);
 }

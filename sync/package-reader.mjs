@@ -83,6 +83,8 @@ export async function packageReader(url, output = '.vercel/output', editor) {
     slug +
     ')?|portfolio|' +
     project +
+    '|pages/' +
+    slug +
     '|blog(?:/(?:posts/)?' +
     slug +
     ')?))?';

@@ -133,7 +133,26 @@ export function openLibrary(ctx) {
   const brand = node(heading, 'h2', '', t('Component library', 'Biblioteca'));
   brand.id = 'library-title';
   const total = node(heading, 'span', 'lib-count', String(list.length));
-  const book = node(heading, 'a', 'lib-storybook', 'Storybook ↗');
+  // Keep the live Studio selection mounted while the technical catalog is open.
+  const embedded = button(heading, 'Storybook', toggleBook, 'lib-embedded');
+  embedded.hidden = true;
+  embedded.setAttribute('aria-expanded', 'false');
+  const book = node(heading, 'a', 'lib-storybook', '↗');
+  function toggleBook() {
+    const open = modal.toggleAttribute('data-storybook');
+    embedded.setAttribute('aria-expanded', String(open));
+    embedded.textContent = open ? t('← Library', '← Biblioteca') : 'Storybook';
+    if (!open) {
+      modal.querySelector('.lib-technical')?.remove();
+      embedded.focus();
+      resize();
+      return;
+    }
+    const iframe = node(modal, 'iframe', 'lib-technical');
+    iframe.title = t('Developer Storybook', 'Storybook técnico');
+    iframe.referrerPolicy = 'no-referrer';
+    iframe.src = book.href;
+  }
   book.target = '_blank';
   book.rel = 'noopener noreferrer';
   book.hidden = true;
@@ -144,7 +163,7 @@ export function openLibrary(ctx) {
   fetch(new URL('catalog.json', base), { credentials: 'omit', referrerPolicy: 'no-referrer' })
     .then((response) => response.ok && response.json())
     .then((info) => {
-      if (info?.version === 1) book.hidden = false;
+      if (info?.version === 1) embedded.hidden = book.hidden = false;
     })
     .catch(() => {});
   function linkStory() {
@@ -169,10 +188,58 @@ export function openLibrary(ctx) {
   search.type = 'search';
   search.placeholder = t('Find a component…', 'Buscar componente…');
   search.setAttribute('aria-label', search.placeholder);
+  // Remember only opaque IDs on this device. Never persist names, properties, or drafts.
+  const key = 'profolio:library:' + ctx.lang + ':';
+  function readList(name) {
+    try {
+      const stored = JSON.parse(localStorage.getItem(key + name));
+      if (Array.isArray(stored)) return stored.filter((id) => typeof id === 'string');
+    } catch {
+      /* Browser storage is optional. */
+    }
+    return [];
+  }
+  function saveList(name, ids) {
+    try {
+      localStorage.setItem(key + name, JSON.stringify(ids));
+    } catch {
+      /* Keep in memory. */
+    }
+  }
+  const favorites = new Set(readList('favorites'));
+  let recent = readList('recent');
+  const lists = {
+    all: t('All components', 'Todos os componentes'),
+    favorites: t('Favorites', 'Favoritos'),
+    recent: t('Recently viewed', 'Recentes'),
+  };
+  const filter = select(rail, t('Filter components', 'Filtrar componentes'), lists, 'all', () => {
+    results.scrollTop = 0;
+    showList();
+  });
   const results = node(rail, 'div', 'lib-results');
   const workspace = node(modal, 'div', 'lib-work');
   const titlebar = node(workspace, 'div', 'lib-title');
   const title = node(titlebar, 'h3');
+  const favorite = button(
+    titlebar,
+    '',
+    () => {
+      if (favorites.has(current.id)) favorites.delete(current.id);
+      else favorites.add(current.id);
+      saveList('favorites', [...favorites]);
+      favoriteState();
+      showList();
+    },
+    'lib-favorite',
+  );
+  function favoriteState() {
+    const on = favorites.has(current.id);
+    favorite.textContent = on ? '★' : '☆';
+    favorite.title = t('Favorite', 'Favorito') + ' · ' + label(current.name);
+    favorite.setAttribute('aria-label', favorite.title);
+    favorite.setAttribute('aria-pressed', String(on));
+  }
   const category = node(titlebar, 'span');
   const enlarge = button(
     titlebar,
@@ -256,31 +323,43 @@ export function openLibrary(ctx) {
     if (open && !menuMedia.matches) search.focus();
     else if (menuMedia.matches) browse.focus();
   }
+  function choose(story) {
+    toggleMenu(false);
+    recent = [story.id, ...recent.filter((id) => id !== story.id)].slice(0, 12);
+    saveList('recent', recent);
+    if (current === story) return showList();
+    current = story;
+    values = {};
+    variant = 0;
+    state = stateMenu.value = 'default';
+    tab = 'controls';
+    refresh();
+  }
   function showList() {
     const term = fold(search.value.trim());
     results.replaceChildren();
     let count = 0;
-    for (const [key, names] of Object.entries(groups)) {
+    const mode = filter.value;
+    const sections = mode === 'all' ? groups : { [mode]: [lists[mode], lists[mode]] };
+    for (const [key, names] of Object.entries(sections)) {
       const matches = list.filter(
         (s) =>
-          s.category === key &&
+          (mode === 'recent'
+            ? recent.includes(s.id)
+            : mode === 'favorites'
+              ? favorites.has(s.id)
+              : s.category === key) &&
           fold([s.id, ...s.name, ...s.description, ...names].join(' ')).includes(term),
       );
+      if (mode === 'recent') matches.sort((a, b) => recent.indexOf(a.id) - recent.indexOf(b.id));
       if (!matches.length) continue;
       count += matches.length;
       const head = node(results, 'div', 'lib-group', label(names));
       node(head, 'span', '', String(matches.length));
       for (const story of matches) {
-        const pick = button(results, label(story.name), () => {
-          toggleMenu(false);
-          if (current === story) return;
-          current = story;
-          values = {};
-          variant = 0;
-          state = stateMenu.value = 'default';
-          tab = 'controls';
-          refresh();
-        });
+        const pick = button(results, label(story.name), () => choose(story));
+        if (favorites.has(story.id))
+          node(pick, 'span', 'lib-star', '★').setAttribute('aria-hidden', 'true');
         pick.dataset.story = story.id;
         const thumb = node(pick, 'span', 'lib-mini');
         pick.prepend(thumb);
@@ -333,7 +412,17 @@ export function openLibrary(ctx) {
         results,
         'p',
         '',
-        t('No matches. Try another name.', 'Nenhum resultado. Tente outro nome.'),
+        !term && mode === 'favorites'
+          ? t(
+              'Use ☆ beside a component name to save it here.',
+              'Use ☆ ao lado do nome para salvar um favorito.',
+            )
+          : !term && mode === 'recent'
+            ? t(
+                'Components you open will appear here.',
+                'Os componentes que você abrir aparecerão aqui.',
+              )
+            : t('No matches. Try another name.', 'Nenhum resultado. Tente outro nome.'),
       );
   }
   search.oninput = showList;
@@ -481,6 +570,18 @@ export function openLibrary(ctx) {
         button(panel, t('Open section', 'Abrir seção'), () =>
           finish(() => ctx.section(current.section)),
         );
+      const peers = list.filter((s) => s !== current && s.category === current.category);
+      if (peers.length) {
+        const related = node(panel, 'div', 'lib-related');
+        node(related, 'strong', '', t('Related components', 'Componentes relacionados'));
+        const rank = (s) =>
+          s.id.split('-').filter((word) => current.id.split('-').includes(word)).length;
+        for (const story of peers.sort((a, b) => rank(b) - rank(a)).slice(0, 3))
+          button(related, label(story.name), () => {
+            choose(story);
+            favorite.focus({ preventScroll: true });
+          });
+      }
     } else if (tab === 'usage') {
       const links = ctx.usage(current);
       if (!links.length)
@@ -649,6 +750,7 @@ export function openLibrary(ctx) {
   function refresh() {
     modal.removeAttribute('data-expanded');
     updateSize();
+    favoriteState();
     title.textContent = label(current.name);
     category.textContent = label(groups[current.category]);
     showList();
@@ -658,7 +760,10 @@ export function openLibrary(ctx) {
     workspace.scrollTop = 0;
   }
   modal.addEventListener('cancel', (e) => {
-    if (modal.hasAttribute('data-expanded') && !modal.hasAttribute('data-menu')) {
+    if (modal.hasAttribute('data-storybook')) {
+      e.preventDefault();
+      toggleBook();
+    } else if (modal.hasAttribute('data-expanded') && !modal.hasAttribute('data-menu')) {
       e.preventDefault();
       modal.removeAttribute('data-expanded');
       updateSize();

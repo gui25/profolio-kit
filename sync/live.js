@@ -30,7 +30,10 @@ try {
       const publishedDescription = description?.content;
 
       applyPage(document, view, data.posts, location.pathname, false, null, rich);
-      if (state || document.querySelector('[data-studio-project],[data-studio-experience]')) {
+      if (
+        state ||
+        document.querySelector('[data-studio-project],[data-studio-experience],[data-studio-page]')
+      ) {
         document.title = publishedTitle;
         if (description) description.content = publishedDescription;
       } else if (!document.querySelector('[data-studio-article]'))

@@ -1,13 +1,20 @@
 import { parse, parseFragment, serialize } from 'parse5';
 import { escapeHtml as esc } from '../src/profile.ts';
 
-const pathFor = ({ lang, slug }) => '/' + lang + '/blog/posts/' + slug + '/';
+const pathFor = ({ lang, slug, standalone }) =>
+  '/' + lang + (standalone ? '/pages/' : '/blog/posts/') + slug + '/';
 
 // A source MDX override may have the same slug as a standalone Studio post.
 // Only advertise standalone editions with a real, public destination.
 export function articleRoutes(data, post) {
   const matches = (data.posts || [])
-    .filter((item) => !item.page && item.draft === false && item.slug === post.slug)
+    .filter(
+      (item) =>
+        !item.page &&
+        item.draft === false &&
+        !!item.standalone === !!post.standalone &&
+        item.slug === post.slug,
+    )
     .sort((a, b) => a.lang.localeCompare(b.lang));
   const routes = new Map(matches.map((item) => [item.lang, pathFor(item)]));
   return withDefault(routes);
@@ -135,7 +142,7 @@ function pageHead({
   };
   const trail = [
     [home, origin + '/' + lang + '/'],
-    [label, origin + '/' + lang + '/' + section + '/'],
+    ...(section === 'pages' ? [] : [[label, origin + '/' + lang + '/' + section + '/']]),
     [entry.title, url],
   ];
   const page = {
@@ -160,7 +167,7 @@ function pageHead({
     description,
     image,
     inLanguage: lang,
-    ...(experience
+    ...(experience || section === 'pages'
       ? page
       : {
           '@type': project ? 'CreativeWork' : 'BlogPosting',
@@ -222,7 +229,16 @@ function listingMetadata(node) {
 
 export function articlePage(html, data, post, origin, body) {
   if (post.page || post.draft !== false) throw new Error('Missing published article');
-  return detailPage(html, data, post, post.lang, origin, body, 'blog', articleRoutes(data, post));
+  return detailPage(
+    html,
+    data,
+    post,
+    post.lang,
+    origin,
+    body,
+    post.standalone ? 'pages' : 'blog',
+    articleRoutes(data, post),
+  );
 }
 
 export function projectPage(html, data, project, lang, origin, body) {
@@ -298,11 +314,13 @@ function detailPage(html, data, entry, lang, origin, body, section, routes) {
   const home =
     plain(elements.find((n) => attr(n, 'href') === '/' + lang + '/#home') || {}).trim() ||
     profile.name;
-  const label = plain(listing).trim();
+  const label = section === 'pages' ? home : plain(listing).trim();
   for (const node of elements) {
     if (node.tagName !== 'a') continue;
     const locale = attr(node, 'hreflang');
     if (routes.has(locale)) put(node, 'href', routes.get(locale));
+    else if (section === 'pages' && locale && /^[a-z]{2}(?:-[A-Z]{2})?$/.test(locale))
+      put(node, 'href', '/' + locale + '/');
     if (attr(node, 'class') === 'brand') put(node, 'aria-label', profile.name + ' · ' + home);
   }
   const footer = elements.find((n) => n.tagName === 'footer');
@@ -349,12 +367,11 @@ function detailPage(html, data, entry, lang, origin, body, section, routes) {
       : '<time class="byline" datetime="' + esc(entry.date) + '">' + esc(date) + '</time>';
   const article = parseFragment(
     '<article class="reading wrap" data-studio-' +
-      (experience ? 'experience' : project ? 'project' : 'article') +
+      (experience ? 'experience' : project ? 'project' : section === 'pages' ? 'page' : 'article') +
       ' aria-labelledby="entry-title">' +
       '<div class="measure"><div class="entry-top"><a class="section-link" href="/' +
       esc(lang) +
-      '/' +
-      section +
+      (section === 'pages' ? '' : '/' + section) +
       '/"><span aria-hidden="true">' +
       (rtl ? '→' : '←') +
       '</span> ' +
