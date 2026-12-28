@@ -263,23 +263,16 @@
     padding: 0.77rem 0.66rem;
   }
   .modal {
-    padding: 1.3rem;
-  }
-  .modal-heading {
-    margin-bottom: 1rem;
+    padding: 0 1.3rem 1.3rem;
   }
 }
-@media (max-width: 795px) and (min-height: 410px) {
-  #languages {
-    scroll-padding-block-start: 5rem;
+@media (max-height: 410px) {
+  .modal-heading {
+    padding-block: 0.35rem;
+    margin-bottom: 0.35rem;
   }
-  #languages .modal-heading {
-    position: sticky;
-    top: 0;
-    background: var(--panel);
-    margin-top: -1.3rem;
-    padding-block: 1rem 0.65rem;
-    z-index: 1;
+  .modal-heading h2 {
+    font-size: 1.2rem;
   }
 }
 @media (max-width: 520px) {
@@ -355,7 +348,7 @@
     font-size: 1.45rem;
   }
   .modal {
-    padding: 1.1rem;
+    padding: 0 1.1rem 1.1rem;
   }
   .language-list {
     gap: 0.18rem;

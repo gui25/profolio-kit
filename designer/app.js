@@ -297,6 +297,7 @@ function error(e) {
   status(t('Not saved · ', 'Não salvo · ') + e.message, true);
 }
 let previewList = '';
+let listSearch;
 let data = sample(),
   tab = 0,
   inspected = null,
@@ -1258,6 +1259,10 @@ function remember(key) {
 function buttons() {
   $('undo').disabled = !past.length;
   $('redo').disabled = !future.length;
+  for (const id of ['undo', 'redo']) {
+    const mobile = $('mobile-' + id);
+    if (mobile) mobile.disabled = $(id).disabled;
+  }
 }
 function update(rebuild = true, preview = true, remote = false) {
   if (cloud && !remote) {
@@ -1341,6 +1346,7 @@ function paint(reset = false, showIndex = false) {
     const post = blog && inspected !== null && !showIndex ? postsHere()[postIndex] : null;
     const route = previewList || (blog ? 'blog' : '');
     const key = lang + (route ? '/' + route : '');
+    if (listSearch?.key !== key) listSearch = undefined;
     const icon = document.getElementById('studio-favicon');
     if (icon) icon.href = data.favicon || siteOrigin + '/mark.svg';
     if ($('studio-pages')) $('studio-pages').value = route;
@@ -1821,9 +1827,11 @@ function decorateCollection(doc, page, section, listing) {
     option(t('Page properties', 'Propriedades da página'), () => openProperties(item, post, job));
     if (!job && !post)
       option(t('Change component', 'Trocar componente'), () => componentPicker(item));
-    option(t('Move earlier', 'Mover para antes'), () => move(page, at, at - 1)).disabled = at === 0;
-    option(t('Move later', 'Mover para depois'), () => move(page, at, at + 1)).disabled =
-      at === ordered.length - 1;
+    const previous = ordered.findLastIndex(({ card }, i) => i < at && !card.hidden);
+    const next = ordered.findIndex(({ card }, i) => i > at && !card.hidden);
+    option(t('Move earlier', 'Mover para antes'), () => move(page, at, previous)).disabled =
+      previous < 0;
+    option(t('Move later', 'Mover para depois'), () => move(page, at, next)).disabled = next < 0;
     if (!listing)
       option(t('Edit full list', 'Editar lista completa'), () => visitCollection(section));
     const original = post && item.page;
@@ -1850,25 +1858,32 @@ function decorateCollection(doc, page, section, listing) {
     );
     remove.disabled = !!original && !data.posts?.includes(item);
     menu.showPopover();
-    const box = trigger.getBoundingClientRect();
-    menu.style.left =
-      Math.max(
-        8,
-        Math.min(
-          box.right - menu.offsetWidth,
-          doc.documentElement.clientWidth - menu.offsetWidth - 8,
-        ),
-      ) + 'px';
-    menu.style.top =
-      Math.max(
-        8,
-        box.bottom + menu.offsetHeight < doc.documentElement.clientHeight
-          ? box.bottom + 4
-          : box.top - menu.offsetHeight - 4,
-      ) + 'px';
+    function position() {
+      const box = trigger.getBoundingClientRect();
+      menu.style.left =
+        Math.max(
+          8,
+          Math.min(
+            box.right - menu.offsetWidth,
+            doc.documentElement.clientWidth - menu.offsetWidth - 8,
+          ),
+        ) + 'px';
+      menu.style.top =
+        Math.max(
+          8,
+          box.bottom + menu.offsetHeight < doc.documentElement.clientHeight
+            ? box.bottom + 4
+            : box.top - menu.offsetHeight - 4,
+        ) + 'px';
+    }
+    position();
+    doc.defaultView.addEventListener('resize', position);
     menu.querySelector('button')?.focus({ preventScroll: true });
     menu.ontoggle = () => {
-      if (!menu.matches(':popover-open')) menu.remove();
+      if (!menu.matches(':popover-open')) {
+        doc.defaultView?.removeEventListener('resize', position);
+        menu.remove();
+      }
     };
   }
 }
@@ -2159,7 +2174,24 @@ frame.onload = () => {
       }
       editLabels(doc, page);
     }
-    if (doc.querySelector('#results') && doc.querySelector('.list-filter')) rich.mountFilter(doc);
+    if (doc.querySelector('#results') && doc.querySelector('.list-filter')) {
+      rich.mountFilter(doc);
+      const query = doc.getElementById('list-query');
+      const filter = doc.getElementById('list-tag');
+      const key = currentPage().lang + '/' + (previewList || 'blog');
+      if (listSearch?.key === key) {
+        query.value = listSearch.words;
+        if (filter && Array.from(filter.options).some((o) => o.value === listSearch.tag))
+          filter.value = listSearch.tag;
+        query.dispatchEvent(new Event('input'));
+      }
+      const rememberSearch = () => {
+        listSearch = { key, words: query.value, tag: filter?.value };
+      };
+      query.addEventListener('input', rememberSearch);
+      filter?.addEventListener('change', rememberSearch);
+      doc.querySelector('.list-empty button')?.addEventListener('click', rememberSearch);
+    }
     rich.mountLabs(doc);
     rich.mountPreviews(doc, siteOrigin);
     if (doc.querySelector('main > .sample-demo')) bindAudio(doc);
@@ -2167,7 +2199,14 @@ frame.onload = () => {
       setPreviewTheme(doc, doc.documentElement.dataset.theme === 'light' ? 'dark' : 'light');
     });
     for (const el of doc.querySelectorAll('button[data-dialog]'))
-      el.onclick = () => doc.getElementById(el.dataset.dialog)?.showModal?.();
+      el.onclick = () => {
+        if (el.dataset.dialog === 'languages') {
+          open(t('Editing language', 'Idioma em edição'));
+          editions(sheet);
+          return;
+        }
+        doc.getElementById(el.dataset.dialog)?.showModal?.();
+      };
     for (const close of doc.querySelectorAll('dialog button'))
       if (!close.matches('[data-file]'))
         close.onclick = (event) => {
@@ -5005,7 +5044,7 @@ function editions(parent = panel) {
   const row = el('div', parent);
   row.className = 'edition';
   const picker = el('select', row);
-  picker.id = 'edition';
+  picker.id = parent === sheet ? 'sheet-edition' : 'edition';
   picker.setAttribute('aria-label', t('Editing language', 'Idioma em edição'));
   for (const id of [data.lang, ...Object.keys(data.translations || {})])
     picker.add(
@@ -5013,7 +5052,19 @@ function editions(parent = panel) {
     );
   picker.value = currentPage().lang;
   picker.onchange = async () => {
-    if (native) await catalog(picker.value);
+    if (native) {
+      picker.disabled = true;
+      try {
+        await catalog(picker.value);
+      } catch (e) {
+        picker.value = currentPage().lang;
+        error(e);
+        return;
+      } finally {
+        picker.disabled = false;
+      }
+      if (!picker.isConnected || (parent === sheet && !dialog.open)) return;
+    }
     edition = picker.value === data.lang ? null : picker.value;
     postIndex = 0;
     inspected = null;
@@ -5021,8 +5072,8 @@ function editions(parent = panel) {
     draw();
     paint(true);
     if (native) {
-      dialog.close();
-      $('files').focus();
+      if (dialog.open) dialog.close();
+      if (!editorDrawer.open) $('files').focus();
     } else $('edition').focus();
   };
   const add = act(
@@ -5395,20 +5446,27 @@ tools.forEach((name, i) =>
       ?.scrollIntoView();
   }),
 );
-let device = window.innerWidth <= 780 ? '390px' : '100%';
+let device =
+  native && matchMedia('(pointer: coarse) and (max-width: 1024px)').matches
+    ? '768px'
+    : window.innerWidth <= 780
+      ? '390px'
+      : '100%';
 function resizePreview() {
   const box = frame.parentElement;
   const css = getComputedStyle(box);
   const available = box.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
   if (available <= 0) return;
   const width =
-    device === '100%'
-      ? Math.max(1000, available)
-      : device === '390px'
-        ? narrow.matches
-          ? available
-          : Math.min(390, available)
-        : parseInt(device);
+    native && narrow.matches
+      ? available
+      : device === '100%'
+        ? Math.max(1000, available)
+        : device === '390px'
+          ? narrow.matches
+            ? available
+            : Math.min(390, available)
+          : parseInt(device);
   const ratio = Math.min(1, Math.max(1, available) / width);
   frame.style.width = width + 'px';
   frame.style.height = (box.clientHeight - parseFloat(css.paddingBottom)) / ratio + 'px';
@@ -5429,7 +5487,9 @@ for (const [name, size] of [
 }
 
 const full = $('fullscreen');
-const narrow = matchMedia('(max-width: 780px)');
+const narrow = matchMedia(
+  '(max-width: 780px), (pointer: coarse) and (max-width: 1024px) and (max-height: 500px)',
+);
 const switchView = el('button', document.querySelector('.tools'));
 switchView.id = 'view-mode';
 const eye =
@@ -5624,11 +5684,29 @@ pagePicker.setAttribute('aria-label', t('Edit page', 'Editar página'));
 for (const key of ['', 'experience', 'portfolio', 'blog'])
   el('option', pagePicker, key ? sectionNames[key] : t('Home', 'Início')).value = key;
 pagePicker.onchange = () => visitCollection(pagePicker.value);
+const quickTools = el('div', document.querySelector('.studio-header'));
+quickTools.className = 'mobile-tools';
+if (native) {
+  quickTools.append(hint);
+  for (const id of ['undo', 'redo']) {
+    const source = $(id);
+    const button = act(quickTools, '', () => source.click());
+    button.id = 'mobile-' + id;
+    button.setAttribute('aria-label', source.title);
+    button.innerHTML = source.innerHTML;
+    button.disabled = source.disabled;
+  }
+}
 function placeEditor() {
   const phone = touchMode();
   if (native) {
-    if (narrow.matches) hint.before(pagePicker);
-    else document.querySelector('.bar').insertBefore(pagePicker, $('sizes'));
+    if (narrow.matches) {
+      hint.before(pagePicker);
+      quickTools.append($('status'));
+    } else {
+      document.querySelector('.bar').insertBefore(pagePicker, $('sizes'));
+      document.querySelector('.tools').before($('status'));
+    }
   }
   if (canvasOnly && !narrow.matches) $('stage').prepend($('syncMessage'));
   else aside.prepend($('syncMessage'));
@@ -5692,7 +5770,18 @@ if (native) {
   };
   function fitKeyboard() {
     const viewport = window.visualViewport;
+    if (!viewport || viewport.scale !== 1) return;
     const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    const typing = inset > 90 && narrow.matches;
+    document.body.classList.toggle('keyboard-open', typing);
+    document.body.style.setProperty('--keyboard-inset', typing ? inset + 'px' : '0px');
+    if (typing && document.activeElement === frame) {
+      const focused = frame.contentDocument?.activeElement;
+      if (focused?.isContentEditable || focused?.matches('input,textarea'))
+        requestAnimationFrame(() =>
+          focused.scrollIntoView({ block: 'nearest', behavior: 'instant' }),
+        );
+    }
     editorDrawer.style.setProperty('--drawer-inset', inset + 'px');
     if (
       editorDrawer.open &&
@@ -5702,6 +5791,8 @@ if (native) {
       document.activeElement.scrollIntoView({ block: 'nearest' });
   }
   window.visualViewport?.addEventListener('resize', fitKeyboard);
+  window.visualViewport?.addEventListener('scroll', fitKeyboard);
+  fitKeyboard();
 }
 
 function showFields(index, section = '', item = 0) {
@@ -5806,7 +5897,6 @@ function mode(wide) {
   document.body.classList.toggle('wide', wide);
   if (native && !narrow.matches && frame.srcdoc) paint(false);
   if (native && narrow.matches && frame.srcdoc) {
-    device = '390px';
     paint(false, true);
   }
   $('stage').inert = !native && narrow.matches && !wide;
@@ -5819,7 +5909,7 @@ function mode(wide) {
   requestAnimationFrame(resizePreview);
 }
 mode(false);
-narrow.addEventListener('change', () => mode(false));
+narrow.addEventListener('change', () => mode(document.body.classList.contains('wide')));
 full.onclick = switchView.onclick = () => mode(!document.body.classList.contains('wide'));
 document.addEventListener('keydown', (e) => {
   if (!native && e.key === 'Escape' && !document.querySelector('dialog[open]')) mode(false);
@@ -5832,6 +5922,7 @@ function open(title) {
   el('h2', sheet, title).id = 'sheet-title';
   dialog.setAttribute('aria-labelledby', 'sheet-title');
   dialog.showModal();
+  dialog.scrollTop = 0;
 }
 function validated(fn) {
   try {

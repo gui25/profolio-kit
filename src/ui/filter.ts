@@ -17,7 +17,19 @@ export function mountFilter(doc: Document, view?: Window) {
       .normalize('NFC');
   const items = Array.from(doc.querySelectorAll<HTMLElement>('#results > [data-tags]'), (node) => {
     const tags: string[] = JSON.parse(node.dataset.tags!);
-    return { node, tags, words: normalize([node.textContent, ...tags].join(' ')) };
+    function words() {
+      if (view) return normalize([node.textContent, ...tags].join(' '));
+      const content = node.cloneNode(true) as HTMLElement;
+      content.querySelectorAll('.canvas-row-tools,.card-block,button').forEach((el) => el.remove());
+      return normalize([content.textContent, ...tags].join(' '));
+    }
+    const item = { node, tags, words: words() };
+    // An author may edit a title or summary without remounting the list.
+    if (!view)
+      node.addEventListener('input', () => {
+        item.words = words();
+      });
+    return item;
   });
   if (!items.length) {
     // No documents exist. A search reset cannot change this state.

@@ -433,7 +433,8 @@ function editPage(
   paper.classList.add('blocks');
   function locateText() {
     const first = paper.querySelector('[contenteditable],textarea');
-    const below = !!first && first.getBoundingClientRect().top > win.innerHeight - 100;
+    const below =
+      !!first && first.getBoundingClientRect().top > top.getBoundingClientRect().top - 32;
     jump.hidden = !below;
     tools.classList.toggle('before-content', below);
   }
@@ -661,17 +662,21 @@ function editPage(
     if (trigger && clear && trigger.textContent.startsWith('/')) trigger.replaceChildren();
   }
   function place(trigger) {
-    const rect = trigger.getBoundingClientRect(),
-      box = { left: 0, top: 0, width: win.innerWidth, bottom: win.innerHeight };
-    const below = Math.min(box.bottom, top.getBoundingClientRect().top) - rect.bottom - 12,
-      above = rect.top - box.top - 12;
+    const rect = trigger.getBoundingClientRect();
+    const bottom = Math.min(win.innerHeight, top.getBoundingClientRect().top) - 6;
+    const below = bottom - rect.bottom - 6;
+    const above = rect.top - 12;
+    const available = Math.max(0, bottom - 6);
+    // A mobile keyboard can leave room for just the sticky search bar on
+    // either side. Use the full area above the dock in that case.
+    const expand = Math.max(above, below) < 205 && !menuAnchor.slash;
     const down = below > 290 || below >= above;
-    pop.style.maxHeight = Math.max(110, Math.min(370, down ? below : above)) + 'px';
+    const maxHeight = expand ? available : Math.min(available, Math.max(110, down ? below : above));
+    pop.style.maxHeight = Math.min(370, maxHeight) + 'px';
     pop.style.left =
-      Math.max(6, Math.min(rect.left - box.left, box.width - pop.offsetWidth - 8)) + 'px';
+      Math.max(6, Math.min(rect.left, root.clientWidth - pop.offsetWidth - 8)) + 'px';
     const y = down ? rect.bottom + 5 : rect.top - pop.offsetHeight - 5;
-    pop.style.top =
-      Math.max(4, Math.min(y, top.getBoundingClientRect().top - pop.offsetHeight - 6)) + 'px';
+    pop.style.top = Math.max(6, Math.min(y, bottom - pop.offsetHeight)) + 'px';
   }
   function duplicate(block) {
     const copy = structuredClone(block);
@@ -1986,12 +1991,14 @@ function editPage(
   }
   const viewport = window.visualViewport;
   function fitViewport() {
-    if (viewport && matchMedia('(max-width:780px)').matches) {
+    if (viewport && matchMedia('(max-width:780px), (pointer:coarse)').matches) {
       modal.style.height = viewport.height + 'px';
       modal.style.top = viewport.offsetTop + 'px';
       modal.style.marginBlock = '0';
-      if (menuAnchor) place(menuAnchor.trigger);
-      if (paper.contains(doc.activeElement)) doc.activeElement.scrollIntoView({ block: 'nearest' });
+      const field = doc.activeElement;
+      if (field === title || field === description || paper.contains(field)) {
+        field.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      }
     } else {
       modal.style.height = modal.style.top = modal.style.marginBlock = '';
     }
@@ -2079,6 +2086,7 @@ function editPage(
     win.removeEventListener('scroll', locateText);
     win.removeEventListener('resize', locateText);
     win.removeEventListener('scroll', followMenu);
+    win.removeEventListener('resize', followMenu);
     viewport?.removeEventListener('resize', fitViewport);
     viewport?.removeEventListener('scroll', fitViewport);
     modal.remove();
@@ -2088,6 +2096,7 @@ function editPage(
     if (menuAnchor) place(menuAnchor.trigger);
   }
   win.addEventListener('scroll', followMenu, { passive: true });
+  win.addEventListener('resize', followMenu);
   draw();
   fitViewport();
   locateText();

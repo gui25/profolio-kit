@@ -162,6 +162,7 @@
     width: 100%;
   }
   .list-links a {
+    min-width: 44px;
     padding: 0.4rem 0;
     gap: 0.42rem;
     font-size: 0.9rem;
@@ -170,6 +171,10 @@
     background: none;
     border-color: transparent;
     color: var(--hot);
+  }
+  .list-back {
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   .list-filter {
     flex-wrap: wrap;
