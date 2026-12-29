@@ -15,6 +15,10 @@ import type messages from './locales/en.json';
 import type labels from '../studio/i18n/en.json';
 
 const repository = 'https://github.com/gui25/profolio-kit';
+// Reuse the README setup so the site and repository request the same stores.
+const readme = await readFile('README.md', 'utf8');
+const deploy = readme.match(/\]\((https:\/\/vercel\.com\/new\/clone\?[^)]+)\)/u)?.[1];
+if (!deploy) throw Error('Missing Vercel setup link in README');
 const locales = readLocales();
 const site = defaults(locales);
 const [first, ...last] = site.name.split(' ');
@@ -82,6 +86,12 @@ await writeFile(
     locales.map(({ id }) => '<url><loc>' + canonical + '/' + id + '/</loc></url>').join('') +
     '</urlset>',
 );
+const [insertDemo, orderDemo] = await Promise.all(
+  ['insert', 'order'].map(async (action) => {
+    const svg = await readFile('docs/studio-' + action + '.svg', 'utf8');
+    return svg.replace(/role="img" aria-label="[^"]+"/u, 'aria-hidden="true" focusable="false"');
+  }),
+);
 const alternatives = locales
   .map(({ id }) => `<link rel="alternate" hreflang="${id}" href="${canonical}/${id}/">`)
   .join('');
@@ -109,11 +119,11 @@ for (const { id, copy, rtl } of locales) {
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(t.description)}">
+<meta name="description" content="${esc(copy.intro)}">
 <link rel="canonical" href="${canonicalPage}">${alternatives}
 <link rel="alternate" hreflang="x-default" href="${canonical}/">
 <meta property="og:type" content="website"><meta property="og:url" content="${canonicalPage}">
-<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(t.description)}">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(copy.intro)}">
 <meta property="og:image" content="${canonical}/social.png"><meta property="og:image:alt" content="${esc(title)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#101010">
@@ -122,7 +132,7 @@ for (const { id, copy, rtl } of locales) {
 <link rel="icon" type="image/svg+xml" href="${base}/profolio.svg">
 <link rel="preload" as="font" href="${base}/preview/fonts/inter.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${base}/kit.css"><script src="${base}/client.js" defer></script>
-<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'SoftwareSourceCode', name: 'Profolio Kit', description: t.description, url: canonicalPage, codeRepository: repository, programmingLanguage: 'TypeScript', inLanguage: id, license: repository + '/blob/main/LICENSE', creator: { '@type': 'Person', name: 'Guilherme Bernardo Silva' } }).replaceAll('<', '\\u003c')}</script>
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'SoftwareSourceCode', name: 'Profolio Kit', description: copy.intro, url: canonicalPage, codeRepository: repository, programmingLanguage: 'TypeScript', inLanguage: id, license: repository + '/blob/main/LICENSE', creator: { '@type': 'Person', name: 'Guilherme Bernardo Silva' } }).replaceAll('<', '\\u003c')}</script>
 <noscript><style>.controls,.locale,.actions button,.pager{display:none!important}</style></noscript>
 </head>
 <body><a href="#main" class="skip">${esc(copy.skip)}</a>
@@ -139,8 +149,8 @@ for (const { id, copy, rtl } of locales) {
  <div class="lede">
  <div class="kicker" dir="ltr"><span class="lines"></span>PROFOLIO KIT &nbsp; / &nbsp; MIT</div>
  <h1>${esc(t.first)} <em>${esc(t.second)}</em></h1>
- <p>${esc(t.description)}</p>
- <div class="start">${create}<a class="view" href="${base}/preview/designer/?lang=${id}">Studio ${arrow}</a></div>
+ <p>${esc(copy.intro)}</p>
+ <div class="start"><a class="cta" href="#start">${esc(t.create)} ↓</a><a class="view" href="#studio">${esc(t.tour)} ↓</a></div>
  </div>
  <div class="workbench" id="customize">
  <div class="board">
@@ -182,6 +192,17 @@ for (const { id, copy, rtl } of locales) {
    .map(([v, k]) => `<div><strong dir="ltr">${v}</strong><span>${esc(k)}</span></div>`)
    .join('')}
 </div></div>
+<section id="studio" class="wrap examples walkthrough" aria-labelledby="studio-title">
+ <div class="examples-heading"><div>
+ <span class="kicker" dir="ltr">01 &nbsp; / &nbsp; STUDIO</span>
+ <h2 id="studio-title">${esc(t.heading)}</h2></div>
+ <button id="motion" type="button" data-play="${esc(copy.demo.motionPlay)}" data-pause="${esc(copy.demo.motionPause)}" hidden></button></div>
+ <div class="scenes">
+ <figure><div dir="ltr">${insertDemo.replace('>Image</text>', () => '>' + esc(ui.image) + '</text>')}</div><figcaption>${esc(t.insert)}</figcaption></figure>
+ <figure><div dir="ltr">${orderDemo}</div><figcaption>${esc(t.order).replace('Casa Sol', '<bdi>Casa Sol</bdi>')}</figcaption></figure>
+ </div>
+ <div class="start"><a class="view" href="${base}/preview/designer/?lang=${id}">${esc(t.tour)} ${arrow}</a><a class="view" href="https://gui25-portfolio.vercel.app/${id}/blog/profolio-kit/">${esc(copy.blog)} · Profolio Kit ${arrow}</a></div>
+</section>
 <section id="examples" class="wrap examples" aria-labelledby="examples-title">
  <div class="examples-heading"><div>
  <span class="kicker" dir="ltr">02 &nbsp; / &nbsp; PROFOLIO KIT</span>
@@ -212,7 +233,7 @@ for (const { id, copy, rtl } of locales) {
 <section id="start" class="wrap setup">
  <div><span class="kicker" dir="ltr">03 &nbsp; / &nbsp; STUDIO</span><h2>${esc(t.setup)}</h2>
  <div class="routes">
- <div><h3>Vercel</h3><p>${esc(t.cloud)}</p><a href="${repository}#deploy-to-vercel">Vercel · README ${arrow}</a></div>
+ <div><h3>Vercel Hobby</h3><p>${esc(t.cloud).replace('/designer/', '<code dir="ltr">/designer/</code>')}</p><a href="${esc(deploy)}">Deploy with Vercel ${arrow}</a></div>
  <div><h3>${esc(ui.local)}</h3><p>${esc(t.guide).replace('content/site.json', '<code dir="ltr">content/site.json</code>')}</p></div></div>
  <div class="actions">${create}<a class="view" href="https://profolio-kit.vercel.app/storybook/">Storybook ${arrow}</a></div>
  </div>

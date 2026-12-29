@@ -200,3 +200,21 @@ test('contact actions never replace the authored heading or invitation in any lo
     }
   }
 });
+
+test('Studio walkthrough matches both publishing paths and respects reduced motion', async () => {
+  const readme = await readFile('README.md', 'utf8');
+  for (const key of ['insert', 'order']) {
+    const file = 'docs/studio-' + key + '.svg';
+    assert.ok(readme.includes(file));
+    const scene = await readFile(file, 'utf8');
+    assert.match(scene, /prefers-reduced-motion:\s*no-preference/);
+    assert.match(scene, /@keyframes/);
+    assert.doesNotMatch(scene, /<script|<foreignObject/iu);
+  }
+  for (const { id, copy } of locales) {
+    const t = JSON.parse(await readFile('showcase/locales/' + id + '.json', 'utf8'));
+    assert.ok(copy.intro.includes('Studio') || copy.intro.includes('Studiu'), id);
+    assert.ok(t.insert.includes('/') && t.order.includes('Casa Sol'), id);
+    assert.ok(t.cloud.includes('Hobby') && t.cloud.includes('/designer/'), id);
+  }
+});

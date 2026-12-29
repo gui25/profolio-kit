@@ -139,3 +139,27 @@ for (const button of choices) {
     for (const entry of examples) entry.hidden = kind !== 'all' && entry.dataset.example !== kind;
   });
 }
+
+const scenes = get('#studio');
+const motion = get<HTMLButtonElement>('#motion');
+const preference = matchMedia('(prefers-reduced-motion: reduce)');
+let paused = false;
+let visible = true;
+function syncMotion() {
+  motion.hidden = preference.matches;
+  motion.textContent = (paused ? motion.dataset.play : motion.dataset.pause) ?? '';
+  scenes.toggleAttribute('data-paused', paused || !visible || document.hidden);
+}
+motion.onclick = () => {
+  paused = !paused;
+  syncMotion();
+};
+preference.addEventListener('change', syncMotion);
+document.addEventListener('visibilitychange', syncMotion);
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    syncMotion();
+  }).observe(scenes);
+}
+syncMotion();

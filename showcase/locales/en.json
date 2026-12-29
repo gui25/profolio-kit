@@ -1,7 +1,6 @@
 {
   "first": "Your professional",
   "second": "portfolio.",
-  "description": "Build a portfolio in 30 languages. Edit blocks on the page, drag featured projects into place and publish articles with per-page SEO in Studio.",
   "create": "Use template",
   "preview": "View portfolio",
   "creator": "Template by",
@@ -9,6 +8,10 @@
   "guide": "Create and clone your repository, then place the preview file in content/site.json. Run the commands shown here to open your local Studio.",
   "examples": "Explore the examples",
   "setup": "Choose how to publish",
-  "cloud": "Create your copy, set a Studio password and connect both Blob stores. Edit at /designer/ on your domain. Drafts stay private until you publish.",
-  "previous": "Previous project"
+  "cloud": "Vercel copies the template to your Git account. Set a password, confirm both stores and open /designer/ on your site. Hobby is free for personal, non-commercial use within its limits.",
+  "previous": "Previous project",
+  "heading": "How Studio works",
+  "insert": "Type / and choose Image to show the floor plan before the photos.",
+  "order": "Drag Casa Sol to the top of your homepage highlights.",
+  "tour": "Take the tour"
 }

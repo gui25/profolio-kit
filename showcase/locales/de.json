@@ -1,7 +1,6 @@
 {
   "first": "Dein professionelles",
   "second": "Portfolio.",
-  "description": "Erstelle dein Portfolio in 30 Sprachen. Bearbeite Projekte, Beiträge und Farben im lokalen Studio. Veröffentliche die statische Website, wo du willst.",
   "create": "Vorlage nutzen",
   "preview": "Beispiel ansehen",
   "creator": "Vorlage von",
@@ -10,5 +9,9 @@
   "examples": "Beispiele",
   "setup": "Veröffentlichen",
   "previous": "Vorheriges Projekt",
-  "cloud": "Lege das Studio-Passwort fest, verbinde beide Blob-Speicher und öffne /designer/ auf deiner Website."
+  "cloud": "Vercel kopiert die Vorlage in dein Git-Konto. Lege ein Passwort fest, bestätige beide Speicher und öffne /designer/ auf deiner Website. Hobby ist für private, nicht kommerzielle Nutzung im Rahmen der Kontingente kostenlos.",
+  "heading": "So funktioniert Studio",
+  "insert": "Gib / ein und wähle Bild, um den Grundriss vor den Fotos einzufügen.",
+  "order": "Ziehe Casa Sol auf der Startseite an die erste Stelle der hervorgehobenen Projekte.",
+  "tour": "Zur Demo"
 }

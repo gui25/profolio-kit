@@ -1,7 +1,6 @@
 {
   "first": "Din professionella",
   "second": "portfolio.",
-  "description": "Skapa en portfolio på 30 språk. Redigera projekt, skriv inlägg och justera färger i din lokala studio. Publicera din statiska sida var du vill.",
   "create": "Använd mallen",
   "preview": "Visa exempel",
   "creator": "Mall av",
@@ -10,5 +9,9 @@
   "examples": "Exempel",
   "setup": "Publicera",
   "previous": "Föregående projekt",
-  "cloud": "Välj ett lösenord för Studio, anslut båda Blob-lagren och öppna /designer/ på din webbplats."
+  "cloud": "Vercel kopierar mallen till ditt Git-konto. Välj ett lösenord, bekräfta båda lagringsutrymmena och öppna /designer/ på din webbplats. Hobby är gratis för privat, icke-kommersiellt bruk inom angivna gränser.",
+  "heading": "Så fungerar Studio",
+  "insert": "Skriv / och välj Bild för att lägga planritningen före fotona.",
+  "order": "Dra Casa Sol överst bland de utvalda projekten på startsidan.",
+  "tour": "Se demonstrationen"
 }

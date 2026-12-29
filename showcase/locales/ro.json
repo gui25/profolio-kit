@@ -1,7 +1,6 @@
 {
   "first": "Portofoliul tău",
   "second": "profesional.",
-  "description": "Creează un portofoliu în 30 de limbi. Editează proiecte, scrie articole și ajustează culorile în editorul local. Publică site-ul static oriunde.",
   "create": "Folosește șablonul",
   "preview": "Vezi exemplul",
   "creator": "Șablon creat de",
@@ -10,5 +9,9 @@
   "examples": "Exemple",
   "setup": "Publicare",
   "previous": "Proiectul anterior",
-  "cloud": "Setează parola pentru Studio, conectează ambele spații Blob și deschide /designer/ pe site-ul tău."
+  "cloud": "Vercel copiază șablonul în contul tău Git. Alege o parolă, confirmă ambele spații de stocare și deschide /designer/ pe site. Hobby este gratuit pentru uz personal necomercial în limitele incluse.",
+  "heading": "Cum funcționează Studio",
+  "insert": "Tastează / și alege Imagine pentru a insera planul înaintea fotografiilor.",
+  "order": "Trage Casa Sol pe primul loc între proiectele evidențiate pe pagina principală.",
+  "tour": "Vezi demonstrația"
 }

@@ -1,7 +1,6 @@
 {
   "first": "Seu portfólio",
   "second": "profissional.",
-  "description": "Crie seu portfólio em 30 idiomas. No Studio, edite blocos na página, arraste projetos em destaque e publique artigos com SEO próprio.",
   "create": "Usar template",
   "preview": "Ver portfólio",
   "creator": "Template criado por",
@@ -9,6 +8,10 @@
   "guide": "Depois de criar e clonar o repositório, coloque o arquivo da prévia em content/site.json. Execute os comandos indicados para abrir o Studio local.",
   "examples": "Explore os exemplos",
   "setup": "Publique do seu jeito",
-  "cloud": "Defina uma senha para o Studio e conecte os dois armazenamentos Blob. Abra /designer/ no seu domínio para editar e publicar. Os rascunhos ficam privados.",
-  "previous": "Projeto anterior"
+  "cloud": "A Vercel copia o template para sua conta Git. Defina uma senha, confirme os dois armazenamentos e abra /designer/ no seu site. O plano Hobby é gratuito para uso pessoal não comercial, dentro das cotas.",
+  "previous": "Projeto anterior",
+  "heading": "Como funciona o Studio",
+  "insert": "Digite / e escolha Imagem para mostrar a planta antes das fotos.",
+  "order": "Arraste Casa Sol para o topo dos destaques da página inicial.",
+  "tour": "Ver demonstração"
 }

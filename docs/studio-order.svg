@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 340" width="560" height="340" role="img" aria-label="Drag Casa Sol to the first position among featured projects">
+<style>
+@media (prefers-reduced-motion:no-preference) {
+ .pk-top {animation:pk-shift 8s ease-in-out infinite}
+ .pk-lift {animation:pk-lift 8s ease-in-out infinite}
+ .pk-focus {animation:pk-focus 8s infinite}
+ .pk-drag {animation:pk-drag 8s ease-in-out infinite}
+ @keyframes pk-shift {0%,36%,99%,100%{transform:translateY(0)}50%,88%{transform:translateY(74px)}}
+ @keyframes pk-lift {0%,26%,99%,100%{transform:translate(0,0)}31%{transform:translate(9px,-5px)}52%{transform:translate(9px,-153px)}57%,88%{transform:translate(0,-148px)}}
+ @keyframes pk-focus {0%,23%,89%,100%{opacity:0}28%,80%{opacity:1}}
+ @keyframes pk-drag {0%,10%,85%,100%{transform:translate(368px,295px)}24%,26%{transform:translate(102px,257px)}31%{transform:translate(111px,252px)}52%{transform:translate(111px,104px)}57%,61%{transform:translate(102px,109px)}}
+}
+</style>
+<defs>
+ <linearGradient id="pk-panel" x2="1" y2="1"><stop stop-color="#282223"/><stop offset=".5" stop-color="#161617"/><stop offset="1" stop-color="#452719"/></linearGradient>
+ <g id="pk-row">
+  <rect x="76" y="78" width="409" height="60" rx="10" fill="#242426" stroke="#3a3839"/>
+  <path d="M97 100h.1m8 0h.1m-8 8h.1m8 0h.1m-8 8h.1m8 0h.1" stroke="#b2afb2" stroke-linecap="round" stroke-width="3"/>
+  <path d="m381 111 6-6 6 6m20-6 6 6 6-6m26-2 10 10m0-10-10 10" stroke="#bebcc1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="none"/>
+ </g>
+</defs>
+<rect width="560" height="340" rx="20" fill="url(#pk-panel)"/>
+<g font-family="Inter,Arial,sans-serif" fill="#fafafa">
+ <rect x="33" y="23" width="494" height="294" rx="16" fill="#101011" stroke="#494343"/>
+ <g fill="#ff793c"><circle cx="57" cy="45" r="4"/><circle cx="71" cy="45" r="4" opacity=".65"/><circle cx="85" cy="45" r="4" opacity=".35"/></g>
+ <text x="280" y="51" text-anchor="middle" font-size="16" font-weight="600">Studio</text>
+ <path d="M34 66H526" stroke="#393637"/>
+ <g fill="#ff8e55" font-family="monospace" font-size="16"><text x="48" y="114">1</text><text x="48" y="188">2</text><text x="48" y="262">3</text></g>
+ <g font-size="21" font-weight="600" letter-spacing="-.6">
+  <g class="pk-top" transform="translate(0 74)">
+   <use href="#pk-row"/><text x="139" y="115">Terra</text>
+   <use href="#pk-row" y="74"/><text x="139" y="189">Vista</text>
+  </g>
+  <g class="pk-lift" transform="translate(0 -148)">
+   <use href="#pk-row" y="148"/>
+   <rect class="pk-focus" x="76" y="226" width="409" height="60" rx="10" fill="#ff7838" fill-opacity=".09" stroke="#ff7838" stroke-width="2"/>
+   <text x="139" y="263">Casa Sol</text>
+  </g>
+ </g>
+ <g class="pk-drag" transform="translate(102 109)"><path d="M0 0 7 34l7-11 12 13 6-6-13-12 12-4Z" fill="#fff" stroke="#151515" stroke-width="2" stroke-linejoin="round"/></g>
+</g>
+</svg>

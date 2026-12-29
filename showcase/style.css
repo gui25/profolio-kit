@@ -1185,3 +1185,51 @@ input {
     padding-inline: 0.48rem;
   }
 }
+
+.walkthrough .scenes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.4rem, 3vw, 3rem);
+}
+.walkthrough figure {
+  margin: 0;
+}
+.walkthrough figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1rem;
+}
+.walkthrough figcaption {
+  color: var(--gray);
+  font-size: 1.08rem;
+  line-height: 1.55;
+  max-width: 44ch;
+  margin-top: 1rem;
+  text-wrap: pretty;
+}
+.walkthrough #motion {
+  border: 1px solid var(--rule);
+  border-radius: 2rem;
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  font-size: 0.92rem;
+}
+.walkthrough #motion:hover,
+.walkthrough .view {
+  color: var(--accent);
+}
+.walkthrough .view:hover {
+  text-decoration: underline;
+}
+.walkthrough[data-paused] figure svg * {
+  animation-play-state: paused !important;
+}
+@media (max-width: 720px) {
+  .walkthrough .scenes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.walkthrough #motion[hidden] {
+  display: none;
+}
