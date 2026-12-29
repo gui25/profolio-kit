@@ -1,11 +1,16 @@
 # Profolio Kit
 
 <p align="center">
-  <a href="https://profolio-kit.vercel.app/"><img src="docs/cover.svg" width="100%" alt="Profolio Kit. Your professional portfolio with a local visual editor and 30 languages."></a>
+  <a href="https://profolio-kit.vercel.app/">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="./docs/cover.svg">
+      <img src="./docs/cover-motion.svg" width="100%" alt="Profolio Kit. Edit your name directly on the page. Includes 30 languages and Storybook.">
+    </picture>
+  </a>
 </p>
 
 <p align="center">
-  Build a multilingual portfolio, résumé and MDX blog. Edit on the page and explore the components in Storybook.
+  Edit your portfolio on the page. Publish project case studies, a résumé and an MDX blog in 30 languages.
 </p>
 
 <p align="center">
@@ -190,6 +195,12 @@ npm run preview
 Preview the finished portfolio at [localhost](http://127.0.0.1:4174/). Commit your changes, including referenced media. Merge a reviewed pull request into `main` for a [connected Vercel site](docs/deployment.md#vercel), or follow the [GitHub Pages guide](docs/deployment.md#github-pages). For other static hosts, deploy **only `dist/`** at the domain root and [configure the public URL](docs/deployment.md#another-static-host).
 
 **Keep private drafts in a private repository.** Set each unpublished article, project and translation to **Draft** to exclude it from the static build. Hiding a section can leave published pages accessible by URL. Anyone with access to the repository can still read tracked source files and Git history.
+
+### Protect your main branch
+
+Branch rules belong to each repository. After creating your copy, check **Settings → Rules → Rulesets**. Where your plan supports it, require pull requests and block force pushes and deletions on `main`. Keep your production branch connected to Vercel so merges still deploy automatically.
+
+For a private repository on GitHub Free, an optional [local pre-push hook](https://git-scm.com/docs/githooks#_pre_push) can reject pushes targeting `refs/heads/main`. Install it in each clone. The template leaves your hooks untouched. A local hook cannot enforce rules on GitHub or prevent changes through the web interface or API.
 
 ## Local agent workflows
 
