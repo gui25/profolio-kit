@@ -175,9 +175,11 @@ npm ci
 npm run studio
 ```
 
+`npm ci` also installs a [local pre-push hook](#protect-your-main-branch) to prevent accidental pushes to `main`.
+
 Open [Studio](http://127.0.0.1:4173/) → [Edit site](http://127.0.0.1:4173/site/). Replace the sample name to switch to a personal profile. Add your role, experience and contact details. Choose a palette under [Themes](http://127.0.0.1:4173/site/#themes), save and select **View local site**.
 
-Review your content in each language. Local saves write to `content/`. When you are ready, [check the build](#publish) and push your changes to your connected production branch.
+Review your content in each language. Local saves write to `content/`. When you are ready, [check the build](#publish) and push a feature branch. Open a pull request and merge it into your connected production branch.
 
 ## Explore the examples
 
@@ -200,7 +202,9 @@ Preview the finished portfolio at [localhost](http://127.0.0.1:4174/). Commit yo
 
 Branch rules belong to each repository. After creating your copy, check **Settings → Rules → Rulesets**. Where your plan supports it, require pull requests and block force pushes and deletions on `main`. Keep your production branch connected to Vercel so merges still deploy automatically.
 
-For a private repository on GitHub Free, an optional [local pre-push hook](https://git-scm.com/docs/githooks#_pre_push) can reject pushes targeting `refs/heads/main`. Install it in each clone. The template leaves your hooks untouched. A local hook cannot enforce rules on GitHub or prevent changes through the web interface or API.
+In each local Git clone, `npm ci` or `npm install` runs the [hook installer](scripts/install-main-guard.mjs) automatically. If you already have dependencies installed, run `npm run prepare` after pulling this update. The hook checks every destination in a push and rejects the entire push if it updates or deletes `refs/heads/main`, including force pushes.
+
+The installer skips CI, Vercel and folders without Git metadata. It preserves existing pre-push hooks and custom `core.hooksPath` settings. In those cases, add the check to your existing hook if needed. Local hooks can be bypassed and cannot block GitHub web or API changes. Merging a pull request still triggers your connected deployment.
 
 ## Local agent workflows
 

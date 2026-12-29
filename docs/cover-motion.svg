@@ -21,30 +21,30 @@
   @keyframes blink { 0%,33%,61%,67%,75%,100% {opacity:0} 34%,59%,63%,65%,69%,73% {opacity:1} }
 }
 </style>
-<defs><clipPath id="typed"><rect class="type" x="-193" y="146" width="224" height="76"/></clipPath><pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse"><path stroke="#5878e0" opacity=".2" d="M44 0H0V44" fill="none"/></pattern>
-<linearGradient id="bg"><stop stop-color="#fafaf9"/><stop offset=".49" stop-color="#fafaf9"/><stop offset="1" stop-color="#d8e3ff"/></linearGradient><linearGradient id="blue" x1="0" y1="0" x2=".8" y2=".7"><stop stop-color="#7fa5ff"/><stop offset="1" stop-color="#2948e7"/></linearGradient>
+<defs><clipPath id="typed"><rect class="type" x="-193" y="146" width="224" height="76"/></clipPath><pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse"><path stroke="#b67351" opacity=".2" d="M44 0H0V44" fill="none"/></pattern>
+<linearGradient id="bg"><stop stop-color="#101010"/><stop offset=".49" stop-color="#101010"/><stop offset="1" stop-color="#492415"/></linearGradient><linearGradient id="sunset" x1="0" y1="0" x2=".8" y2=".7"><stop stop-color="#ffca82"/><stop offset="1" stop-color="#ff6929"/></linearGradient>
 <g id="sheet"><rect width="420" height="458" rx="22"/></g></defs>
 <path fill="url(#bg)" d="M0 0H1200V630H0Z"/><path fill="url(#grid)" d="M660 0H1200V630H660Z"/>
-<g font-family="Inter, Arial, sans-serif" fill="#111427">
-<g transform="translate(66 63) scale(1.35)" fill="#2948e7"><path d="M3 4h17c13 0 13 18 0 18h-6v-7h6a2 2 0 0 0 0-4H3Z"/><path d="M3 15h7v14H3Z"/></g>
+<g font-family="Inter, Arial, sans-serif" fill="#fafaf9">
+<g transform="translate(66 63) scale(1.35)" fill="#ff6929"><path d="M3 4h17c13 0 13 18 0 18h-6v-7h6a2 2 0 0 0 0-4H3Z"/><path d="M3 15h7v14H3Z"/></g>
 <text x="126" y="99" font-size="36" font-weight="bold" letter-spacing="-2">Profolio Kit</text>
-<g font-size="80" font-weight="bold" letter-spacing="-4"><text x="64" y="242">Your</text><text x="64" y="326">professional</text><text x="64" y="410" fill="#2948e7">portfolio.</text></g>
+<g font-size="80" font-weight="bold" letter-spacing="-4"><text x="64" y="242">Your</text><text x="64" y="326">professional</text><text x="64" y="410" fill="#ff6929">portfolio.</text></g>
 <text x="68" y="542" font-size="22" letter-spacing="-.6">Visual editing  ·  30 languages  ·  Storybook</text>
 <g transform="translate(671 86)">
-<use class="back" href="#sheet" transform="rotate(-9 210 229)" fill="#8ca4f4"/><use href="#sheet" transform="rotate(7 210 229)" fill="white" stroke="#93a2dc" stroke-width="2"/>
-<use href="#sheet" fill="#111424"/>
-<g transform="translate(34 33)" fill="#fefefe"><path d="M3 4h17c13 0 13 18 0 18h-6v-7h6a2 2 0 0 0 0-4H3Z"/><path d="M3 15h7v14H3Z"/></g>
-<path d="M244 50h35m15 0h37m14 0h38" stroke="#858da7" stroke-width="6" stroke-linecap="round"/>
-<text x="34" y="134" fill="#a5baff" font-size="17" font-family="monospace">Example portfolio</text>
-<rect class="selection" x="26" y="151" width="311" height="64" rx="5" fill="#3756c7" opacity="0"/>
+<use class="back" href="#sheet" transform="rotate(-9 210 229)" fill="#ff6929"/><use href="#sheet" transform="rotate(7 210 229)" fill="#393532" stroke="#827066" stroke-width="2"/>
+<use href="#sheet" fill="#191919" stroke="#65574e" stroke-width="2"/>
+<g transform="translate(34 33)" fill="#ff6929"><path d="M3 4h17c13 0 13 18 0 18h-6v-7h6a2 2 0 0 0 0-4H3Z"/><path d="M3 15h7v14H3Z"/></g>
+<path d="M244 50h35m15 0h37m14 0h38" stroke="#a6a09b" stroke-width="6" stroke-linecap="round"/>
+<text x="34" y="134" fill="#ff995f" font-size="17" font-family="monospace">Example portfolio</text>
+<rect class="selection" x="26" y="151" width="311" height="64" rx="5" fill="#a13a0c" opacity="0"/>
 <g class="custom" opacity="0">
   <text clip-path="url(#typed)" x="31" y="202" textLength="220" lengthAdjust="spacingAndGlyphs" fill="white" font-weight="bold" font-size="57" letter-spacing="-2">Alex Kim</text>
-  <path class="caret" stroke="#99afff" stroke-width="3" d="M32 153v58"/>
+  <path class="caret" stroke="#ff7838" stroke-width="3" d="M32 153v58"/>
 </g>
-<text class="original" x="31" y="202" fill="white" font-weight="bold" font-size="57" letter-spacing="-2.7">Profolio Kit<tspan fill="#7591ff">.</tspan></text>
-<g transform="translate(35 240)"><rect width="350" height="178" rx="10" fill="url(#blue)"/>
-<path fill="#101b67" d="M0 156 76 91l34 26 87-87 45 44 24-27 84 79v42q0 10-10 10H10q-10 0-10-10Z"/>
-<path fill="#6582fa" d="m197 30-5 35 14-6 20 35-6-33 22 13zM76 91l8 25 10-4 16 5Z"/>
-<circle cx="306" cy="36" r="18" fill="#fff"/><path d="M0 157q100-52 188-33t162-4v48q0 10-10 10H10q-10 0-10-10Z" fill="#0b123c"/></g>
-<g class="pointer" transform="translate(348 299)"><path d="M0 0l11 40 7-15 17-5Z" fill="white" stroke="#101427" stroke-width="3" stroke-linejoin="round"/></g>
+<text class="original" x="31" y="202" fill="white" font-weight="bold" font-size="57" letter-spacing="-2.7">Profolio Kit<tspan fill="#ff7838">.</tspan></text>
+<g transform="translate(35 240)"><rect width="350" height="178" rx="10" fill="url(#sunset)"/>
+<path fill="#843415" d="M0 156 76 91l34 26 87-87 45 44 24-27 84 79v42q0 10-10 10H10q-10 0-10-10Z"/>
+<path fill="#f8874a" d="m197 30-5 35 14-6 20 35-6-33 22 13zM76 91l8 25 10-4 16 5Z"/>
+<circle cx="306" cy="36" r="18" fill="#fff"/><path d="M0 157q100-52 188-33t162-4v48q0 10-10 10H10q-10 0-10-10Z" fill="#361a12"/></g>
+<g class="pointer" transform="translate(348 299)"><path d="M0 0l11 40 7-15 17-5Z" fill="white" stroke="#141414" stroke-width="3" stroke-linejoin="round"/></g>
 </g></g></svg>
