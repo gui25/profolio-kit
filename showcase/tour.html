@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#101010" />
+    <meta name="robots" content="noindex,follow" />
+    <title>Studio · Profolio Kit</title>
+    <link rel="icon" href="@BASE@/profolio.svg" />
+    <link rel="apple-touch-icon" href="@BASE@/apple-touch-icon.png" />
+    <link rel="stylesheet" href="@BASE@/kit.css" />
+    <link rel="stylesheet" href="@BASE@/tour.css" />
+    <script defer src="@BASE@/tour.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="wordmark" href="@BASE@/">@LOGO@ Profolio Kit</a
+        ><a id="back" data-languages="@LOCALES@" href="@BASE@/preview/en/">← Back to example</a>
+      </div>
+    </header>
+    <main class="wrap">
+      <div>
+        <div class="kicker"><span class="lines"></span> STUDIO 2.0</div>
+        <h1>Explore Studio</h1>
+        <p class="description">See how editing works in your own portfolio.</p>
+        <div class="steps">
+          <button>Inline editing</button><button>Featured projects</button
+          ><button>Component library</button>
+        </div>
+        <div class="start">
+          <a class="cta" id="create" href="https://github.com/gui25/profolio-kit/generate"
+            >Use template ↗︎</a
+          ><a id="setup" href="@BASE@/en/#start">How to publish ↓</a>
+        </div>
+      </div>
+      <figure class="viewer">
+        <div class="frames">
+          <picture data-screen="edit"
+            ><source media="(max-width:600px)" />
+            <img alt="Inline editing"
+          /></picture>
+          <picture data-screen="projects"
+            ><source media="(max-width:600px)" />
+            <img alt="Featured projects"
+          /></picture>
+          <picture data-screen="library"
+            ><source media="(max-width:600px)" />
+            <img alt="Component library"
+          /></picture>
+        </div>
+        <figcaption>
+          <button id="play" type="button">Pause</button>
+          <p id="caption"></p>
+        </figcaption>
+        <noscript
+          ><style>
+            .frames,
+            .steps,
+            figcaption {
+              display: none;
+            }</style
+          ><img src="./en-edit-desktop.webp" alt="Studio"
+        /></noscript>
+      </figure>
+    </main>
+  </body>
+</html>

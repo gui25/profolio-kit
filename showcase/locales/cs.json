@@ -6,5 +6,9 @@
   "preview": "Zobrazit ukázku",
   "creator": "Autor šablony",
   "download": "Uložit nastavení",
-  "guide": "Vytvořte a naklonujte repozitář. V jeho složce spusťte tyto příkazy. Pro zachování náhledu uložte před otevřením Studia stažený soubor jako content/site.json."
+  "guide": "Vytvořte a naklonujte repozitář. V jeho složce spusťte tyto příkazy. Pro zachování náhledu uložte před otevřením Studia stažený soubor jako content/site.json.",
+  "examples": "Ukázky",
+  "setup": "Publikování",
+  "previous": "Předchozí projekt",
+  "cloud": "Nastavte heslo pro Studio, připojte obě úložiště Blob a otevřete /designer/ na svém webu."
 }

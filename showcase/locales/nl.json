@@ -6,5 +6,9 @@
   "preview": "Voorbeeld bekijken",
   "creator": "Sjabloon door",
   "download": "Instellingen opslaan",
-  "guide": "Maak je repository, kloon die en voer deze opdrachten uit in de projectmap. Bewaar het gedownloade bestand als content/site.json voordat je Studio opent om je voorbeeld te behouden."
+  "guide": "Maak je repository, kloon die en voer deze opdrachten uit in de projectmap. Bewaar het gedownloade bestand als content/site.json voordat je Studio opent om je voorbeeld te behouden.",
+  "examples": "Voorbeelden",
+  "setup": "Publiceren",
+  "previous": "Vorig project",
+  "cloud": "Stel een Studio-wachtwoord in, koppel beide Blob-opslagplaatsen en open /designer/ op je eigen site."
 }

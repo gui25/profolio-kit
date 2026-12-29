@@ -6,5 +6,9 @@
   "preview": "Katso esimerkki",
   "creator": "Pohjan tekijä",
   "download": "Tallenna asetukset",
-  "guide": "Luo ja kloonaa tietovarasto ja suorita komennot projektikansiossa. Säilytä esikatselun asetukset tallentamalla ladattu tiedosto polkuun content/site.json ennen Studion avaamista."
+  "guide": "Luo ja kloonaa tietovarasto ja suorita komennot projektikansiossa. Säilytä esikatselun asetukset tallentamalla ladattu tiedosto polkuun content/site.json ennen Studion avaamista.",
+  "examples": "Esimerkit",
+  "setup": "Julkaiseminen",
+  "previous": "Edellinen projekti",
+  "cloud": "Aseta Studio-salasana, yhdistä molemmat Blob-tallennustilat ja avaa /designer/ sivustollasi."
 }

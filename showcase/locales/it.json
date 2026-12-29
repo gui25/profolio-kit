@@ -6,5 +6,9 @@
   "preview": "Vedi esempio",
   "creator": "Modello di",
   "download": "Salva impostazioni",
-  "guide": "Crea il repository, clonalo ed esegui questi comandi nella sua cartella. Per mantenere l’anteprima, salva il file scaricato in content/site.json prima di aprire Studio."
+  "guide": "Crea il repository, clonalo ed esegui questi comandi nella sua cartella. Per mantenere l’anteprima, salva il file scaricato in content/site.json prima di aprire Studio.",
+  "examples": "Esempi",
+  "setup": "Come pubblicare",
+  "previous": "Progetto precedente",
+  "cloud": "Imposta la password di Studio, collega entrambi gli archivi Blob e apri /designer/ sul tuo sito."
 }

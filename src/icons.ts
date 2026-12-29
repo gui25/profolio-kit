@@ -113,7 +113,7 @@ export function icon(
 const kitPaths =
   '<path d="M3 4h17c13 0 13 18 0 18h-6v-7h6a2 2 0 0 0 0-4H3Z"/><path d="M3 15h7v14H3Z"/>';
 export const kitLogo = `<svg viewBox="0 0 32 32" class="logo" width="32" height="32" aria-hidden="true" fill="currentColor">${kitPaths}</svg>`;
-export const kitFavicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40"><rect width="40" height="40" rx="9" fill="#2948e7"/><g fill="white" transform="translate(4 4)">${kitPaths}</g></svg>`;
+export const kitFavicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40"><rect width="40" height="40" rx="9" fill="#101010"/><g fill="#ff6929" transform="translate(4 4)">${kitPaths}</g></svg>`;
 
 export const logo = `<svg viewBox="0 0 44 36" class="logo" aria-hidden="true" fill="currentColor"><path d="M0 34 14 2h7L7 34zm11 0L25 2h7L18 34z"/><path d="m27 32 7-16h7l-7 16z" fill="var(--hot)"/></svg>`;
 

@@ -6,5 +6,9 @@
   "preview": "Örneği gör",
   "creator": "Şablonun yaratıcısı",
   "download": "Ayarları kaydet",
-  "guide": "Deponu oluşturup klonla ve bu komutları proje klasöründe çalıştır. Önizlemeyi korumak için Studio’yu açmadan önce indirdiğin dosyayı content/site.json olarak kaydet."
+  "guide": "Deponu oluşturup klonla ve bu komutları proje klasöründe çalıştır. Önizlemeyi korumak için Studio’yu açmadan önce indirdiğin dosyayı content/site.json olarak kaydet.",
+  "examples": "Örnekler",
+  "setup": "Yayınlama",
+  "previous": "Önceki proje",
+  "cloud": "Studio parolanızı belirleyin, iki Blob deposunu bağlayın ve sitenizde /designer/ yolunu açın."
 }

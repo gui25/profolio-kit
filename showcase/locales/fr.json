@@ -6,5 +6,9 @@
   "preview": "Voir l’exemple",
   "creator": "Modèle créé par",
   "download": "Enregistrer les réglages",
-  "guide": "Créez votre dépôt, clonez-le et exécutez ces commandes dans son dossier. Pour conserver l’aperçu, placez le fichier téléchargé dans content/site.json avant d’ouvrir Studio."
+  "guide": "Créez votre dépôt, clonez-le et exécutez ces commandes dans son dossier. Pour conserver l’aperçu, placez le fichier téléchargé dans content/site.json avant d’ouvrir Studio.",
+  "examples": "Exemples",
+  "setup": "Comment publier",
+  "previous": "Projet précédent",
+  "cloud": "Définissez le mot de passe de Studio, connectez les deux espaces Blob et ouvrez /designer/ sur votre site."
 }

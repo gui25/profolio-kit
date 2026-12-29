@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
+import { cp, rm, readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { siGithub } from 'simple-icons';
 import sharp from 'sharp';
@@ -39,9 +39,20 @@ const { base, canonical } = await stagePortfolio(
     return html
       .replace('</head>', `<link rel="stylesheet" href="${base}/preview.css"></head>`)
       .replace('<header>', bar + '<header>')
+      .replace(/<section class="studio-gallery wrap section"[\s\S]*?<\/section>/u, '')
       .replace(setup, () => setup + useTemplate);
   },
 );
+// The public Pages demo is a guided tour. Keep the actual Studio in user builds.
+const tourRoot = '_site/preview/designer';
+await rm(tourRoot, { recursive: true, force: true });
+await cp('showcase/tour', tourRoot, { recursive: true });
+await copyFile('showcase/tour.css', '_site/tour.css');
+const tour = (await readFile('showcase/tour.html', 'utf8'))
+  .replaceAll('@BASE@', base)
+  .replace('@LOGO@', kitLogo)
+  .replace('@LOCALES@', locales.map((l) => l.id).join(','));
+await writeFile(tourRoot + '/index.html', tour);
 await copyFile('showcase/preview.css', '_site/preview.css');
 const github = `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${siGithub.path}"/></svg>`;
 const arrow =
@@ -50,14 +61,16 @@ await build({
   bundle: true,
   minify: true,
   target: 'es2022',
-  entryPoints: ['showcase/client.ts', 'showcase/customize.ts'],
+  entryPoints: ['showcase/tour.ts', 'showcase/client.ts', 'showcase/customize.ts'],
   outdir: '_site',
 });
 const css = await readFile('showcase/style.css', 'utf8');
 await writeFile('_site/kit.css', css.replaceAll('url(./preview/', 'url(' + base + '/preview/'));
 await writeFile('_site/starter.json', JSON.stringify(site));
 await writeFile('_site/mark.svg', kitFavicon);
+await writeFile('_site/profolio.svg', kitFavicon);
 await copyFile('dist/favicon.ico', '_site/favicon.ico');
+await copyFile('dist/apple-touch-icon.png', '_site/apple-touch-icon.png');
 await sharp('docs/cover.svg').resize(1200, 630).png().toFile('_site/social.png');
 await writeFile(
   '_site/robots.txt',
@@ -103,30 +116,35 @@ for (const { id, copy, rtl } of locales) {
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(t.description)}">
 <meta property="og:image" content="${canonical}/social.png"><meta property="og:image:alt" content="${esc(title)}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="${base}/mark.svg">
+<meta name="theme-color" content="#101010">
+<link rel="apple-touch-icon" href="${base}/apple-touch-icon.png">
+<link rel="icon" sizes="16x16 32x32 48x48" href="${base}/favicon.ico">
+<link rel="icon" type="image/svg+xml" href="${base}/profolio.svg">
 <link rel="preload" as="font" href="${base}/preview/fonts/inter.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${base}/kit.css"><script src="${base}/client.js" defer></script>
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'SoftwareSourceCode', name: 'Profolio Kit', description: t.description, url: canonicalPage, codeRepository: repository, programmingLanguage: 'TypeScript', inLanguage: id, license: repository + '/blob/main/LICENSE', creator: { '@type': 'Person', name: 'Guilherme Bernardo Silva' } }).replaceAll('<', '\\u003c')}</script>
-<noscript><style>.controls,.locale,.actions button{display:none!important}</style></noscript>
+<noscript><style>.controls,.locale,.actions button,.pager{display:none!important}</style></noscript>
 </head>
 <body><a href="#main" class="skip">${esc(copy.skip)}</a>
 <header><div class="wrap bar"><a class="wordmark" href="${base}/${id}/" dir="ltr">${kitLogo} Profolio Kit</a>
 <nav aria-label="${esc(copy.navigation)}">
-<label class="locale">${icon('globe')}<span>${esc(copy.language)}</span>${icon('chevron')}
+<a class="nav-link" href="#examples">${esc(t.examples)}</a>
+<a class="nav-link" href="https://profolio-kit.vercel.app/storybook/">Storybook ${arrow}</a>
+<label class="locale">${icon('globe')}<span>${esc(copy.language)}</span><b aria-hidden="true">${esc(id.split('-')[0].toUpperCase())}</b>${icon('chevron')}
 <select id="language" aria-label="${esc(copy.languageMenu)}">${locales.map((l) => `<option lang="${l.id}" value="${l.id}" ${l.id === id ? 'selected' : ''}>${esc(l.copy.language)}</option>`).join('')}</select></label>
 <a class="github" aria-label="GitHub" href="${repository}">${github}<span>GitHub</span></a>
 </nav></div></header>
 <main id="main">
 <section class="intro wrap">
  <div class="lede">
- <div class="kicker" dir="ltr"><span class="lines"></span>PROFOLIO KIT &nbsp; / &nbsp; 01</div>
+ <div class="kicker" dir="ltr"><span class="lines"></span>PROFOLIO KIT &nbsp; / &nbsp; MIT</div>
  <h1>${esc(t.first)} <em>${esc(t.second)}</em></h1>
  <p>${esc(t.description)}</p>
- <div class="start">${create}<a class="view" href="${preview}">${esc(t.preview)} ${arrow}</a></div>
+ <div class="start">${create}<a class="view" href="${base}/preview/designer/?lang=${id}">Studio ${arrow}</a></div>
  </div>
- <div class="workbench">
+ <div class="workbench" id="customize">
  <div class="board">
- <div class="caption"><span>${icon('layers')} ${esc(ui.live)}</span><button id="next-project" type="button" aria-label="${esc(copy.nextProject)}" title="${esc(copy.nextProject)}" dir="ltr"><span id="counter" aria-live="polite">01 / ${String(projects.length).padStart(2, '0')}</span> →</button></div>
+ <div class="caption"><span>${icon('layers')} ${esc(ui.live)}</span><div class="pager" dir="ltr"><button id="prev-project" type="button" aria-label="${esc(t.previous)}" title="${esc(t.previous)}">←</button><span id="counter" aria-live="polite">01 / ${String(projects.length).padStart(2, '0')}</span><button id="next-project" type="button" aria-label="${esc(copy.nextProject)}" title="${esc(copy.nextProject)}">→</button></div></div>
  <div class="sheet">
  <div class="card" id="card" data-mode="dark">
    <div class="card-head">${kitLogo}<div><span>${esc(copy.experience)}</span><span>${esc(copy.portfolio)}</span><span>${esc(copy.contact)}</span></div></div>
@@ -148,13 +166,16 @@ for (const { id, copy, rtl } of locales) {
  <div role="group" aria-label="${esc(ui.palettes)}" class="swatches">${palettes.map((p, i) => `<button type="button" data-palette="${i}" title="${esc(p.name)}" aria-pressed="${i === 0}" aria-label="${esc(p.name)}" style="--hue:${p.dark.hot};--night:${p.dark.bg}"></button>`).join('')}</div>
  <button type="button" id="mode" data-value="dark" data-light="${esc(ui.light)}" data-dark="${esc(ui.dark)}" aria-label="${esc(ui.light)}">${icon('sun')}${icon('moon')}</button>
  <button type="button" id="reset" title="${esc(ui.reset)}" aria-label="${esc(ui.reset)}">${icon('replay')}</button>
- </div></div>
+ </div>
+ <div class="panel-actions"><a href="${preview}" class="view">${esc(t.preview)} ${arrow}</a>
+ <button id="download" class="save" data-error="${esc(ui.failed)}">${icon('download')}${esc(t.download)}</button></div>
+ <small role="status" id="feedback" data-next="${esc(t.setup)}"></small></div>
  </div>
 </section>
 <div class="band"><div class="wrap facts">
  ${[
-   ['30', ui.translations],
-   ['08', ui.palettes],
+   [String(locales.length), ui.translations],
+   [String(palettes.length).padStart(2, '0'), ui.palettes],
    ['MDX', copy.blog + ' + ' + copy.portfolio],
    ['SEO', ui.searchResult],
  ]
@@ -164,7 +185,7 @@ for (const { id, copy, rtl } of locales) {
 <section id="examples" class="wrap examples" aria-labelledby="examples-title">
  <div class="examples-heading"><div>
  <span class="kicker" dir="ltr">02 &nbsp; / &nbsp; PROFOLIO KIT</span>
- <h2 id="examples-title">${esc(ui.live)}</h2></div>
+ <h2 id="examples-title">${esc(t.examples)}</h2></div>
  <div class="filters" role="group" aria-label="${esc(ui.filter)}" hidden>
  ${[
    ['all', ui.all],
@@ -189,10 +210,11 @@ for (const { id, copy, rtl } of locales) {
  </div>
 </section>
 <section id="start" class="wrap setup">
- <div><span class="kicker" dir="ltr">03 &nbsp; / &nbsp; STUDIO</span><h2>${esc(ui.site)}</h2>
- <p>${esc(t.guide).replace('content/site.json', '<code dir="ltr">content/site.json</code>')}</p>
- <div class="actions"><button id="download" class="save" data-error="${esc(ui.failed)}">${icon('download')}${esc(t.download)}</button>
- <small role="status" id="feedback" dir="ltr"></small></div>
+ <div><span class="kicker" dir="ltr">03 &nbsp; / &nbsp; STUDIO</span><h2>${esc(t.setup)}</h2>
+ <div class="routes">
+ <div><h3>Vercel</h3><p>${esc(t.cloud)}</p><a href="${repository}#deploy-to-vercel">Vercel · README ${arrow}</a></div>
+ <div><h3>${esc(ui.local)}</h3><p>${esc(t.guide).replace('content/site.json', '<code dir="ltr">content/site.json</code>')}</p></div></div>
+ <div class="actions">${create}<a class="view" href="https://profolio-kit.vercel.app/storybook/">Storybook ${arrow}</a></div>
  </div>
  <div class="terminal" dir="ltr"><div><span>Node.js 24</span>${icon('terminal')}</div><pre><code><span>$</span> npm ci\n<span>$</span> npm run studio</code></pre>
  <a href="${repository}#readme">README.md ${arrow}</a></div>

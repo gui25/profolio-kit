@@ -6,5 +6,9 @@
   "preview": "Lihat contoh",
   "creator": "Templat oleh",
   "download": "Simpan tetapan",
-  "guide": "Cipta dan klon repositori, kemudian jalankan arahan ini dalam foldernya. Untuk mengekalkan pratonton, simpan fail yang dimuat turun sebagai content/site.json sebelum membuka Studio."
+  "guide": "Cipta dan klon repositori, kemudian jalankan arahan ini dalam foldernya. Untuk mengekalkan pratonton, simpan fail yang dimuat turun sebagai content/site.json sebelum membuka Studio.",
+  "examples": "Contoh",
+  "setup": "Cara menerbitkan",
+  "previous": "Projek sebelumnya",
+  "cloud": "Tetapkan kata laluan Studio, sambungkan kedua-dua stor Blob dan buka /designer/ pada laman anda."
 }

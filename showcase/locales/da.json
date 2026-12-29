@@ -6,5 +6,9 @@
   "preview": "Se eksempel",
   "creator": "Skabelon af",
   "download": "Gem indstillinger",
-  "guide": "Opret og klon dit repository. Kør kommandoerne i projektmappen. Gem den hentede fil som content/site.json før du åbner Studio for at beholde indstillingerne."
+  "guide": "Opret og klon dit repository. Kør kommandoerne i projektmappen. Gem den hentede fil som content/site.json før du åbner Studio for at beholde indstillingerne.",
+  "examples": "Eksempler",
+  "setup": "Udgivelse",
+  "previous": "Forrige projekt",
+  "cloud": "Vælg en adgangskode til Studio, tilslut begge Blob-lagre og åbn /designer/ på dit websted."
 }
