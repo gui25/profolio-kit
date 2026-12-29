@@ -6,5 +6,9 @@
   "preview": "Vezi exemplul",
   "creator": "Șablon creat de",
   "download": "Salvează setările",
-  "guide": "Creează depozitul, clonează-l și execută comenzile în dosarul lui. Pentru a păstra previzualizarea, salvează fișierul descărcat ca content/site.json înainte de a deschide Studio."
+  "guide": "Creează depozitul, clonează-l și execută comenzile în dosarul lui. Pentru a păstra previzualizarea, salvează fișierul descărcat ca content/site.json înainte de a deschide Studio.",
+  "examples": "Exemple",
+  "setup": "Publicare",
+  "previous": "Proiectul anterior",
+  "cloud": "Setează parola pentru Studio, conectează ambele spații Blob și deschide /designer/ pe site-ul tău."
 }

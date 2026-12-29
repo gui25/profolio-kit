@@ -6,5 +6,9 @@
   "preview": "Lihat contoh",
   "creator": "Templat oleh",
   "download": "Simpan pengaturan",
-  "guide": "Buat repositori, klon, lalu jalankan perintah ini di foldernya. Untuk menyimpan pratinjau, letakkan berkas yang diunduh di content/site.json sebelum membuka Studio."
+  "guide": "Buat repositori, klon, lalu jalankan perintah ini di foldernya. Untuk menyimpan pratinjau, letakkan berkas yang diunduh di content/site.json sebelum membuka Studio.",
+  "examples": "Contoh",
+  "setup": "Cara menerbitkan",
+  "previous": "Proyek sebelumnya",
+  "cloud": "Atur kata sandi Studio, hubungkan kedua penyimpanan Blob dan buka /designer/ di situs Anda."
 }

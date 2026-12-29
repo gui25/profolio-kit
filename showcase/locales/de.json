@@ -6,5 +6,9 @@
   "preview": "Beispiel ansehen",
   "creator": "Vorlage von",
   "download": "Einstellungen sichern",
-  "guide": "Erstelle und klone dein Repository. Führe die Befehle im Projektordner aus. Für deine Vorschau speichere die heruntergeladene Datei vor dem Start von Studio unter content/site.json."
+  "guide": "Erstelle und klone dein Repository. Führe die Befehle im Projektordner aus. Für deine Vorschau speichere die heruntergeladene Datei vor dem Start von Studio unter content/site.json.",
+  "examples": "Beispiele",
+  "setup": "Veröffentlichen",
+  "previous": "Vorheriges Projekt",
+  "cloud": "Lege das Studio-Passwort fest, verbinde beide Blob-Speicher und öffne /designer/ auf deiner Website."
 }

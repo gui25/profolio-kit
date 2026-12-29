@@ -6,5 +6,9 @@
   "preview": "예시 보기",
   "creator": "템플릿 제작",
   "download": "설정 저장",
-  "guide": "저장소를 만들고 복제한 후 해당 폴더에서 명령어를 실행하세요. 미리 보기 설정을 유지하려면 Studio를 열기 전에 내려받은 파일을 content/site.json에 저장하세요."
+  "guide": "저장소를 만들고 복제한 후 해당 폴더에서 명령어를 실행하세요. 미리 보기 설정을 유지하려면 Studio를 열기 전에 내려받은 파일을 content/site.json에 저장하세요.",
+  "examples": "예시 보기",
+  "setup": "게시 방법",
+  "previous": "이전 프로젝트",
+  "cloud": "Studio 비밀번호를 설정하고 두 Blob 저장소를 연결한 다음 본인 사이트에서 /designer/를 여세요."
 }

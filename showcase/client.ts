@@ -44,7 +44,8 @@ function render() {
     Math.max(4.6, Math.min(9.7, 65 / Math.max(first.length, last.join(' ').length, 1))) + 'cqi';
   controls.forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === palette)));
   toggle.setAttribute('aria-label', toggle.dataset[mode === 'dark' ? 'light' : 'dark']!);
-  toggle.setAttribute('aria-pressed', String(mode === 'dark'));
+  toggle.title = toggle.getAttribute('aria-label')!;
+  get('#feedback').textContent = '';
   toggle.dataset.value = mode;
   try {
     sessionStorage.setItem(storageKey(prefix), JSON.stringify(choice));
@@ -94,7 +95,10 @@ download.onclick = async () => {
     a.download = 'site.json';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 15000);
-    status.textContent = '✓ content/site.json';
+    const next = document.createElement('a');
+    next.href = '#start';
+    next.textContent = status.dataset.next + ' ↓';
+    status.replaceChildren('✓ content/site.json · ', next);
   } catch {
     status.textContent = download.dataset.error!;
   } finally {
@@ -109,15 +113,20 @@ const projects: { slug: string; title: string; cover: string }[] = JSON.parse(
 );
 const number = (n: number) => String(n).padStart(2, '0');
 let current = 0;
-get('#next-project').onclick = () => {
-  current = (current + 1) % projects.length;
+const previous = get('#prev-project');
+function showProject(step: number) {
+  current = (current + step + projects.length) % projects.length;
   const { slug, title, cover } = projects[current];
   link.href = prefix + root.lang + '/portfolio/' + slug + '/';
   link.setAttribute('aria-label', link.dataset.label + ' · ' + title);
   get<HTMLImageElement>('.work img').src = base + '/preview' + cover;
   get('.work span').textContent = title;
   get('#counter').textContent = number(current + 1) + ' / ' + number(projects.length);
-};
+}
+previous.onclick = () => showProject(-1);
+get('#next-project').onclick = () => showProject(1);
+get('.pager').hidden = projects.length < 2;
+showProject(0);
 
 const filters = get('.filters');
 filters.hidden = false;

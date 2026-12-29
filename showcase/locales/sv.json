@@ -6,5 +6,9 @@
   "preview": "Visa exempel",
   "creator": "Mall av",
   "download": "Spara inställningar",
-  "guide": "Skapa och klona ditt kodförråd. Kör kommandona i projektmappen. Spara den hämtade filen som content/site.json innan du öppnar Studio för att behålla förhandsvisningen."
+  "guide": "Skapa och klona ditt kodförråd. Kör kommandona i projektmappen. Spara den hämtade filen som content/site.json innan du öppnar Studio för att behålla förhandsvisningen.",
+  "examples": "Exempel",
+  "setup": "Publicera",
+  "previous": "Föregående projekt",
+  "cloud": "Välj ett lösenord för Studio, anslut båda Blob-lagren och öppna /designer/ på din webbplats."
 }

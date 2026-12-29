@@ -6,5 +6,9 @@
   "preview": "查看範例",
   "creator": "範本作者",
   "download": "儲存設定",
-  "guide": "建立並複製儲存庫，在專案目錄中執行以下指令。若要保留預覽設定，請在開啟 Studio 前將下載的檔案存為 content/site.json。"
+  "guide": "建立並複製儲存庫，在專案目錄中執行以下指令。若要保留預覽設定，請在開啟 Studio 前將下載的檔案存為 content/site.json。",
+  "examples": "查看範例",
+  "setup": "發佈方式",
+  "previous": "上一個專案",
+  "cloud": "設定 Studio 密碼，連接兩個 Blob 儲存區，然後在自己的網站開啟 /designer/。"
 }

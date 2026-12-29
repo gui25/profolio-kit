@@ -6,5 +6,9 @@
   "preview": "Se eksempel",
   "creator": "Mal av",
   "download": "Lagre innstillinger",
-  "guide": "Opprett og klon kodelageret. Kjør kommandoene i prosjektmappen. Lagre den nedlastede filen som content/site.json før du åpner Studio for å beholde innstillingene."
+  "guide": "Opprett og klon kodelageret. Kjør kommandoene i prosjektmappen. Lagre den nedlastede filen som content/site.json før du åpner Studio for å beholde innstillingene.",
+  "examples": "Eksempler",
+  "setup": "Publisering",
+  "previous": "Forrige prosjekt",
+  "cloud": "Velg passord for Studio, koble til begge Blob-lagrene og åpne /designer/ på nettstedet ditt."
 }

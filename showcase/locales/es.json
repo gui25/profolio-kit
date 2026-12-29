@@ -6,5 +6,9 @@
   "preview": "Ver ejemplo",
   "creator": "Plantilla de",
   "download": "Guardar configuración",
-  "guide": "Crea tu repositorio, clónalo y ejecuta estos comandos en su carpeta. Para conservar tu vista previa, guarda el archivo descargado en content/site.json antes de abrir Studio."
+  "guide": "Crea tu repositorio, clónalo y ejecuta estos comandos en su carpeta. Para conservar tu vista previa, guarda el archivo descargado en content/site.json antes de abrir Studio.",
+  "examples": "Ejemplos",
+  "setup": "Cómo publicar",
+  "previous": "Proyecto anterior",
+  "cloud": "Define la contraseña de Studio, conecta los dos almacenes Blob y abre /designer/ en tu sitio."
 }

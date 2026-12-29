@@ -1,10 +1,14 @@
 {
   "first": "Your professional",
   "second": "portfolio.",
-  "description": "Build a portfolio in 30 languages. Edit projects, write posts and tune every color in a local studio. Publish a static site anywhere.",
+  "description": "Build a portfolio in 30 languages. Edit blocks on the page, drag featured projects into place and publish articles with per-page SEO in Studio.",
   "create": "Use template",
-  "preview": "View example",
+  "preview": "View portfolio",
   "creator": "Template by",
-  "download": "Save setup",
-  "guide": "After you create your repository, clone it and run these commands in its folder. To keep your preview, place the downloaded file in content/site.json before opening Studio."
+  "download": "Download setup",
+  "guide": "Create and clone your repository, then place the preview file in content/site.json. Run the commands shown here to open your local Studio.",
+  "examples": "Explore the examples",
+  "setup": "Choose how to publish",
+  "cloud": "Create your copy, set a Studio password and connect both Blob stores. Edit at /designer/ on your domain. Drafts stay private until you publish.",
+  "previous": "Previous project"
 }
