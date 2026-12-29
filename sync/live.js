@@ -1,5 +1,5 @@
 import { updateMetadata } from './metadata.js';
-import { applyPage } from './native.js';
+import { applyPage, applyPortrait, bindFace } from './native.js';
 import { normalize } from './designer/state.js';
 const script = document.querySelector('script[data-live]');
 const lang = document.documentElement.lang;
@@ -30,6 +30,8 @@ try {
       const publishedDescription = description?.content;
 
       applyPage(document, view, data.posts, location.pathname, false, null, rich);
+      if (data.portrait && !document.querySelector('.studio-face'))
+        applyPortrait(document, view, data.portrait);
       if (
         state ||
         document.querySelector('[data-studio-project],[data-studio-experience],[data-studio-page]')
@@ -46,3 +48,5 @@ try {
 // Query-based articles use the listing shell after its results have been
 // replaced. The theme and navigation controls still need to be mounted.
 if (document.querySelector('.listing')) import('./listing.js');
+
+bindFace(document.querySelector('.studio-face'));
