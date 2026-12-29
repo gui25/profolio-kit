@@ -5,12 +5,12 @@
 </p>
 
 <p align="center">
-  A portfolio, résumé and MDX blog in 30 languages, with a visual Studio and a hosted Storybook.
+  Build a multilingual portfolio, résumé and MDX blog. Edit on the page and explore the components in Storybook.
 </p>
 
 <p align="center">
   <strong><a href="https://profolio-kit.vercel.app/">View live demo</a></strong> ·
-  <a href="https://profolio-kit.vercel.app/designer/">Open Studio</a> ·
+  <a href="https://profolio-kit.vercel.app/designer/">Studio sign-in</a> ·
   <a href="https://profolio-kit.vercel.app/storybook/">Explore Storybook</a> ·
   <a href="https://gui25.github.io/profolio-kit/">Try your name and colors</a> ·
   <strong><a href="https://github.com/gui25/profolio-kit/generate">Use this template</a></strong>
@@ -21,23 +21,28 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-292929" alt="MIT license"></a>
 </p>
 
-## Local agent workflows
+## Start here
 
-After `npm ci`, run `npm run agent -- list` to see the [workflow index](AGENTS.md). Codex can read the repository skills in `.agents/skills/`. Claude Code imports the same index through [CLAUDE.md](CLAUDE.md). For any other assistant, attach the matching Markdown file or paste the output of `npm run agent -- show storybook`. Automatic discovery depends on the client.
+Choose a workflow based on where you want to save changes. All three use the same portfolio and 30-language structure.
 
-```sh
-npm run agent -- draft blog keyboard-focus
-npm run agent -- draft portfolio design-system
-npm run agent -- show test
-```
+| Workflow                                      | Best for                                       | Where edits live                                             |
+| --------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------ |
+| [Deploy to Vercel](#deploy-to-vercel)         | Edit and publish from a phone or desktop       | Private drafts and a separate public edition in Vercel Blob  |
+| [Static site](#deploy-the-static-mdx-edition) | Host generated HTML and edit MDX in Git        | Repository files, with browser drafts for visual experiments |
+| [Local development](#run-studio-locally)      | Customize code, themes, content and components | Files in your local clone                                    |
 
-Drafts start in English, respect the content schema and never replace an existing file. Edit the placeholder text before publishing. The commands run locally without inference, credentials or extra Vercel resources. Your chosen agent may have its own usage costs.
+[Studio guide](docs/studio.md) · [Deployment guide](docs/deployment.md) · [Contributor guide](CONTRIBUTING.md) · [Agent workflows](#local-agent-workflows)
 
 ## Deploy to Vercel
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgui25%2Fprofolio-kit&env=STUDIO_PASSWORD&envDescription=Use%20a%20random%20Studio%20password%20of%20at%20least%2020%20characters.%20Save%20it%20to%20sign%20in%20at%20%2Fdesigner%2F.&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%2C%22envVarPrefix%22%3A%22DRAFT%22%7D%2C%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22public%22%2C%22envVarPrefix%22%3A%22LIVE%22%7D%5D)
 
-**Synced Studio without a terminal.** Choose a unique random password of at least 20 characters, save it in your password manager and confirm the private and public Blob stores. Keep the suggested prefixes. After deployment, open `/designer/` on your production domain, sign in and open **Publish** to choose pages or publish the entire site. Only share the password with trusted editors. Use a private repository and keep secrets away from untrusted branches. The public reader loads the latest published content. The Studio API requires the password. The editor opens the same localized portfolio visitors see. A protected Function saves private drafts. Publishing updates the active language on the original pages.
+1. Create a copy in your own Git account. A private repository keeps unpublished source content private.
+2. Set `STUDIO_PASSWORD` to a unique random password of at least 20 characters. Save it in a password manager. Confirm the private `DRAFT` and public `LIVE` Blob stores in the setup flow.
+3. Open `/designer/` on **your own deployment**. Sign in and choose **Settings → Getting started**. The hosted demo has its own protected workspace.
+4. Replace the sample profile, review your first project and select **Publish**. Open the public URL in another tab to check the result.
+
+The synced setup uses Vercel Functions and Blob. Usage counts toward your plan’s quotas. The [static edition](#deploy-the-static-mdx-edition) requires neither storage connection. For a separate editor protected by Vercel authentication, see [Sync with Vercel](#sync-with-vercel).
 
 ## Studio 2.0
 
@@ -54,6 +59,16 @@ Open `/designer/` and choose **Settings → Getting started** for an optional se
 In **Edit**, the sun or moon sets the opening mode across languages. For an existing site, select **Publish → Theme only** to release the theme without publishing pending content. For the first release, use **Publish entire site**. Switching modes in **Preview** is temporary. A new default replaces a previous browser preference once. Visitors can then choose their own mode. Set the optional build variable `PROFOLIO_DEFAULT_THEME` to `light` or `dark` for pages without a published theme.
 
 Press **Ctrl/⌘ K** to search for an action, component or page. On mobile, use the magnifying glass. Use the browser Back button to leave a document or overlay. Copy and paste styles between language editions from the appearance panel.
+
+### Projects and work experience
+
+Open **Pages → Portfolio** in Studio to edit a project. Select its title or description to type directly. Use `/` in the body to add blocks. In project properties, choose a linked experience or leave the field empty. Turn on **Show in experience** to add a card to that role. Turning it off keeps the link from the project to the role. Removing a role leaves its projects and their URLs intact.
+
+Review each language before publishing. The local editor saves to the current browser. The connected Studio publishes to the existing Vercel reader without a separate service.
+
+### Homepage highlights
+
+In Studio, open **Pages → Projects → Homepage highlights**. Pick up to three projects per language and drag the handles or use the move buttons. Choose **Apply** to preview the order. The first project also appears in the introduction. The full portfolio keeps its original order. Clear the selection to keep only the link to the collection, or use **Automatic** to follow the first three entries again. Publish the profile to update the whole selection together.
 
 ### Save groups and recover pages
 
@@ -130,13 +145,6 @@ Choose a Git account and name your new repository. Vercel copies the template an
 
 The example introduces Profolio Kit itself. Its **Studio ↗** button opens a static browser editor at `/designer/`. The button disappears when you replace the sample name in your full portfolio. Browser Studio has no write access to your deployed site.
 
-| How you want to edit                     | Where your changes go                        | Get started                                      |
-| ---------------------------------------- | -------------------------------------------- | ------------------------------------------------ |
-| Build a standalone page in your browser  | Local browser storage and downloadable files | [Use browser Studio](#use-browser-studio)        |
-| Sync multilingual profiles and a blog    | Protected Preview and two Vercel Blob stores | [Configure synced Studio](sync/README.md)        |
-| Edit the full portfolio on your computer | JSON, MDX and media files in your copy       | [Run Studio locally](#run-studio-locally)        |
-| Edit the full portfolio through GitHub   | A draft branch in a private repository       | [Configure private Studio](docs/cloud-studio.md) |
-
 ## Sync with Vercel
 
 For a separate Vercel-authenticated Preview instead of a Studio password, use [synced Studio setup](sync/SETUP.md). Sign in with the Vercel CLI, then run `npm run studio:setup -- my-portfolio team_REPLACE_ME --apply` in your copy. Omit `--apply` for an offline check. This creates a dedicated Hobby project, two Blob stores, a protected editor and a static public site. No GitHub App is needed.
@@ -172,19 +180,6 @@ Review your content in each language. Local saves write to `content/`. When you 
 
 All six guides have localized controls and summaries in 30 languages. The full walkthroughs are in English and Brazilian Portuguese. Playground controls load only on the bundled sample pages.
 
-## Full portfolio features
-
-| Area                    | How it works                                                                                                                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Professional profile    | Reorder sections, add roles, list tools, change icons and feature your latest project.                                                                                           |
-| Résumé                  | Print the localized profile or attach a custom PDF for each language.                                                                                                            |
-| Portfolio and blog      | Create entries with the block editor or write MDX. The first published entry replaces that collection’s examples.                                                                |
-| Design                  | Start with eight palettes. Edit light and dark tokens, contrast, spacing, radius, type scale and page width.                                                                     |
-| International audiences | 30 localized profiles, local Studio interfaces and demo pages, including right-to-left layouts. Translate content on your device where supported, then refine individual fields. |
-| Search and sharing      | Static HTML, canonical URLs, alternate languages, JSON-LD, sitemap, social cards and custom metadata.                                                                            |
-
-The [Studio guide](docs/studio.md) covers translation, keyboard controls, reusable components and backups. The [deployment guide](docs/deployment.md) covers hosting, custom domains and project paths.
-
 ## Publish
 
 ```sh
@@ -192,9 +187,21 @@ npm run check
 npm run preview
 ```
 
-Preview the finished portfolio at [localhost](http://127.0.0.1:4174/). Commit your changes, including referenced media. Push to `main` for a [connected Vercel site](docs/deployment.md#vercel), or follow the [GitHub Pages guide](docs/deployment.md#github-pages). For other static hosts, deploy **only `dist/`** at the domain root and [configure the public URL](docs/deployment.md#another-static-host).
+Preview the finished portfolio at [localhost](http://127.0.0.1:4174/). Commit your changes, including referenced media. Merge a reviewed pull request into `main` for a [connected Vercel site](docs/deployment.md#vercel), or follow the [GitHub Pages guide](docs/deployment.md#github-pages). For other static hosts, deploy **only `dist/`** at the domain root and [configure the public URL](docs/deployment.md#another-static-host).
 
 **Keep private drafts in a private repository.** Set each unpublished article, project and translation to **Draft** to exclude it from the static build. Hiding a section can leave published pages accessible by URL. Anyone with access to the repository can still read tracked source files and Git history.
+
+## Local agent workflows
+
+After `npm ci`, run `npm run agent -- list` to see the [workflow index](AGENTS.md). Codex can read the repository skills in `.agents/skills/`. Claude Code imports the same index through [CLAUDE.md](CLAUDE.md). For any other assistant, attach the matching Markdown file or paste the output of `npm run agent -- show storybook`. Automatic discovery depends on the client.
+
+```sh
+npm run agent -- draft blog keyboard-focus
+npm run agent -- draft portfolio design-system
+npm run agent -- show test
+```
+
+Drafts start in English, respect the content schema and never replace an existing file. Edit the placeholder text before publishing. The commands run locally without inference, credentials or extra Vercel resources. Your chosen agent may have its own usage costs.
 
 ## Explore the code
 
@@ -206,6 +213,8 @@ Preview the finished portfolio at [localhost](http://127.0.0.1:4174/). Commit yo
 | [studio](studio/)                     | Shared editor, local HTTP server, validation, history and translation adapters |
 | [apps/studio](apps/studio/)           | Protected Studio, GitHub authorization and draft workspace                     |
 | [packages/storage](packages/storage/) | Workspace and revision contracts                                               |
+| [sync](sync/)                         | Publication, public HTML and protected editor packaging                        |
+| [storybook](storybook/)               | Technical catalog, component examples and checks                               |
 | [scripts](scripts/)                   | Static build, branding and deployment                                          |
 | [tests](tests/)                       | Accessibility, localized metadata, MDX, Studio, media and publishing checks    |
 | [showcase](showcase/)                 | Separate template demonstration, excluded from portfolio builds                |
@@ -219,13 +228,3 @@ English · [Português](https://gui25.github.io/profolio-kit/pt-BR/) · [Españo
 ## Credits
 
 Template created by [Guilherme Bernardo Silva](https://github.com/gui25). [MIT](LICENSE) covers the project code. Third-party fonts and marks have [their own terms](docs/credits.md).
-
-## Projects and work experience
-
-Open **Pages → Portfolio** in Studio to edit a project. Select its title or description to type directly. Use `/` in the body to add blocks. In project properties, choose a linked experience or leave the field empty. Turn on **Show in experience** to add a card to that role. Turning it off keeps the link from the project to the role. Removing a role leaves its projects and their URLs intact.
-
-Review each language before publishing. The local editor saves to the current browser. The connected Studio publishes to the existing Vercel reader without a separate service.
-
-### Homepage highlights
-
-In Studio, open **Pages → Projects → Homepage highlights**. Pick up to three projects per language and drag the handles or use the move buttons. Choose **Apply** to preview the order. The first project also appears in the introduction. The full portfolio keeps its original order. Clear the selection to keep only the link to the collection, or use **Automatic** to follow the first three entries again. Publish the profile to update the whole selection together.
