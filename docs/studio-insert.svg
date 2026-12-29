@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 340" width="560" height="340" role="img" aria-label="Type a slash and choose Image to insert the Casa Sol floor plan">
+<style>
+@media (prefers-reduced-motion:no-preference) {
+ .pk-slash {animation:pk-type 8s infinite}
+ .pk-menu {animation:pk-open 8s ease-in-out infinite}
+ .pk-insert {animation:pk-pick 8s ease-in-out infinite}
+ .pk-plan {animation:pk-draw 8s ease-out infinite}
+ .pk-zone {animation:pk-zone 8s ease-in-out infinite}
+ @keyframes pk-type {0%,8%,42%,100%{opacity:0}10%,40%{opacity:1}}
+ @keyframes pk-open {0%,11%,46%,100%{opacity:0;transform:translateY(10px)}16%,42%{opacity:1;transform:translateY(0)}}
+ @keyframes pk-pick {0%,16%,80%,100%{transform:translate(444px,247px)}32%,41%{transform:translate(245px,185px)}37%{transform:translate(245px,185px) scale(.81)}56%,70%{transform:translate(391px,237px)}}
+ @keyframes pk-draw {0%,44%,98%,100%{opacity:0;transform:translateY(12px)}51%,92%{opacity:1;transform:translateY(0)}}
+ @keyframes pk-zone {0%,53%,90%,100%{opacity:0}62%,84%{opacity:1}}
+}
+</style>
+<defs>
+ <pattern id="pk-grid" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0V14" stroke="#534138" stroke-width="1" fill="none"/></pattern>
+ <linearGradient id="pk-scene" x2="1" y2="1"><stop stop-color="#31211c"/><stop offset=".45" stop-color="#161617"/><stop offset="1" stop-color="#282223"/></linearGradient>
+</defs>
+<rect width="560" height="340" rx="20" fill="url(#pk-scene)"/>
+<g font-family="Inter,Arial,sans-serif" fill="#fafafa">
+ <rect x="33" y="23" width="494" height="294" rx="16" fill="#101011" stroke="#494343"/>
+ <g fill="#ff793c"><circle cx="57" cy="45" r="4"/><circle cx="71" cy="45" r="4" opacity=".65"/><circle cx="85" cy="45" r="4" opacity=".35"/></g>
+ <text x="280" y="51" text-anchor="middle" font-size="16" font-weight="600">Studio</text>
+ <path d="M34 66H526" stroke="#393637"/>
+ <text x="74" y="115" font-size="36" font-weight="700" letter-spacing="-1.6">Casa Sol<tspan fill="#ff7838">.</tspan></text>
+ <path d="M53 146h14m-7-7v14" stroke="#ff7838" stroke-width="2"/>
+ <g class="pk-slash" opacity="0"><text x="78" y="154" font-size="24">/</text><path d="M89 133v24" stroke="#ff7838" stroke-width="2"/></g>
+ <g class="pk-menu" opacity="0">
+  <rect x="76" y="162" width="232" height="114" rx="12" fill="#202023" stroke="#535353"/>
+  <rect x="84" y="170" width="216" height="47" rx="8" fill="#482a1e"/>
+  <g fill="none" stroke="#ff864e" stroke-width="2"><rect x="99" y="183" width="23" height="21" rx="4"/><circle cx="106" cy="190" r="2"/><path d="m100 201 6-5 4 3 6-7 6 7"/></g>
+  <text x="137" y="200" font-weight="600" font-size="18" fill="#ff9964">Image</text>
+  <text x="100" y="252" font-size="19" fill="#cecbcc">&lt;/&gt;</text><rect x="138" y="239" width="73" height="8" rx="4" fill="#777579"/>
+ </g>
+ <g class="pk-plan">
+  <rect x="76" y="130" width="410" height="164" rx="9" fill="#201c1a"/>
+  <rect x="76" y="130" width="410" height="164" rx="9" fill="url(#pk-grid)"/>
+  <g fill="none" stroke="#e2d5ca" stroke-width="3">
+   <path d="M109 153H451V270H109Z M212 153v47m0 29v41m143-117v78h36m29 0h31M109 218h65m15 0h23"/>
+   <path stroke-width="1" d="M212 229h-29a29 29 0 0 1 29-29M391 231v29a29 29 0 0 0 29-29M120 164h58v42h-58zM130 164v42m238-41h72v16h-72zm56 16v35h16v-35M227 164h47v15h-32v33h-15z"/>
+   <path stroke-width="1" d="M110 143v-6m0 3h341m0-3v6M99 153h-6m3 0v117m-3 0h6" stroke="#ae8b72"/>
+  </g>
+  <g class="pk-zone" fill="#ff7838" stroke="#ff975f" stroke-width="1.5">
+   <rect x="278" y="193" width="53" height="34" rx="9" fill-opacity=".42"/>
+   <path d="M282 188v-5h17v5zm28 0v-5h17v5zm-28 44v5h17v-5zm28 0v5h17v-5z"/>
+   <path d="M251 240q4 12 23 12h53q16 0 16-16v-52" fill="none" stroke-dasharray="5 4"/>
+  </g>
+ </g>
+ <g class="pk-insert" transform="translate(444 247)"><path d="M0 0 7 34l7-11 12 13 6-6-13-12 12-4Z" fill="#fff" stroke="#151515" stroke-width="2" stroke-linejoin="round"/></g>
+</g>
+</svg>

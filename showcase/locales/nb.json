@@ -1,7 +1,6 @@
 {
   "first": "Din profesjonelle",
   "second": "portefølje.",
-  "description": "Lag en portefølje på 30 språk. Rediger prosjekter, skriv innlegg og tilpass fargene i et lokalt studio. Publiser det statiske nettstedet hvor du vil.",
   "create": "Bruk malen",
   "preview": "Se eksempel",
   "creator": "Mal av",
@@ -10,5 +9,9 @@
   "examples": "Eksempler",
   "setup": "Publisering",
   "previous": "Forrige prosjekt",
-  "cloud": "Velg passord for Studio, koble til begge Blob-lagrene og åpne /designer/ på nettstedet ditt."
+  "cloud": "Vercel kopierer malen til Git-kontoen din. Velg et passord, bekreft begge lagringsområdene og åpne /designer/ på nettstedet. Hobby er gratis til privat, ikke-kommersiell bruk innenfor kvotene.",
+  "heading": "Slik fungerer Studio",
+  "insert": "Skriv / og velg Bilde for å sette inn plantegningen før bildene.",
+  "order": "Dra Casa Sol øverst blant de fremhevede prosjektene på forsiden.",
+  "tour": "Se demoen"
 }

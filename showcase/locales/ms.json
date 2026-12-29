@@ -1,7 +1,6 @@
 {
   "first": "Portfolio",
   "second": "profesional anda.",
-  "description": "Bina portfolio dalam 30 bahasa. Sunting projek, tulis artikel dan laraskan warna dalam editor setempat. Terbitkan laman statik di mana sahaja.",
   "create": "Guna templat",
   "preview": "Lihat contoh",
   "creator": "Templat oleh",
@@ -10,5 +9,9 @@
   "examples": "Contoh",
   "setup": "Cara menerbitkan",
   "previous": "Projek sebelumnya",
-  "cloud": "Tetapkan kata laluan Studio, sambungkan kedua-dua stor Blob dan buka /designer/ pada laman anda."
+  "cloud": "Vercel menyalin templat ke akaun Git anda. Tetapkan kata laluan, sahkan kedua-dua storan dan buka /designer/ di laman anda. Hobby percuma untuk kegunaan peribadi bukan komersial dalam kuota yang ditetapkan.",
+  "heading": "Cara Studio berfungsi",
+  "insert": "Taip / dan pilih imej untuk menyisipkan pelan lantai sebelum foto.",
+  "order": "Seret Casa Sol ke tempat pertama dalam senarai projek pilihan di halaman utama.",
+  "tour": "Lihat demo"
 }

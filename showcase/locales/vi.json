@@ -1,7 +1,6 @@
 {
   "first": "Hồ sơ năng lực",
   "second": "chuyên nghiệp.",
-  "description": "Tạo hồ sơ dự án bằng 30 ngôn ngữ. Sửa dự án, viết bài và chỉnh màu trên máy của bạn. Xuất bản trang tĩnh ở bất kỳ đâu.",
   "create": "Dùng mẫu",
   "preview": "Xem ví dụ",
   "creator": "Người tạo mẫu",
@@ -10,5 +9,9 @@
   "examples": "Ví dụ",
   "setup": "Cách xuất bản",
   "previous": "Dự án trước",
-  "cloud": "Đặt mật khẩu Studio, kết nối hai kho Blob và mở /designer/ trên trang của bạn."
+  "cloud": "Vercel sao chép mẫu vào tài khoản Git của bạn. Đặt mật khẩu, xác nhận hai kho lưu trữ rồi mở /designer/ trên trang của bạn. Gói Hobby miễn phí trong hạn mức cho mục đích cá nhân phi thương mại.",
+  "heading": "Cách sử dụng Studio",
+  "insert": "Nhập / rồi chọn hình ảnh để chèn bản vẽ mặt bằng trước các ảnh chụp.",
+  "order": "Kéo Casa Sol lên đầu danh sách dự án nổi bật trên trang chủ.",
+  "tour": "Xem bản demo"
 }

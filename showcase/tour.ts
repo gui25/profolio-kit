@@ -11,7 +11,7 @@ const copy = pt
       setup: 'Como publicar',
       title: 'Conheça o Studio',
       description:
-        'Veja como editar o portfólio na sua própria cópia. As telas abaixo são uma demonstração.',
+        'O Studio é o editor visual gratuito que vem com o portfólio. Veja nas capturas de tela como editar sua cópia sem programar.',
       steps: [
         [
           'Edição na página',
@@ -34,7 +34,8 @@ const copy = pt
       play: 'Play',
       setup: 'How to publish',
       title: 'Explore Studio',
-      description: 'See how to edit your own copy of the portfolio. This tour uses screenshots.',
+      description:
+        'Studio is the free visual editor included with your portfolio. These screenshots show how to edit your own copy without writing code.',
       steps: [
         [
           'Inline editing',

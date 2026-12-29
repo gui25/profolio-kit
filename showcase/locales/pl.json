@@ -1,7 +1,6 @@
 {
   "first": "Twoje profesjonalne",
   "second": "portfolio.",
-  "description": "Stwórz portfolio w 30 językach. Edytuj projekty, pisz wpisy i dobieraj kolory w lokalnym edytorze. Opublikuj statyczną stronę tam, gdzie chcesz.",
   "create": "Użyj szablonu",
   "preview": "Zobacz przykład",
   "creator": "Autor szablonu",
@@ -10,5 +9,9 @@
   "examples": "Przykłady",
   "setup": "Publikowanie",
   "previous": "Poprzedni projekt",
-  "cloud": "Ustaw hasło do Studio, podłącz oba magazyny Blob i otwórz /designer/ w swojej domenie."
+  "cloud": "Vercel kopiuje szablon na Twoje konto Git. Ustaw hasło, potwierdź oba magazyny danych i otwórz /designer/ w swojej witrynie. Hobby jest bezpłatny do osobistego użytku niekomercyjnego w ramach limitów.",
+  "heading": "Jak działa Studio",
+  "insert": "Wpisz / i wybierz obraz, aby dodać plan mieszkania przed zdjęciami.",
+  "order": "Przeciągnij Casa Sol na początek listy wyróżnionych projektów na stronie głównej.",
+  "tour": "Zobacz demo"
 }

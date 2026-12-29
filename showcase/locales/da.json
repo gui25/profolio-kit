@@ -1,7 +1,6 @@
 {
   "first": "Din professionelle",
   "second": "portfolio.",
-  "description": "Lav en portfolio på 30 sprog. Rediger projekter, skriv indlæg og tilpas farver i dit lokale studie. Udgiv din statiske side hvor du vil.",
   "create": "Brug skabelonen",
   "preview": "Se eksempel",
   "creator": "Skabelon af",
@@ -10,5 +9,9 @@
   "examples": "Eksempler",
   "setup": "Udgivelse",
   "previous": "Forrige projekt",
-  "cloud": "Vælg en adgangskode til Studio, tilslut begge Blob-lagre og åbn /designer/ på dit websted."
+  "cloud": "Vercel kopierer skabelonen til din Git-konto. Vælg en adgangskode, bekræft begge lagerpladser, og åbn /designer/ på dit websted. Hobby er gratis til privat, ikke-kommerciel brug inden for kvoterne.",
+  "heading": "Sådan virker Studio",
+  "insert": "Skriv / og vælg Billede for at indsætte plantegningen før billederne.",
+  "order": "Træk Casa Sol øverst blandt de fremhævede projekter på forsiden.",
+  "tour": "Se demoen"
 }

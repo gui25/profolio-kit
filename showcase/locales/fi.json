@@ -1,7 +1,6 @@
 {
   "first": "Ammatillinen",
   "second": "portfoliosi.",
-  "description": "Luo portfolio 30 kielellä. Muokkaa projekteja, kirjoita julkaisuja ja säädä värejä paikallisessa editorissa. Julkaise staattinen sivusto missä haluat.",
   "create": "Käytä pohjaa",
   "preview": "Katso esimerkki",
   "creator": "Pohjan tekijä",
@@ -10,5 +9,9 @@
   "examples": "Esimerkit",
   "setup": "Julkaiseminen",
   "previous": "Edellinen projekti",
-  "cloud": "Aseta Studio-salasana, yhdistä molemmat Blob-tallennustilat ja avaa /designer/ sivustollasi."
+  "cloud": "Vercel kopioi mallin Git-tilillesi. Aseta salasana, vahvista molemmat tallennustilat ja avaa sivustosi /designer/. Hobby on maksuton henkilökohtaiseen, ei-kaupalliseen käyttöön kiintiöiden rajoissa.",
+  "heading": "Näin Studio toimii",
+  "insert": "Kirjoita / ja valitse Kuva, niin voit lisätä pohjapiirroksen ennen valokuvia.",
+  "order": "Vedä Casa Sol etusivulla esiteltyjen projektien kärkeen.",
+  "tour": "Katso esittely"
 }

@@ -1,7 +1,6 @@
 {
   "first": "Profesyonel",
   "second": "portföyün.",
-  "description": "30 dilde portföy oluştur. Yerel editörde projeleri düzenle, yazı yaz ve renkleri ayarla. Statik siteni istediğin yerde yayımla.",
   "create": "Şablonu kullan",
   "preview": "Örneği gör",
   "creator": "Şablonun yaratıcısı",
@@ -10,5 +9,9 @@
   "examples": "Örnekler",
   "setup": "Yayınlama",
   "previous": "Önceki proje",
-  "cloud": "Studio parolanızı belirleyin, iki Blob deposunu bağlayın ve sitenizde /designer/ yolunu açın."
+  "cloud": "Vercel şablonu Git hesabınıza kopyalar. Parola belirleyin, iki depolama alanını onaylayın ve sitenizde /designer/ adresini açın. Hobby, kotalar içinde ticari olmayan kişisel kullanım için ücretsizdir.",
+  "heading": "Studio nasıl çalışır?",
+  "insert": "Fotoğraflardan önce kat planını eklemek için / yazıp görsel seçin.",
+  "order": "Casa Sol’u ana sayfadaki öne çıkan projelerin en üstüne sürükleyin.",
+  "tour": "Demoyu izleyin"
 }

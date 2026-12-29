@@ -1,6 +1,19 @@
 # Profolio Studio
 
-Use `npm run studio` with Node.js 24. Open the loopback address shown in the terminal. The default port is 4173. Choose another with `npm run studio -- --port 4180`.
+Studio is the free visual editor included with Profolio Kit. You can publish a personal portfolio without setting up your own server or installing developer tools.
+
+## Edit in your browser
+
+1. Follow the [Vercel setup guide](../README.md#deploy-to-vercel). Open `/designer/` on **your own site** and sign in.
+2. Select your name on the page and type your own. Open **Pages** to edit a project. Type `/` to insert an image or another block.
+3. Use **Homepage highlights** to choose and reorder up to three featured projects. The first appears next to your introduction.
+4. Check the mobile layout and preview your site. Review all pages before using **Publish entire site**. Saving a draft and publishing are separate actions.
+
+[See Studio on desktop and mobile](https://gui25.github.io/profolio-kit/preview/designer/?lang=en) · [Try the example portfolio](https://profolio-kit.vercel.app/en/)
+
+## Work with local files
+
+The following instructions cover the local editing workflow. Use `npm run studio` with Node.js 24. Open the loopback address shown in the terminal. The default port is 4173. Choose another with `npm run studio -- --port 4180`.
 
 ## Edit a profile
 

@@ -1,7 +1,6 @@
 {
   "first": "Tu portafolio",
   "second": "profesional.",
-  "description": "Crea un portafolio en 30 idiomas. Edita proyectos, escribe artículos y ajusta los colores en un editor local. Publica tu sitio estático donde quieras.",
   "create": "Usar plantilla",
   "preview": "Ver ejemplo",
   "creator": "Plantilla de",
@@ -10,5 +9,9 @@
   "examples": "Ejemplos",
   "setup": "Cómo publicar",
   "previous": "Proyecto anterior",
-  "cloud": "Define la contraseña de Studio, conecta los dos almacenes Blob y abre /designer/ en tu sitio."
+  "cloud": "Vercel copia la plantilla en tu cuenta de Git. Crea una contraseña, confirma los dos espacios de almacenamiento y abre /designer/ en tu sitio. Hobby es gratuito para uso personal no comercial dentro de sus cuotas.",
+  "heading": "Cómo funciona Studio",
+  "insert": "Escribe / y elige Imagen para colocar el plano antes de las fotos.",
+  "order": "Arrastra Casa Sol al primer puesto de los destacados de la página de inicio.",
+  "tour": "Ver demostración"
 }

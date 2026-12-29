@@ -1,7 +1,6 @@
 {
   "first": "你的专业",
   "second": "作品集。",
-  "description": "用 30 种语言展示作品。在本地编辑项目、撰写文章、调整配色，把静态网站发布到你喜欢的平台。",
   "create": "使用模板",
   "preview": "查看示例",
   "creator": "模板作者",
@@ -10,5 +9,9 @@
   "examples": "查看示例",
   "setup": "发布方式",
   "previous": "上一个项目",
-  "cloud": "设置 Studio 密码，连接两个 Blob 存储，然后在自己的网站上打开 /designer/。"
+  "cloud": "Vercel 会将模板复制到你的 Git 账户。设置密码并确认两个存储空间后，打开自己网站的 /designer/。个人非商业用途可在 Hobby 套餐的额度内免费使用。",
+  "heading": "如何使用 Studio",
+  "insert": "在照片前输入 /，选择图片并插入户型图。",
+  "order": "将 Casa Sol 拖到首页精选项目的第一位。",
+  "tour": "查看演示"
 }

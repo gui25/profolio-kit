@@ -1,7 +1,6 @@
 {
   "first": "Vaše profesionální",
   "second": "portfolio.",
-  "description": "Vytvořte si portfolio ve 30 jazycích. Upravujte projekty, pište články a laďte barvy v místním editoru. Statický web publikujte kdekoli.",
   "create": "Použít šablonu",
   "preview": "Zobrazit ukázku",
   "creator": "Autor šablony",
@@ -10,5 +9,9 @@
   "examples": "Ukázky",
   "setup": "Publikování",
   "previous": "Předchozí projekt",
-  "cloud": "Nastavte heslo pro Studio, připojte obě úložiště Blob a otevřete /designer/ na svém webu."
+  "cloud": "Vercel zkopíruje šablonu do vašeho účtu Git. Nastavte heslo, potvrďte obě úložiště a na svém webu otevřete /designer/. Hobby je v rámci limitů zdarma pro osobní nekomerční použití.",
+  "heading": "Jak funguje Studio",
+  "insert": "Napište / a vyberte obrázek. Půdorys tak vložíte před fotografie.",
+  "order": "Přetáhněte Casa Sol na první místo mezi vybranými projekty na úvodní stránce.",
+  "tour": "Prohlédnout ukázku"
 }

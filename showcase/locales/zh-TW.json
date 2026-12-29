@@ -1,7 +1,6 @@
 {
   "first": "你的專業",
   "second": "作品集。",
-  "description": "用 30 種語言展示作品。在本機編輯專案、撰寫文章、調整配色，將靜態網站發布到喜歡的平台。",
   "create": "使用範本",
   "preview": "查看範例",
   "creator": "範本作者",
@@ -10,5 +9,9 @@
   "examples": "查看範例",
   "setup": "發佈方式",
   "previous": "上一個專案",
-  "cloud": "設定 Studio 密碼，連接兩個 Blob 儲存區，然後在自己的網站開啟 /designer/。"
+  "cloud": "Vercel 會將範本複製到你的 Git 帳號。設定密碼並確認兩個儲存空間後，開啟自己網站的 /designer/。個人非商業用途可在 Hobby 方案的額度內免費使用。",
+  "heading": "如何使用 Studio",
+  "insert": "在相片前輸入 /，選擇圖片並插入平面圖。",
+  "order": "將 Casa Sol 拖曳到首頁精選專案的第一個位置。",
+  "tour": "觀看示範"
 }

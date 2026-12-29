@@ -10,12 +10,12 @@
 </p>
 
 <p align="center">
-  Edit your portfolio on the page. Publish project case studies, a résumé and an MDX blog in 30 languages.
+  <strong>A portfolio for people in every field. A free visual editor, included.</strong>
 </p>
 
 <p align="center">
   <strong><a href="https://profolio-kit.vercel.app/">View live demo</a></strong> ·
-  <a href="https://profolio-kit.vercel.app/designer/">Studio sign-in</a> ·
+  <a href="https://gui25.github.io/profolio-kit/preview/designer/?lang=en">Tour Studio</a> ·
   <a href="https://profolio-kit.vercel.app/storybook/">Explore Storybook</a> ·
   <a href="https://gui25.github.io/profolio-kit/">Try your name and colors</a> ·
   <strong><a href="https://github.com/gui25/profolio-kit/generate">Use this template</a></strong>
@@ -26,28 +26,48 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-292929" alt="MIT license"></a>
 </p>
 
-## Start here
+## Why I built Profolio Kit
 
-Choose a workflow based on where you want to save changes. All three use the same portfolio and 30-language structure.
+An architect should be able to put a floor plan before the finished photos. A teacher should be able to show how a lesson evolved. Neither should have to learn web development or pay for another subscription to make that change.
 
-| Workflow                                      | Best for                                       | Where edits live                                             |
-| --------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------ |
-| [Deploy to Vercel](#deploy-to-vercel)         | Edit and publish from a phone or desktop       | Private drafts and a separate public edition in Vercel Blob  |
-| [Static site](#deploy-the-static-mdx-edition) | Host generated HTML and edit MDX in Git        | Repository files, with browser drafts for visual experiments |
-| [Local development](#run-studio-locally)      | Customize code, themes, content and components | Files in your local clone                                    |
+I built Profolio Kit to put a well-crafted portfolio within anyone’s reach. You get the same visual editor, components and publishing tools I use for [my own portfolio](https://gui25-portfolio.vercel.app/en/). The template gives you a starting point. **Studio lets you keep it yours**, from your phone or computer.
 
-[Studio guide](docs/studio.md) · [Deployment guide](docs/deployment.md) · [Contributor guide](CONTRIBUTING.md) · [Agent workflows](#local-agent-workflows)
+[Read the story behind the project](https://gui25-portfolio.vercel.app/en/blog/profolio-kit/) · [Get started on Vercel](#deploy-to-vercel)
+
+## See Studio in action
+
+Imagine you’re presenting an apartment renovation called **Casa Sol**. The most important decision is easier to see in the original floor plan.
+
+<a href="https://gui25.github.io/profolio-kit/preview/designer/?lang=en"><img src="./docs/studio-insert.svg" width="49%" alt="In Casa Sol, type a slash, choose Image and insert a floor plan."> <img src="./docs/studio-order.svg" width="49%" alt="Drag Casa Sol from third to first in your homepage highlights."></a>
+
+1. **Tell the story in your own order.** Open the project in **Pages**, click where the drawing belongs, type `/` and choose **Image**. Upload the plan and describe it for readers who use screen readers.
+2. **Choose what visitors see first.** In **Homepage highlights**, drag Casa Sol to the top or use the move buttons. Select **Apply**. The full project list keeps its order.
+3. **Check the result on a phone.** On desktop, choose **Phone** to check the narrow layout. On mobile, open **Preview**. Return to the page to adjust a title or swap an image. In the connected Studio, drafts stay private until you publish.
+
+These animations illustrate the workflow. [See the actual desktop and mobile screens](https://gui25.github.io/profolio-kit/preview/designer/?lang=en) or [try your name and colors](https://gui25.github.io/profolio-kit/).
 
 ## Deploy to Vercel
 
+The easiest way to get your own Studio is to deploy the template. You’ll need a Git account and a Vercel account. **No terminal, paid editor or separate server to manage.** For a personal, non-commercial portfolio, you can use [Vercel Hobby](https://vercel.com/docs/plans/hobby) within its included usage limits.
+
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fgui25%2Fprofolio-kit&env=STUDIO_PASSWORD&envDescription=Use%20a%20random%20Studio%20password%20of%20at%20least%2020%20characters.%20Save%20it%20to%20sign%20in%20at%20%2Fdesigner%2F.&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%2C%22envVarPrefix%22%3A%22DRAFT%22%7D%2C%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22public%22%2C%22envVarPrefix%22%3A%22LIVE%22%7D%5D)
 
-1. Create a copy in your own Git account. A private repository keeps unpublished source content private.
-2. Set `STUDIO_PASSWORD` to a unique random password of at least 20 characters. Save it in a password manager. Confirm the private `DRAFT` and public `LIVE` Blob stores in the setup flow.
-3. Open `/designer/` on **your own deployment**. Sign in and choose **Settings → Getting started**. The hosted demo has its own protected workspace.
-4. Replace the sample profile, review your first project and select **Publish**. Open the public URL in another tab to check the result.
+1. **Make your copy.** Choose where Vercel should create the repository in your Git account. Choose a private repository if you plan to keep unpublished files in it.
+2. **Protect your workspace.** Set `STUDIO_PASSWORD` to a unique random password of at least 20 characters and save it in a password manager. Confirm both Vercel Blob stores. `DRAFT` is private and `LIVE` holds the public edition.
+3. **Open your editor.** When deployment finishes, add `/designer/` to **your own site’s address**. Sign in and choose **Settings → Getting started**. The public demo has its own protected workspace.
+4. **Publish your first version.** Replace the sample profile, review the example pages and choose **Publish → Publish entire site** when everything is ready. Open the public address in another tab to check the result.
 
-The synced setup uses Vercel Functions and Blob. Usage counts toward your plan’s quotas. The [static edition](#deploy-the-static-mdx-edition) requires neither storage connection. For a separate editor protected by Vercel authentication, see [Sync with Vercel](#sync-with-vercel).
+Studio uses Vercel Functions and Blob. Changes to published content update the page HTML, link previews and sitemap without a new build. Allow a moment for the public version to catch up. For a separate editor protected by Vercel authentication, see [Sync with Vercel](#sync-with-vercel).
+
+## Other ways to get started
+
+| Goal                                                               | Where to start                                   |
+| ------------------------------------------------------------------ | ------------------------------------------------ |
+| Edit visually and keep drafts across devices                       | [Deploy to Vercel](#deploy-to-vercel)            |
+| Host static HTML and maintain MDX in Git without connected storage | [Static edition](#deploy-the-static-mdx-edition) |
+| Extend the design system, components or editor                     | [Local development](#run-studio-locally)         |
+
+[Studio guide](docs/studio.md) · [Deployment guide](docs/deployment.md) · [Contributor guide](CONTRIBUTING.md) · [Agent workflows](#local-agent-workflows)
 
 ## Studio 2.0
 

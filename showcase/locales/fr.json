@@ -1,7 +1,6 @@
 {
   "first": "Votre portfolio",
   "second": "professionnel.",
-  "description": "Créez un portfolio en 30 langues. Modifiez vos projets, rédigez des articles et réglez les couleurs en local. Publiez votre site statique où vous voulez.",
   "create": "Utiliser le modèle",
   "preview": "Voir l’exemple",
   "creator": "Modèle créé par",
@@ -10,5 +9,9 @@
   "examples": "Exemples",
   "setup": "Comment publier",
   "previous": "Projet précédent",
-  "cloud": "Définissez le mot de passe de Studio, connectez les deux espaces Blob et ouvrez /designer/ sur votre site."
+  "cloud": "Vercel copie le modèle sur votre compte Git. Créez un mot de passe, confirmez les deux espaces de stockage et ouvrez /designer/ sur votre site. Hobby est gratuit pour un usage personnel non commercial dans la limite des quotas.",
+  "heading": "Studio en pratique",
+  "insert": "Tapez / et choisissez Image pour placer le plan avant les photos.",
+  "order": "Faites glisser Casa Sol en tête des projets à la une sur la page d’accueil.",
+  "tour": "Voir la démo"
 }

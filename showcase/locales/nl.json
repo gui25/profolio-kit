@@ -1,7 +1,6 @@
 {
   "first": "Je professionele",
   "second": "portfolio.",
-  "description": "Maak een portfolio in 30 talen. Bewerk projecten, schrijf artikelen en kies kleuren in de lokale editor. Publiceer je statische site waar je wilt.",
   "create": "Sjabloon gebruiken",
   "preview": "Voorbeeld bekijken",
   "creator": "Sjabloon door",
@@ -10,5 +9,9 @@
   "examples": "Voorbeelden",
   "setup": "Publiceren",
   "previous": "Vorig project",
-  "cloud": "Stel een Studio-wachtwoord in, koppel beide Blob-opslagplaatsen en open /designer/ op je eigen site."
+  "cloud": "Vercel kopieert de sjabloon naar je Git-account. Kies een wachtwoord, bevestig beide opslaglocaties en open /designer/ op je site. Hobby is binnen de limieten gratis voor persoonlijk, niet-commercieel gebruik.",
+  "heading": "Zo werkt Studio",
+  "insert": "Typ / en kies Afbeelding om de plattegrond vóór de foto’s te zetten.",
+  "order": "Sleep Casa Sol naar de eerste plek bij de uitgelichte projecten op je homepage.",
+  "tour": "Bekijk de demo"
 }
