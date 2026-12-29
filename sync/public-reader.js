@@ -1,6 +1,8 @@
 import { staticHead } from './public-head.mjs';
 import { createHash } from 'node:crypto';
 import {
+  faceLabel,
+  faceMarkup,
   homeProjects,
   introPosition,
   pageSlug,
@@ -270,7 +272,7 @@ function renderFields(html, view, item) {
 // Reuse the public locale so the browser does not make another Blob request
 // or hydrate against a different release. Large galleries load separately.
 function resultFor(html, data, view, selectedPage) {
-  const { translations, posts, ...profile } = view;
+  const { translations, posts, portrait, ...profile } = view;
   const current = {
     ...profile,
     posts: (data.posts || []).filter(
@@ -464,6 +466,31 @@ export async function readPage(url, { origin, template, snapshot, examples = {} 
     seed && (!section || section === 'experience')
       ? { ...view, lang, jobs: seed.jobs, posts: data?.posts }
       : data;
+  if (!section && data?.portrait) {
+    const doc = parse(html);
+    const has = (node, cls) =>
+      node.attrs?.some((a) => a.name === 'class' && a.value.split(' ').includes(cls));
+    function visit(node) {
+      if (has(node, 'biography')) {
+        const old = node.childNodes.find((c) => has(c, 'dev-photo'));
+        const original = old?.childNodes
+          .find((c) => c.tagName === 'img')
+          ?.attrs.find((a) => a.name === 'src')?.value;
+        if (old) tree.detachNode(old);
+        if (!view?.sections?.some((s) => s.id === 'about' && s.hidden)) {
+          const name = view?.name || data.name;
+          const markup = faceMarkup(data.portrait, name, original, faceLabel(lang, name));
+          const fragment = parseFragment(markup);
+          node.childNodes.unshift(...fragment.childNodes);
+          for (const child of fragment.childNodes) child.parentNode = node;
+        }
+        return;
+      }
+      for (const child of node.childNodes || []) visit(child);
+    }
+    visit(doc);
+    html = serialize(doc);
+  }
   if (!view)
     return {
       status: 200,
